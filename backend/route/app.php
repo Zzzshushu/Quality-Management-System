@@ -1,0 +1,102 @@
+<?php
+
+use app\controller\AuthController;
+use app\controller\BaseDataController;
+use app\controller\CodeRuleController;
+use app\controller\DeptController;
+use app\controller\DictController;
+use app\controller\FileController;
+use app\controller\LogController;
+use app\controller\PermissionController;
+use app\controller\RoleController;
+use app\controller\StandardController;
+use app\controller\UserController;
+use app\middleware\AuditLogMiddleware;
+use app\middleware\AuthMiddleware;
+use app\middleware\PermissionMiddleware;
+use think\facade\Route;
+
+Route::group('api', function () {
+    Route::post('login', [AuthController::class, 'login']);
+
+    Route::group(function () {
+        Route::post('logout', [AuthController::class, 'logout']);
+        Route::get('user/info', [AuthController::class, 'info']);
+        Route::post('user/changePassword', [UserController::class, 'changePassword']);
+
+        Route::get('user/list', [UserController::class, 'list'])->middleware(PermissionMiddleware::class, 'system:user:list');
+        Route::get('user/detail', [UserController::class, 'detail'])->middleware(PermissionMiddleware::class, 'system:user:detail');
+        Route::post('user/save', [UserController::class, 'save'])->middleware(PermissionMiddleware::class, 'system:user:save');
+        Route::post('user/delete', [UserController::class, 'delete'])->middleware(PermissionMiddleware::class, 'system:user:delete');
+        Route::post('user/status', [UserController::class, 'status'])->middleware(PermissionMiddleware::class, 'system:user:status');
+        Route::post('user/resetPassword', [UserController::class, 'resetPassword'])->middleware(PermissionMiddleware::class, 'system:user:reset');
+
+        Route::get('role/list', [RoleController::class, 'list'])->middleware(PermissionMiddleware::class, 'system:role:list');
+        Route::get('role/detail', [RoleController::class, 'detail'])->middleware(PermissionMiddleware::class, 'system:role:detail');
+        Route::post('role/save', [RoleController::class, 'save'])->middleware(PermissionMiddleware::class, 'system:role:save');
+        Route::post('role/delete', [RoleController::class, 'delete'])->middleware(PermissionMiddleware::class, 'system:role:delete');
+        Route::post('role/permission', [RoleController::class, 'permissions'])->middleware(PermissionMiddleware::class, 'system:role:grant');
+
+        Route::get('permission/tree', [PermissionController::class, 'tree'])->middleware(PermissionMiddleware::class, 'system:perm:list');
+        Route::post('permission/save', [PermissionController::class, 'save'])->middleware(PermissionMiddleware::class, 'system:perm:save');
+        Route::post('permission/delete', [PermissionController::class, 'delete'])->middleware(PermissionMiddleware::class, 'system:perm:delete');
+
+        Route::get('dept/tree', [DeptController::class, 'tree'])->middleware(PermissionMiddleware::class, 'system:dept:list');
+        Route::post('dept/save', [DeptController::class, 'save'])->middleware(PermissionMiddleware::class, 'system:dept:save');
+        Route::post('dept/delete', [DeptController::class, 'delete'])->middleware(PermissionMiddleware::class, 'system:dept:delete');
+
+        Route::get('dict/type/list', [DictController::class, 'types'])->middleware(PermissionMiddleware::class, 'system:dictType:list');
+        Route::post('dict/type/save', [DictController::class, 'typeSave'])->middleware(PermissionMiddleware::class, 'system:dictType:save');
+        Route::post('dict/type/delete', [DictController::class, 'typeDelete'])->middleware(PermissionMiddleware::class, 'system:dictType:delete');
+        Route::get('dict/item/manageList', [DictController::class, 'manageItems'])->middleware(PermissionMiddleware::class, 'system:dictType:list');
+        Route::post('dict/item/save', [DictController::class, 'itemSave'])->middleware(PermissionMiddleware::class, 'system:dictItem:save');
+        Route::post('dict/item/delete', [DictController::class, 'itemDelete'])->middleware(PermissionMiddleware::class, 'system:dictItem:delete');
+        Route::get('dict/item/list', [DictController::class, 'items']);
+
+        Route::get('codeRule/list', [CodeRuleController::class, 'list'])->middleware(PermissionMiddleware::class, 'system:codeRule:list');
+        Route::post('codeRule/save', [CodeRuleController::class, 'save'])->middleware(PermissionMiddleware::class, 'system:codeRule:save');
+        Route::post('codeRule/delete', [CodeRuleController::class, 'delete'])->middleware(PermissionMiddleware::class, 'system:codeRule:delete');
+        Route::get('code/next', [CodeRuleController::class, 'next']);
+
+        Route::get('log/list', [LogController::class, 'list'])->middleware(PermissionMiddleware::class, 'system:log:list');
+        Route::get('file/list', [FileController::class, 'list'])->middleware(PermissionMiddleware::class, 'system:file:list');
+        Route::post('file/upload', [FileController::class, 'upload']);
+
+        Route::get('inspectionItem/list', [StandardController::class, 'items'])->middleware(PermissionMiddleware::class, 'std:item:list');
+        Route::get('samplingPlan/list', [StandardController::class, 'samplingPlans'])->middleware(PermissionMiddleware::class, 'std:plan:list');
+        Route::get('standard/list', [StandardController::class, 'list'])->middleware(PermissionMiddleware::class, 'std:sip:list');
+        Route::get('standard/detail', [StandardController::class, 'detail'])->middleware(PermissionMiddleware::class, 'std:sip:list');
+        Route::post('standard/save', [StandardController::class, 'save'])->middleware(PermissionMiddleware::class, 'std:sip:save');
+        Route::post('standard/publish', [StandardController::class, 'publish'])->middleware(PermissionMiddleware::class, 'std:sip:publish');
+
+        Route::get('supplier/list', [BaseDataController::class, 'list'])->middleware(PermissionMiddleware::class, 'base:supplier:list');
+        Route::get('supplier/detail', [BaseDataController::class, 'detail'])->middleware(PermissionMiddleware::class, 'base:supplier:detail');
+        Route::post('supplier/save', [BaseDataController::class, 'save'])->middleware(PermissionMiddleware::class, 'base:supplier:save');
+        Route::post('supplier/delete', [BaseDataController::class, 'delete'])->middleware(PermissionMiddleware::class, 'base:supplier:delete');
+
+        Route::get('material/list', [BaseDataController::class, 'list'])->middleware(PermissionMiddleware::class, 'base:material:list');
+        Route::get('material/detail', [BaseDataController::class, 'detail'])->middleware(PermissionMiddleware::class, 'base:material:detail');
+        Route::post('material/save', [BaseDataController::class, 'save'])->middleware(PermissionMiddleware::class, 'base:material:save');
+        Route::post('material/delete', [BaseDataController::class, 'delete'])->middleware(PermissionMiddleware::class, 'base:material:delete');
+
+        Route::get('product/list', [BaseDataController::class, 'list'])->middleware(PermissionMiddleware::class, 'base:product:list');
+        Route::get('product/detail', [BaseDataController::class, 'detail'])->middleware(PermissionMiddleware::class, 'base:product:detail');
+        Route::post('product/save', [BaseDataController::class, 'save'])->middleware(PermissionMiddleware::class, 'base:product:save');
+        Route::post('product/delete', [BaseDataController::class, 'delete'])->middleware(PermissionMiddleware::class, 'base:product:delete');
+
+        Route::get('customer/list', [BaseDataController::class, 'list'])->middleware(PermissionMiddleware::class, 'base:customer:list');
+        Route::get('customer/detail', [BaseDataController::class, 'detail'])->middleware(PermissionMiddleware::class, 'base:customer:detail');
+        Route::post('customer/save', [BaseDataController::class, 'save'])->middleware(PermissionMiddleware::class, 'base:customer:save');
+        Route::post('customer/delete', [BaseDataController::class, 'delete'])->middleware(PermissionMiddleware::class, 'base:customer:delete');
+
+        Route::get('process/list', [BaseDataController::class, 'list'])->middleware(PermissionMiddleware::class, 'base:process:list');
+        Route::get('process/detail', [BaseDataController::class, 'detail'])->middleware(PermissionMiddleware::class, 'base:process:detail');
+        Route::post('process/save', [BaseDataController::class, 'save'])->middleware(PermissionMiddleware::class, 'base:process:save');
+        Route::post('process/delete', [BaseDataController::class, 'delete'])->middleware(PermissionMiddleware::class, 'base:process:delete');
+
+        Route::get('defectCode/list', [BaseDataController::class, 'list'])->middleware(PermissionMiddleware::class, 'base:defect:list');
+        Route::get('defectCode/detail', [BaseDataController::class, 'detail'])->middleware(PermissionMiddleware::class, 'base:defect:detail');
+        Route::post('defectCode/save', [BaseDataController::class, 'save'])->middleware(PermissionMiddleware::class, 'base:defect:save');
+        Route::post('defectCode/delete', [BaseDataController::class, 'delete'])->middleware(PermissionMiddleware::class, 'base:defect:delete');
+    })->middleware([AuthMiddleware::class, AuditLogMiddleware::class]);
+});

@@ -1,0 +1,45 @@
+# 品质管理系统（QMS）
+
+项目依据《品质管理系统QMS软件开发文档》实施，技术栈固定为 PHP 8.0、ThinkPHP 8、MySQL 8.0、uni-app、Vue 3 和 Vite。
+
+## 目录结构
+
+```text
+backend/
+  app/
+    controller/   控制器
+    service/      业务服务
+    model/        数据模型
+    middleware/   鉴权、权限、日志、跨域
+    validate/     参数验证
+    common/       响应、分页、上下文
+    command/      命令行任务
+    exception/    统一异常
+  config/         应用、数据库、缓存、日志
+  route/          接口路由
+  public/         入口与静态资源
+  storage/        上传、导出、运行时文件
+frontend/
+  src/
+    pages/        页面
+    components/   公共组件
+    api/          接口封装
+    store/        Pinia 状态管理
+    utils/        请求与权限指令
+    static/       静态资源
+  vite.config.js
+database/         建表、初始化和迁移
+docs/             需求 Markdown 与接口契约
+```
+
+## 当前实现
+
+- 41 张数据库表及初始化数据。
+- 登录、JWT、RBAC、数据范围和操作审计。
+- M01 用户、角色、权限、部门、字典、编码规则、日志和附件管理。
+- M02 供应商、物料、产品、客户、工序和不良代码 CRUD。
+- M03 检验项目、AQL 抽样方案和 SIP 版本发布/作废。
+- 65 条接口及 OpenAPI 契约。
+- uni-app H5 前端页面和权限菜单。
+
+详细说明见 `backend/README.md`、`frontend/README.md` 和 `database/README.md`。

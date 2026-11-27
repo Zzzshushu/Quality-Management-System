@@ -1,0 +1,1224 @@
+openapi: 3.0.3
+info:
+  title: QMS API Contract
+  version: 1.2.0
+  description: M01 系统管理、M02 基础数据与 M03 检验标准 SIP 的完整路由契约
+servers:
+  - url: http://127.0.0.1:8000
+security:
+  - bearerAuth: []
+paths:
+  /api/login:
+    post:
+      tags: [Public]
+      summary: 用户登录
+      operationId: post_login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/logout:
+    post:
+      tags: [Public]
+      summary: 退出登录
+      operationId: post_logout
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/user/info:
+    get:
+      tags: [System Users]
+      summary: 当前用户信息
+      operationId: get_user_info
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/user/changePassword:
+    post:
+      tags: [System Users]
+      summary: 修改当前用户密码
+      operationId: post_user_changePassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/user/list:
+    get:
+      tags: [System Users]
+      summary: 用户分页列表
+      operationId: get_user_list
+      x-permission: system:user:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          description: 页码
+          schema: { type: integer }
+        - in: query
+          name: page_size
+          required: false
+          description: 每页数量，最大100
+          schema: { type: integer }
+        - in: query
+          name: keyword
+          required: false
+          description: 关键字
+          schema: { type: string }
+        - in: query
+          name: status
+          required: false
+          description: 状态
+          schema: { type: integer }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/user/detail:
+    get:
+      tags: [System Users]
+      summary: 用户详情
+      operationId: get_user_detail
+      x-permission: system:user:detail
+      parameters:
+        - in: query
+          name: id
+          required: true
+          description: 主键ID
+          schema: { type: integer }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/user/save:
+    post:
+      tags: [System Users]
+      summary: 保存用户
+      operationId: post_user_save
+      x-permission: system:user:save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/user/delete:
+    post:
+      tags: [System Users]
+      summary: 删除用户
+      operationId: post_user_delete
+      x-permission: system:user:delete
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/user/status:
+    post:
+      tags: [System Users]
+      summary: 启用或停用用户
+      operationId: post_user_status
+      x-permission: system:user:status
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/user/resetPassword:
+    post:
+      tags: [System Users]
+      summary: 重置用户密码
+      operationId: post_user_resetPassword
+      x-permission: system:user:reset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/role/list:
+    get:
+      tags: [System Roles]
+      summary: 角色分页列表
+      operationId: get_role_list
+      x-permission: system:role:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          description: 页码
+          schema: { type: integer }
+        - in: query
+          name: page_size
+          required: false
+          description: 每页数量，最大100
+          schema: { type: integer }
+        - in: query
+          name: keyword
+          required: false
+          description: 关键字
+          schema: { type: string }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/role/detail:
+    get:
+      tags: [System Roles]
+      summary: 角色详情
+      operationId: get_role_detail
+      x-permission: system:role:detail
+      parameters:
+        - in: query
+          name: id
+          required: true
+          description: 主键ID
+          schema: { type: integer }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/role/save:
+    post:
+      tags: [System Roles]
+      summary: 保存角色
+      operationId: post_role_save
+      x-permission: system:role:save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/role/delete:
+    post:
+      tags: [System Roles]
+      summary: 删除角色
+      operationId: post_role_delete
+      x-permission: system:role:delete
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/role/permission:
+    post:
+      tags: [System Roles]
+      summary: 分配角色权限
+      operationId: post_role_permission
+      x-permission: system:role:grant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/permission/tree:
+    get:
+      tags: [System Permissions]
+      summary: 权限菜单树
+      operationId: get_permission_tree
+      x-permission: system:perm:list
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/permission/save:
+    post:
+      tags: [System Permissions]
+      summary: 保存权限节点
+      operationId: post_permission_save
+      x-permission: system:perm:save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/permission/delete:
+    post:
+      tags: [System Permissions]
+      summary: 删除权限节点
+      operationId: post_permission_delete
+      x-permission: system:perm:delete
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/dept/tree:
+    get:
+      tags: [System Departments]
+      summary: 部门树
+      operationId: get_dept_tree
+      x-permission: system:dept:list
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/dept/save:
+    post:
+      tags: [System Departments]
+      summary: 保存部门
+      operationId: post_dept_save
+      x-permission: system:dept:save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/dept/delete:
+    post:
+      tags: [System Departments]
+      summary: 删除部门
+      operationId: post_dept_delete
+      x-permission: system:dept:delete
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/dict/type/list:
+    get:
+      tags: [System Dictionary]
+      summary: 字典类型列表
+      operationId: get_dict_type_list
+      x-permission: system:dictType:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          description: 页码
+          schema: { type: integer }
+        - in: query
+          name: page_size
+          required: false
+          description: 每页数量，最大100
+          schema: { type: integer }
+        - in: query
+          name: keyword
+          required: false
+          description: 关键字
+          schema: { type: string }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/dict/type/save:
+    post:
+      tags: [System Dictionary]
+      summary: 保存字典类型
+      operationId: post_dict_type_save
+      x-permission: system:dictType:save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/dict/type/delete:
+    post:
+      tags: [System Dictionary]
+      summary: 删除字典类型
+      operationId: post_dict_type_delete
+      x-permission: system:dictType:delete
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/dict/item/manageList:
+    get:
+      tags: [System Dictionary]
+      summary: 管理字典项列表
+      operationId: get_dict_item_manageList
+      x-permission: system:dictType:list
+      parameters:
+        - in: query
+          name: dict_code
+          required: true
+          description: 字典编码
+          schema: { type: string }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/dict/item/save:
+    post:
+      tags: [System Dictionary]
+      summary: 保存字典项
+      operationId: post_dict_item_save
+      x-permission: system:dictItem:save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/dict/item/delete:
+    post:
+      tags: [System Dictionary]
+      summary: 删除字典项
+      operationId: post_dict_item_delete
+      x-permission: system:dictItem:delete
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/dict/item/list:
+    get:
+      tags: [System Dictionary]
+      summary: 按编码读取字典项
+      operationId: get_dict_item_list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          description: 页码
+          schema: { type: integer }
+        - in: query
+          name: page_size
+          required: false
+          description: 每页数量，最大100
+          schema: { type: integer }
+        - in: query
+          name: keyword
+          required: false
+          description: 关键字
+          schema: { type: string }
+        - in: query
+          name: dict_code
+          required: true
+          description: 字典编码
+          schema: { type: string }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/codeRule/list:
+    get:
+      tags: [System Code Rules]
+      summary: 编码规则列表
+      operationId: get_codeRule_list
+      x-permission: system:codeRule:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          description: 页码
+          schema: { type: integer }
+        - in: query
+          name: page_size
+          required: false
+          description: 每页数量，最大100
+          schema: { type: integer }
+        - in: query
+          name: keyword
+          required: false
+          description: 关键字
+          schema: { type: string }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/codeRule/save:
+    post:
+      tags: [System Code Rules]
+      summary: 保存编码规则
+      operationId: post_codeRule_save
+      x-permission: system:codeRule:save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/codeRule/delete:
+    post:
+      tags: [System Code Rules]
+      summary: 删除编码规则
+      operationId: post_codeRule_delete
+      x-permission: system:codeRule:delete
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/code/next:
+    get:
+      tags: [Public]
+      summary: 生成业务单号
+      operationId: get_code_next
+      parameters:
+        - in: query
+          name: rule_code
+          required: true
+          description: 编码规则
+          schema: { type: string }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/log/list:
+    get:
+      tags: [System Logs]
+      summary: 操作日志列表
+      operationId: get_log_list
+      x-permission: system:log:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          description: 页码
+          schema: { type: integer }
+        - in: query
+          name: page_size
+          required: false
+          description: 每页数量，最大100
+          schema: { type: integer }
+        - in: query
+          name: keyword
+          required: false
+          description: 关键字
+          schema: { type: string }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/file/list:
+    get:
+      tags: [System Files]
+      summary: 附件列表
+      operationId: get_file_list
+      x-permission: system:file:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          description: 页码
+          schema: { type: integer }
+        - in: query
+          name: page_size
+          required: false
+          description: 每页数量，最大100
+          schema: { type: integer }
+        - in: query
+          name: keyword
+          required: false
+          description: 关键字
+          schema: { type: string }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/file/upload:
+    post:
+      tags: [System Files]
+      summary: 上传附件
+      operationId: post_file_upload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/inspectionItem/list:
+    get:
+      tags: [Standard Inspection Item]
+      summary: 检验项目列表
+      operationId: get_inspection_item_list
+      x-permission: std:item:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          description: 页码
+          schema: { type: integer }
+        - in: query
+          name: page_size
+          required: false
+          description: 每页数量，最大100
+          schema: { type: integer }
+        - in: query
+          name: keyword
+          required: false
+          description: 项目编码、名称或标准描述关键字
+          schema: { type: string }
+        - in: query
+          name: category
+          required: false
+          description: 类别
+          schema: { type: string }
+        - in: query
+          name: status
+          required: false
+          description: 状态
+          schema: { type: integer }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/samplingPlan/list:
+    get:
+      tags: [Standard Sampling Plan]
+      summary: 抽样方案列表
+      operationId: get_sampling_plan_list
+      x-permission: std:plan:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          description: 页码
+          schema: { type: integer }
+        - in: query
+          name: page_size
+          required: false
+          description: 每页数量，最大100
+          schema: { type: integer }
+        - in: query
+          name: keyword
+          required: false
+          description: 方案编码、名称或依据标准关键字
+          schema: { type: string }
+        - in: query
+          name: status
+          required: false
+          description: 状态
+          schema: { type: integer }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/standard/list:
+    get:
+      tags: [Standard SIP]
+      summary: SIP 标准分页列表
+      operationId: get_inspection_standard_list
+      x-permission: std:sip:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          description: 页码
+          schema: { type: integer }
+        - in: query
+          name: page_size
+          required: false
+          description: 每页数量，最大100
+          schema: { type: integer }
+        - in: query
+          name: keyword
+          required: false
+          description: SIP 编号、名称或版本关键字
+          schema: { type: string }
+        - in: query
+          name: std_type
+          required: false
+          description: 类型 1物料 2产品 3工序
+          schema: { type: integer, enum: [1, 2, 3] }
+        - in: query
+          name: target_id
+          required: false
+          description: 适用对象ID
+          schema: { type: integer }
+        - in: query
+          name: status
+          required: false
+          description: 状态 1草稿 2生效 3作废
+          schema: { type: integer, enum: [1, 2, 3] }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/standard/detail:
+    get:
+      tags: [Standard SIP]
+      summary: SIP 详情（含检验明细）
+      operationId: get_inspection_standard_detail
+      x-permission: std:sip:list
+      parameters:
+        - in: query
+          name: id
+          required: true
+          description: SIP 主键ID
+          schema: { type: integer }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/standard/save:
+    post:
+      tags: [Standard SIP]
+      summary: 新增或编辑草稿 SIP（含明细）
+      operationId: post_inspection_standard_save
+      x-permission: std:sip:save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StandardSaveRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/standard/publish:
+    post:
+      tags: [Standard SIP]
+      summary: 发布或作废 SIP
+      operationId: post_inspection_standard_publish
+      x-permission: std:sip:publish
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StandardPublishRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/supplier/list:
+    get:
+      tags: [Base Supplier]
+      summary: 供应商列表
+      operationId: get_supplier_list
+      x-permission: base:supplier:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          description: 页码
+          schema: { type: integer }
+        - in: query
+          name: page_size
+          required: false
+          description: 每页数量，最大100
+          schema: { type: integer }
+        - in: query
+          name: keyword
+          required: false
+          description: 关键字
+          schema: { type: string }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/supplier/detail:
+    get:
+      tags: [Base Supplier]
+      summary: 供应商详情
+      operationId: get_supplier_detail
+      x-permission: base:supplier:detail
+      parameters:
+        - in: query
+          name: id
+          required: true
+          description: 主键ID
+          schema: { type: integer }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/supplier/save:
+    post:
+      tags: [Base Supplier]
+      summary: 保存供应商
+      operationId: post_supplier_save
+      x-permission: base:supplier:save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/supplier/delete:
+    post:
+      tags: [Base Supplier]
+      summary: 删除供应商
+      operationId: post_supplier_delete
+      x-permission: base:supplier:delete
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/material/list:
+    get:
+      tags: [Base Material]
+      summary: 物料列表
+      operationId: get_material_list
+      x-permission: base:material:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          description: 页码
+          schema: { type: integer }
+        - in: query
+          name: page_size
+          required: false
+          description: 每页数量，最大100
+          schema: { type: integer }
+        - in: query
+          name: keyword
+          required: false
+          description: 关键字
+          schema: { type: string }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/material/detail:
+    get:
+      tags: [Base Material]
+      summary: 物料详情
+      operationId: get_material_detail
+      x-permission: base:material:detail
+      parameters:
+        - in: query
+          name: id
+          required: true
+          description: 主键ID
+          schema: { type: integer }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/material/save:
+    post:
+      tags: [Base Material]
+      summary: 保存物料
+      operationId: post_material_save
+      x-permission: base:material:save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/material/delete:
+    post:
+      tags: [Base Material]
+      summary: 删除物料
+      operationId: post_material_delete
+      x-permission: base:material:delete
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/product/list:
+    get:
+      tags: [Base Product]
+      summary: 产品列表
+      operationId: get_product_list
+      x-permission: base:product:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          description: 页码
+          schema: { type: integer }
+        - in: query
+          name: page_size
+          required: false
+          description: 每页数量，最大100
+          schema: { type: integer }
+        - in: query
+          name: keyword
+          required: false
+          description: 关键字
+          schema: { type: string }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/product/detail:
+    get:
+      tags: [Base Product]
+      summary: 产品详情
+      operationId: get_product_detail
+      x-permission: base:product:detail
+      parameters:
+        - in: query
+          name: id
+          required: true
+          description: 主键ID
+          schema: { type: integer }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/product/save:
+    post:
+      tags: [Base Product]
+      summary: 保存产品
+      operationId: post_product_save
+      x-permission: base:product:save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/product/delete:
+    post:
+      tags: [Base Product]
+      summary: 删除产品
+      operationId: post_product_delete
+      x-permission: base:product:delete
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/customer/list:
+    get:
+      tags: [Base Customer]
+      summary: 客户列表
+      operationId: get_customer_list
+      x-permission: base:customer:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          description: 页码
+          schema: { type: integer }
+        - in: query
+          name: page_size
+          required: false
+          description: 每页数量，最大100
+          schema: { type: integer }
+        - in: query
+          name: keyword
+          required: false
+          description: 关键字
+          schema: { type: string }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/customer/detail:
+    get:
+      tags: [Base Customer]
+      summary: 客户详情
+      operationId: get_customer_detail
+      x-permission: base:customer:detail
+      parameters:
+        - in: query
+          name: id
+          required: true
+          description: 主键ID
+          schema: { type: integer }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/customer/save:
+    post:
+      tags: [Base Customer]
+      summary: 保存客户
+      operationId: post_customer_save
+      x-permission: base:customer:save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/customer/delete:
+    post:
+      tags: [Base Customer]
+      summary: 删除客户
+      operationId: post_customer_delete
+      x-permission: base:customer:delete
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/process/list:
+    get:
+      tags: [Base Process]
+      summary: 工序列表
+      operationId: get_process_list
+      x-permission: base:process:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          description: 页码
+          schema: { type: integer }
+        - in: query
+          name: page_size
+          required: false
+          description: 每页数量，最大100
+          schema: { type: integer }
+        - in: query
+          name: keyword
+          required: false
+          description: 关键字
+          schema: { type: string }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/process/detail:
+    get:
+      tags: [Base Process]
+      summary: 工序详情
+      operationId: get_process_detail
+      x-permission: base:process:detail
+      parameters:
+        - in: query
+          name: id
+          required: true
+          description: 主键ID
+          schema: { type: integer }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/process/save:
+    post:
+      tags: [Base Process]
+      summary: 保存工序
+      operationId: post_process_save
+      x-permission: base:process:save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/process/delete:
+    post:
+      tags: [Base Process]
+      summary: 删除工序
+      operationId: post_process_delete
+      x-permission: base:process:delete
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/defectCode/list:
+    get:
+      tags: [Base Defect Code]
+      summary: 不良代码树/列表
+      operationId: get_defect_code_list
+      x-permission: base:defect:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          description: 页码
+          schema: { type: integer }
+        - in: query
+          name: page_size
+          required: false
+          description: 每页数量，最大100
+          schema: { type: integer }
+        - in: query
+          name: keyword
+          required: false
+          description: 关键字
+          schema: { type: string }
+        - in: query
+          name: tree
+          required: false
+          description: 是否返回树
+          schema: { type: integer }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/defectCode/detail:
+    get:
+      tags: [Base Defect Code]
+      summary: 不良代码详情
+      operationId: get_defect_code_detail
+      x-permission: base:defect:detail
+      parameters:
+        - in: query
+          name: id
+          required: true
+          description: 主键ID
+          schema: { type: integer }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/defectCode/save:
+    post:
+      tags: [Base Defect Code]
+      summary: 保存不良代码
+      operationId: post_defect_code_save
+      x-permission: base:defect:save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/defectCode/delete:
+    post:
+      tags: [Base Defect Code]
+      summary: 删除不良代码
+      operationId: post_defect_code_delete
+      x-permission: base:defect:delete
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    ApiResponse:
+      description: 统一业务响应，HTTP 状态恒为 200
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiEnvelope'
+  schemas:
+    ApiEnvelope:
+      type: object
+      required: [code,message,data,timestamp]
+      properties:
+        code: { type: integer, enum: [0,401,403,422,4004,4009,500,5003] }
+        message: { type: string }
+        data: { nullable: true }
+        timestamp: { type: integer, format: int64 }
+    WriteRequest:
+      type: object
+      additionalProperties: true
+      description: 具体字段按 M01/M02 数据表字段白名单校验；禁止写入 password（重置密码接口除外）及审计字段。
+    StandardItemInput:
+      type: object
+      required: [item_id, judge_type]
+      properties:
+        item_id: { type: integer }
+        seq: { type: integer, minimum: 1 }
+        lsl: { type: string, nullable: true, description: 规格下限，最多4位小数 }
+        usl: { type: string, nullable: true, description: 规格上限，最多4位小数 }
+        target: { type: string, nullable: true, description: 目标值，最多4位小数 }
+        unit: { type: string, maxLength: 16, nullable: true }
+        sample_plan_id: { type: integer, nullable: true }
+        judge_type: { type: integer, enum: [1, 2], description: 1计量 2计数 }
+    StandardSaveRequest:
+      type: object
+      required: [std_no, std_name, std_type, target_id, version, items]
+      properties:
+        id: { type: integer, description: 新增时省略；编辑时传主键 }
+        std_no: { type: string, maxLength: 64 }
+        std_name: { type: string, maxLength: 128 }
+        std_type: { type: integer, enum: [1, 2, 3], description: 1物料 2产品 3工序 }
+        target_id: { type: integer }
+        version: { type: string, maxLength: 32 }
+        effective_date: { type: string, format: date, nullable: true }
+        document_id: { type: integer, nullable: true }
+        owner_id: { type: integer, nullable: true }
+        remark: { type: string, maxLength: 255, nullable: true }
+        items:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/StandardItemInput'
+    StandardPublishRequest:
+      type: object
+      required: [id, status]
+      properties:
+        id: { type: integer }
+        status: { type: integer, enum: [2, 3], description: 2发布 3作废 }
+        effective_date: { type: string, format: date, nullable: true, description: 发布时默认当天 }

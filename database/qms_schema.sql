@@ -1,0 +1,909 @@
+-- 品质管理系统（QMS）数据库基线
+-- 依据《品质管理系统QMS软件开发文档》第 7 章及附录 13.1/13.2 生成
+-- MySQL 8.0 / InnoDB / utf8mb4_general_ci / 无物理外键
+
+SET NAMES utf8mb4;
+SET FOREIGN_KEY_CHECKS = 0;
+
+CREATE DATABASE IF NOT EXISTS `qms`
+  DEFAULT CHARACTER SET utf8mb4
+  COLLATE utf8mb4_general_ci;
+USE `qms`;
+
+-- 用户表
+CREATE TABLE IF NOT EXISTS `qms_user` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `username` VARCHAR(64) NOT NULL COMMENT '登录账号',
+  `password` VARCHAR(255) NOT NULL COMMENT '密码(bcrypt哈希)',
+  `real_name` VARCHAR(64) NOT NULL COMMENT '姓名',
+  `dept_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '部门ID',
+  `phone` VARCHAR(20) NULL DEFAULT NULL COMMENT '手机号',
+  `email` VARCHAR(128) NULL DEFAULT NULL COMMENT '邮箱',
+  `avatar` VARCHAR(255) NULL DEFAULT NULL COMMENT '头像路径',
+  `status` TINYINT NOT NULL DEFAULT 1 COMMENT '状态 1启用 0停用',
+  `last_login_at` DATETIME NULL DEFAULT NULL COMMENT '最后登录时间',
+  `last_login_ip` VARCHAR(64) NULL DEFAULT NULL COMMENT '最后登录IP',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`)
+  , UNIQUE KEY `uk_username` (`username`)
+  , KEY `idx_dept_id` (`dept_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='用户表';
+
+-- 角色表
+CREATE TABLE IF NOT EXISTS `qms_role` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `role_code` VARCHAR(64) NOT NULL COMMENT '角色编码',
+  `role_name` VARCHAR(64) NOT NULL COMMENT '角色名称',
+  `data_scope` TINYINT NOT NULL DEFAULT 1 COMMENT '数据范围 1全部 2本部门 3本部门及下级 4仅本人',
+  `sort` INT NOT NULL DEFAULT 0 COMMENT '排序',
+  `status` TINYINT NOT NULL DEFAULT 1 COMMENT '状态',
+  `remark` VARCHAR(255) NULL DEFAULT NULL COMMENT '备注',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`)
+  , UNIQUE KEY `uk_role_code` (`role_code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='角色表';
+
+-- 权限/菜单表
+CREATE TABLE IF NOT EXISTS `qms_permission` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `parent_id` BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '父级ID(0为顶级)',
+  `perm_type` TINYINT NOT NULL DEFAULT 1 COMMENT '类型 1菜单 2按钮/接口',
+  `perm_name` VARCHAR(64) NOT NULL COMMENT '名称',
+  `perm_code` VARCHAR(128) NOT NULL COMMENT '权限标识(如 qms:iqc:add)',
+  `path` VARCHAR(255) NULL DEFAULT NULL COMMENT '前端路由/接口路径',
+  `component` VARCHAR(255) NULL DEFAULT NULL COMMENT '前端组件',
+  `icon` VARCHAR(64) NULL DEFAULT NULL COMMENT '图标',
+  `sort` INT NOT NULL DEFAULT 0 COMMENT '排序',
+  `status` TINYINT NOT NULL DEFAULT 1 COMMENT '状态',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`)
+  , UNIQUE KEY `uk_perm_code` (`perm_code`)
+  , KEY `idx_parent_id` (`parent_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='权限/菜单表';
+
+-- 用户角色关联
+CREATE TABLE IF NOT EXISTS `qms_user_role` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `user_id` BIGINT UNSIGNED NOT NULL COMMENT '用户ID',
+  `role_id` BIGINT UNSIGNED NOT NULL COMMENT '角色ID',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`)
+  , UNIQUE KEY `uk_user_id_role_id` (`user_id`, `role_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='用户角色关联';
+
+-- 角色权限关联
+CREATE TABLE IF NOT EXISTS `qms_role_permission` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `role_id` BIGINT UNSIGNED NOT NULL COMMENT '角色ID',
+  `permission_id` BIGINT UNSIGNED NOT NULL COMMENT '权限ID',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`)
+  , UNIQUE KEY `uk_role_id_permission_id` (`role_id`, `permission_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='角色权限关联';
+
+-- 部门表
+CREATE TABLE IF NOT EXISTS `qms_dept` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `parent_id` BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '父部门ID',
+  `dept_code` VARCHAR(64) NOT NULL COMMENT '部门编码',
+  `dept_name` VARCHAR(128) NOT NULL COMMENT '部门名称',
+  `leader` VARCHAR(64) NULL DEFAULT NULL COMMENT '负责人',
+  `sort` INT NOT NULL DEFAULT 0 COMMENT '排序',
+  `status` TINYINT NOT NULL DEFAULT 1 COMMENT '状态',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`)
+  , UNIQUE KEY `uk_dept_code` (`dept_code`)
+  , KEY `idx_parent_id` (`parent_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='部门表';
+
+-- 字典类型
+CREATE TABLE IF NOT EXISTS `qms_dict_type` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `dict_code` VARCHAR(64) NOT NULL COMMENT '字典编码',
+  `dict_name` VARCHAR(128) NOT NULL COMMENT '字典名称',
+  `status` TINYINT NOT NULL DEFAULT 1 COMMENT '状态',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`)
+  , UNIQUE KEY `uk_dict_code` (`dict_code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='字典类型';
+
+-- 字典项
+CREATE TABLE IF NOT EXISTS `qms_dict_item` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `dict_code` VARCHAR(64) NOT NULL COMMENT '字典编码',
+  `item_value` VARCHAR(64) NOT NULL COMMENT '字典值',
+  `item_label` VARCHAR(128) NOT NULL COMMENT '显示文本',
+  `sort` INT NOT NULL DEFAULT 0 COMMENT '排序',
+  `status` TINYINT NOT NULL DEFAULT 1 COMMENT '状态',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`)
+  , UNIQUE KEY `uk_dict_code_item_value` (`dict_code`, `item_value`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='字典项';
+
+-- 操作/审计日志
+CREATE TABLE IF NOT EXISTS `qms_operation_log` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `user_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '操作人',
+  `module` VARCHAR(64) NULL DEFAULT NULL COMMENT '模块',
+  `action` VARCHAR(64) NULL DEFAULT NULL COMMENT '操作',
+  `method` VARCHAR(8) NULL DEFAULT NULL COMMENT '请求方法',
+  `url` VARCHAR(255) NULL DEFAULT NULL COMMENT '请求地址',
+  `ip` VARCHAR(64) NULL DEFAULT NULL COMMENT 'IP',
+  `params` TEXT NULL DEFAULT NULL COMMENT '请求参数',
+  `result_code` INT NULL DEFAULT NULL COMMENT '业务码',
+  `cost_ms` INT NULL DEFAULT NULL COMMENT '耗时(ms)',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  PRIMARY KEY (`id`)
+  , KEY `idx_user_id` (`user_id`)
+  , KEY `idx_created_at` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='操作/审计日志';
+
+-- 附件登记表
+CREATE TABLE IF NOT EXISTS `qms_file` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `biz_type` VARCHAR(64) NOT NULL COMMENT '业务类型',
+  `biz_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '业务ID',
+  `file_name` VARCHAR(255) NOT NULL COMMENT '原始文件名',
+  `file_path` VARCHAR(255) NOT NULL COMMENT '存储路径(/storage/...)',
+  `file_size` BIGINT NOT NULL DEFAULT 0 COMMENT '字节数',
+  `file_ext` VARCHAR(16) NULL DEFAULT NULL COMMENT '扩展名',
+  `mime_type` VARCHAR(64) NULL DEFAULT NULL COMMENT 'MIME',
+  `uploader_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '上传人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '上传时间',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`)
+  , KEY `idx_biz_type` (`biz_type`)
+  , KEY `idx_biz_id` (`biz_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='附件登记表';
+
+-- 编码规则
+CREATE TABLE IF NOT EXISTS `qms_code_rule` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `rule_code` VARCHAR(64) NOT NULL COMMENT '规则编码(单号类型)',
+  `prefix` VARCHAR(32) NOT NULL COMMENT '前缀',
+  `date_pattern` VARCHAR(16) NULL DEFAULT 'Ymd' COMMENT '日期格式',
+  `seq_len` INT NOT NULL DEFAULT 4 COMMENT '流水号位数',
+  `current_seq` INT NOT NULL DEFAULT 0 COMMENT '当前流水',
+  `reset_type` TINYINT NOT NULL DEFAULT 1 COMMENT '重置 1按日 2按月 3按年 4不重置',
+  `remark` VARCHAR(255) NULL DEFAULT NULL COMMENT '备注',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`)
+  , UNIQUE KEY `uk_rule_code` (`rule_code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='编码规则';
+
+-- 供应商表
+CREATE TABLE IF NOT EXISTS `qms_supplier` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `supplier_code` VARCHAR(64) NOT NULL COMMENT '供应商编码',
+  `supplier_name` VARCHAR(128) NOT NULL COMMENT '供应商名称',
+  `short_name` VARCHAR(64) NULL DEFAULT NULL COMMENT '简称',
+  `category` VARCHAR(32) NULL DEFAULT NULL COMMENT '类别(原料/辅料/服务)',
+  `grade` VARCHAR(8) NULL DEFAULT NULL COMMENT '等级 A/B/C/D',
+  `contact` VARCHAR(64) NULL DEFAULT NULL COMMENT '联系人',
+  `phone` VARCHAR(20) NULL DEFAULT NULL COMMENT '电话',
+  `email` VARCHAR(128) NULL DEFAULT NULL COMMENT '邮箱',
+  `address` VARCHAR(255) NULL DEFAULT NULL COMMENT '地址',
+  `tax_no` VARCHAR(64) NULL DEFAULT NULL COMMENT '税号',
+  `status` TINYINT NOT NULL DEFAULT 1 COMMENT '状态 1合格 2潜在 3暂停 4淘汰',
+  `audit_date` DATE NULL DEFAULT NULL COMMENT '准入审核日期',
+  `remark` VARCHAR(255) NULL DEFAULT NULL COMMENT '备注',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`)
+  , UNIQUE KEY `uk_supplier_code` (`supplier_code`)
+  , KEY `idx_supplier_name` (`supplier_name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='供应商表';
+
+-- 物料表
+CREATE TABLE IF NOT EXISTS `qms_material` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `material_code` VARCHAR(64) NOT NULL COMMENT '物料编码',
+  `material_name` VARCHAR(128) NOT NULL COMMENT '物料名称',
+  `spec` VARCHAR(128) NULL DEFAULT NULL COMMENT '规格',
+  `unit` VARCHAR(16) NULL DEFAULT NULL COMMENT '单位',
+  `category` VARCHAR(32) NULL DEFAULT NULL COMMENT '类别(原料/辅料/包材)',
+  `key_flag` TINYINT NOT NULL DEFAULT 0 COMMENT '是否关键件',
+  `supplier_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '默认供应商',
+  `risk_level` TINYINT NOT NULL DEFAULT 1 COMMENT '风险等级',
+  `status` TINYINT NOT NULL DEFAULT 1 COMMENT '状态',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`)
+  , UNIQUE KEY `uk_material_code` (`material_code`)
+  , KEY `idx_supplier_id` (`supplier_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='物料表';
+
+-- 产品表
+CREATE TABLE IF NOT EXISTS `qms_product` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `product_code` VARCHAR(64) NOT NULL COMMENT '产品编码',
+  `product_name` VARCHAR(128) NOT NULL COMMENT '产品名称',
+  `model` VARCHAR(128) NULL DEFAULT NULL COMMENT '型号',
+  `unit` VARCHAR(16) NULL DEFAULT NULL COMMENT '单位',
+  `customer_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '客户ID',
+  `status` TINYINT NOT NULL DEFAULT 1 COMMENT '状态',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`)
+  , UNIQUE KEY `uk_product_code` (`product_code`)
+  , KEY `idx_customer_id` (`customer_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='产品表';
+
+-- 客户表
+CREATE TABLE IF NOT EXISTS `qms_customer` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `customer_code` VARCHAR(64) NOT NULL COMMENT '客户编码',
+  `customer_name` VARCHAR(128) NOT NULL COMMENT '客户名称',
+  `contact` VARCHAR(64) NULL DEFAULT NULL COMMENT '联系人',
+  `phone` VARCHAR(20) NULL DEFAULT NULL COMMENT '电话',
+  `email` VARCHAR(128) NULL DEFAULT NULL COMMENT '邮箱',
+  `address` VARCHAR(255) NULL DEFAULT NULL COMMENT '地址',
+  `level` VARCHAR(8) NULL DEFAULT NULL COMMENT '客户等级',
+  `status` TINYINT NOT NULL DEFAULT 1 COMMENT '状态',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`)
+  , UNIQUE KEY `uk_customer_code` (`customer_code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='客户表';
+
+-- 工序表
+CREATE TABLE IF NOT EXISTS `qms_process` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `process_code` VARCHAR(64) NOT NULL COMMENT '工序编码',
+  `process_name` VARCHAR(128) NOT NULL COMMENT '工序名称',
+  `workshop` VARCHAR(64) NULL DEFAULT NULL COMMENT '所属车间',
+  `seq` INT NOT NULL DEFAULT 0 COMMENT '工序顺序',
+  `special_flag` TINYINT NOT NULL DEFAULT 0 COMMENT '是否特殊过程',
+  `status` TINYINT NOT NULL DEFAULT 1 COMMENT '状态',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`)
+  , UNIQUE KEY `uk_process_code` (`process_code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='工序表';
+
+-- 不良/缺陷代码表
+CREATE TABLE IF NOT EXISTS `qms_defect_code` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `defect_code` VARCHAR(64) NOT NULL COMMENT '不良代码',
+  `defect_name` VARCHAR(128) NOT NULL COMMENT '不良名称',
+  `category` VARCHAR(32) NULL DEFAULT NULL COMMENT '类别(来料/制程/客诉/其他)',
+  `parent_id` BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '父级(多级)',
+  `level` TINYINT NOT NULL DEFAULT 1 COMMENT '层级',
+  `status` TINYINT NOT NULL DEFAULT 1 COMMENT '状态',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`)
+  , UNIQUE KEY `uk_defect_code` (`defect_code`)
+  , KEY `idx_category` (`category`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='不良/缺陷代码表';
+
+-- 检验项目表
+CREATE TABLE IF NOT EXISTS `qms_inspection_item` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `item_code` VARCHAR(64) NOT NULL COMMENT '项目编码',
+  `item_name` VARCHAR(128) NOT NULL COMMENT '项目名称',
+  `category` VARCHAR(32) NULL DEFAULT NULL COMMENT '类别(尺寸/功能/外观/可靠性)',
+  `unit` VARCHAR(16) NULL DEFAULT NULL COMMENT '单位',
+  `method` VARCHAR(255) NULL DEFAULT NULL COMMENT '检测方法',
+  `standard_desc` VARCHAR(255) NULL DEFAULT NULL COMMENT '标准描述',
+  `status` TINYINT NOT NULL DEFAULT 1 COMMENT '状态',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`)
+  , UNIQUE KEY `uk_item_code` (`item_code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='检验项目表';
+
+-- 抽样方案表
+CREATE TABLE IF NOT EXISTS `qms_sampling_plan` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `plan_code` VARCHAR(64) NOT NULL COMMENT '方案编码',
+  `plan_name` VARCHAR(128) NOT NULL COMMENT '方案名称',
+  `std_ref` VARCHAR(64) NULL DEFAULT NULL COMMENT '依据标准(GB/T2828.1)',
+  `aql` DECIMAL(6,3) NULL DEFAULT NULL COMMENT 'AQL值',
+  `lot_min` INT NULL DEFAULT 0 COMMENT '批量下限',
+  `lot_max` INT NULL DEFAULT 0 COMMENT '批量上限',
+  `sample_size` INT NULL DEFAULT 0 COMMENT '样本量',
+  `ac` INT NULL DEFAULT 0 COMMENT '允收数Ac',
+  `re` INT NULL DEFAULT 0 COMMENT '拒收数Re',
+  `status` TINYINT NOT NULL DEFAULT 1 COMMENT '状态',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`)
+  , UNIQUE KEY `uk_plan_code` (`plan_code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='抽样方案表';
+
+-- SIP 检验标准主表
+CREATE TABLE IF NOT EXISTS `qms_inspection_standard` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `std_no` VARCHAR(64) NOT NULL COMMENT '标准编号',
+  `std_name` VARCHAR(128) NOT NULL COMMENT '标准名称',
+  `std_type` TINYINT NOT NULL DEFAULT 1 COMMENT '类型 1物料 2产品 3工序',
+  `target_id` BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '对象ID(物料/产品/工序)',
+  `version` VARCHAR(32) NOT NULL DEFAULT 'V1.0' COMMENT '版本号',
+  `effective_date` DATE NULL DEFAULT NULL COMMENT '生效日期',
+  `status` TINYINT NOT NULL DEFAULT 1 COMMENT '状态 1草稿 2生效 3作废',
+  `document_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '关联文件ID',
+  `owner_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '编制人',
+  `remark` VARCHAR(255) NULL DEFAULT NULL COMMENT '备注',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`)
+  , UNIQUE KEY `uk_std_no` (`std_no`)
+  , KEY `idx_std_type` (`std_type`)
+  , KEY `idx_target_id` (`target_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='SIP 检验标准主表';
+
+-- 检验标准明细
+CREATE TABLE IF NOT EXISTS `qms_standard_item` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `standard_id` BIGINT UNSIGNED NOT NULL COMMENT '标准ID',
+  `item_id` BIGINT UNSIGNED NOT NULL COMMENT '检验项目ID',
+  `seq` INT NOT NULL DEFAULT 0 COMMENT '序号',
+  `lsl` DECIMAL(18,4) NULL DEFAULT NULL COMMENT '规格下限LSL',
+  `usl` DECIMAL(18,4) NULL DEFAULT NULL COMMENT '规格上限USL',
+  `target` DECIMAL(18,4) NULL DEFAULT NULL COMMENT '目标值',
+  `unit` VARCHAR(16) NULL DEFAULT NULL COMMENT '单位',
+  `sample_plan_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '抽样方案ID',
+  `judge_type` TINYINT NOT NULL DEFAULT 1 COMMENT '判定方式 1计量 2计数',
+  `status` TINYINT NOT NULL DEFAULT 1 COMMENT '状态',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`)
+  , KEY `idx_standard_id` (`standard_id`)
+  , KEY `idx_item_id` (`item_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='检验标准明细';
+
+-- 来料批次表
+CREATE TABLE IF NOT EXISTS `qms_incoming_lot` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `lot_no` VARCHAR(64) NOT NULL COMMENT '批次号',
+  `supplier_id` BIGINT UNSIGNED NOT NULL COMMENT '供应商ID',
+  `material_id` BIGINT UNSIGNED NOT NULL COMMENT '物料ID',
+  `po_no` VARCHAR(64) NULL DEFAULT NULL COMMENT '采购单号',
+  `qty` DECIMAL(18,4) NOT NULL DEFAULT 0 COMMENT '来料数量',
+  `arrival_date` DATE NULL DEFAULT NULL COMMENT '到货日期',
+  `lot_status` TINYINT NOT NULL DEFAULT 1 COMMENT '批次状态 1待检 2检验中 3合格 4不合格 5特采',
+  `warehouse` VARCHAR(64) NULL DEFAULT NULL COMMENT '仓库',
+  `remark` VARCHAR(255) NULL DEFAULT NULL COMMENT '备注',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`)
+  , UNIQUE KEY `uk_lot_no` (`lot_no`)
+  , KEY `idx_supplier_id` (`supplier_id`)
+  , KEY `idx_material_id` (`material_id`)
+  , KEY `idx_lot_status` (`lot_status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='来料批次表';
+
+-- 检验单表
+CREATE TABLE IF NOT EXISTS `qms_inspection_order` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `order_no` VARCHAR(64) NOT NULL COMMENT '检验单号',
+  `inspection_type` VARCHAR(16) NOT NULL COMMENT '类型 IQC/IPQC/FQC/OQC/FAI首件/PATROL巡检',
+  `ref_type` VARCHAR(32) NULL DEFAULT NULL COMMENT '来源类型(批次/工单/出货单)',
+  `ref_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '来源ID',
+  `product_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '产品ID',
+  `material_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '物料ID',
+  `lot_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '来料批次ID',
+  `process_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '工序ID',
+  `workshop` VARCHAR(64) NULL DEFAULT NULL COMMENT '车间/产线',
+  `order_qty` DECIMAL(18,4) NULL DEFAULT 0 COMMENT '送检数量',
+  `sample_qty` DECIMAL(18,4) NULL DEFAULT 0 COMMENT '抽样数量',
+  `inspector_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '检验员',
+  `inspect_date` DATE NULL DEFAULT NULL COMMENT '检验日期',
+  `status` TINYINT NOT NULL DEFAULT 1 COMMENT '状态 1待检 2检验中 3已完成 4已关闭',
+  `result` TINYINT NULL DEFAULT NULL COMMENT '结论 1合格 2不合格 3让步',
+  `remark` VARCHAR(255) NULL DEFAULT NULL COMMENT '备注',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`)
+  , UNIQUE KEY `uk_order_no` (`order_no`)
+  , KEY `idx_inspection_type` (`inspection_type`)
+  , KEY `idx_ref_id` (`ref_id`)
+  , KEY `idx_product_id` (`product_id`)
+  , KEY `idx_inspector_id` (`inspector_id`)
+  , KEY `idx_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='检验单表';
+
+-- 检验结果明细
+CREATE TABLE IF NOT EXISTS `qms_inspection_result` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `order_id` BIGINT UNSIGNED NOT NULL COMMENT '检验单ID',
+  `standard_item_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '标准明细ID',
+  `item_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '检验项目ID',
+  `sample_no` VARCHAR(32) NULL DEFAULT NULL COMMENT '样本序号',
+  `measured_value` VARCHAR(64) NULL DEFAULT NULL COMMENT '实测值',
+  `qty_inspected` DECIMAL(18,4) NULL DEFAULT 0 COMMENT '检验数量',
+  `qty_defect` DECIMAL(18,4) NULL DEFAULT 0 COMMENT '不良数量',
+  `judge` TINYINT NULL DEFAULT NULL COMMENT '单项判定 1合格 2不合格',
+  `remark` VARCHAR(255) NULL DEFAULT NULL COMMENT '备注',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`)
+  , KEY `idx_order_id` (`order_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='检验结果明细';
+
+-- 不良记录表
+CREATE TABLE IF NOT EXISTS `qms_defect_record` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `order_id` BIGINT UNSIGNED NOT NULL COMMENT '检验单ID',
+  `defect_code_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '不良代码ID',
+  `defect_qty` DECIMAL(18,4) NOT NULL DEFAULT 0 COMMENT '不良数量',
+  `defect_desc` VARCHAR(255) NULL DEFAULT NULL COMMENT '不良描述',
+  `severity` TINYINT NOT NULL DEFAULT 1 COMMENT '严重度 1轻微 2严重 3致命',
+  `dept_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '责任部门',
+  `handler_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '处理人',
+  `status` TINYINT NOT NULL DEFAULT 1 COMMENT '状态',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`)
+  , KEY `idx_order_id` (`order_id`)
+  , KEY `idx_defect_code_id` (`defect_code_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='不良记录表';
+
+-- 停线记录表
+CREATE TABLE IF NOT EXISTS `qms_line_stop` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `stop_no` VARCHAR(64) NOT NULL COMMENT '停线单号',
+  `workshop` VARCHAR(64) NOT NULL COMMENT '车间/产线',
+  `process_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '工序ID',
+  `product_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '产品ID',
+  `reason` VARCHAR(255) NOT NULL COMMENT '停线原因',
+  `start_time` DATETIME NULL DEFAULT NULL COMMENT '停线时间',
+  `resume_time` DATETIME NULL DEFAULT NULL COMMENT '恢复时间',
+  `duration_min` INT NULL DEFAULT 0 COMMENT '持续分钟',
+  `initiator_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '发起人',
+  `approve_status` TINYINT NOT NULL DEFAULT 1 COMMENT '审批 1待审 2通过 3驳回',
+  `handle_measure` VARCHAR(500) NULL DEFAULT NULL COMMENT '处理措施',
+  `status` TINYINT NOT NULL DEFAULT 1 COMMENT '状态 1停线中 2已恢复',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`)
+  , UNIQUE KEY `uk_stop_no` (`stop_no`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='停线记录表';
+
+-- 不合格单NCR
+CREATE TABLE IF NOT EXISTS `qms_nonconformance` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `ncr_no` VARCHAR(64) NOT NULL COMMENT '不合格单号',
+  `source_type` VARCHAR(16) NOT NULL COMMENT '来源 IQC/IPQC/FQC/客诉/其他',
+  `order_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '关联检验单',
+  `lot_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '关联批次',
+  `defect_desc` VARCHAR(500) NULL DEFAULT NULL COMMENT '不良描述',
+  `qty` DECIMAL(18,4) NOT NULL DEFAULT 0 COMMENT '不合格数量',
+  `disposition` TINYINT NULL DEFAULT NULL COMMENT '处置 1退货 2让步 3返工 4挑选 5报废',
+  `mrb_result` VARCHAR(255) NULL DEFAULT NULL COMMENT 'MRB评审结论',
+  `status` TINYINT NOT NULL DEFAULT 1 COMMENT '状态 1待处理 2评审中 3已处置 4已关闭',
+  `owner_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '责任人',
+  `close_date` DATE NULL DEFAULT NULL COMMENT '关闭日期',
+  `remark` VARCHAR(255) NULL DEFAULT NULL COMMENT '备注',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`)
+  , UNIQUE KEY `uk_ncr_no` (`ncr_no`)
+  , KEY `idx_source_type` (`source_type`)
+  , KEY `idx_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='不合格单NCR';
+
+-- 纠正预防措施CAPA
+CREATE TABLE IF NOT EXISTS `qms_capa` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `capa_no` VARCHAR(64) NOT NULL COMMENT 'CAPA单号',
+  `source_type` VARCHAR(16) NOT NULL COMMENT '来源 NCR/客诉/8D/稽核/其他',
+  `source_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '来源ID',
+  `problem_desc` VARCHAR(500) NULL DEFAULT NULL COMMENT '问题描述',
+  `root_cause` VARCHAR(500) NULL DEFAULT NULL COMMENT '根本原因',
+  `action` VARCHAR(1000) NULL DEFAULT NULL COMMENT '措施内容',
+  `action_type` TINYINT NOT NULL DEFAULT 1 COMMENT '类型 1纠正 2预防',
+  `owner_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '责任人',
+  `dept_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '责任部门',
+  `due_date` DATE NULL DEFAULT NULL COMMENT '要求完成日期',
+  `complete_date` DATE NULL DEFAULT NULL COMMENT '实际完成日期',
+  `verify_result` TINYINT NULL DEFAULT NULL COMMENT '验证 1有效 2无效 3待验证',
+  `verify_by` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '验证人',
+  `status` TINYINT NOT NULL DEFAULT 1 COMMENT '状态 1进行中 2待验证 3已关闭',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`)
+  , UNIQUE KEY `uk_capa_no` (`capa_no`)
+  , KEY `idx_source_type` (`source_type`)
+  , KEY `idx_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='纠正预防措施CAPA';
+
+-- 客诉单
+CREATE TABLE IF NOT EXISTS `qms_complaint` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `complaint_no` VARCHAR(64) NOT NULL COMMENT '客诉单号',
+  `customer_id` BIGINT UNSIGNED NOT NULL COMMENT '客户ID',
+  `product_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '产品ID',
+  `complaint_date` DATE NOT NULL COMMENT '投诉日期',
+  `level` TINYINT NOT NULL DEFAULT 1 COMMENT '级别 1一般 2重要 3重大',
+  `source` VARCHAR(32) NULL DEFAULT NULL COMMENT '来源 邮件/电话/门户',
+  `description` VARCHAR(1000) NULL DEFAULT NULL COMMENT '投诉内容',
+  `qty_affected` DECIMAL(18,4) NULL DEFAULT 0 COMMENT '影响数量',
+  `need_8d` TINYINT NOT NULL DEFAULT 0 COMMENT '是否需要8D',
+  `handler_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '处理人',
+  `status` TINYINT NOT NULL DEFAULT 1 COMMENT '状态 1待处理 2处理中 3已回复 4已关闭',
+  `close_date` DATE NULL DEFAULT NULL COMMENT '关闭日期',
+  `remark` VARCHAR(255) NULL DEFAULT NULL COMMENT '备注',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`)
+  , UNIQUE KEY `uk_complaint_no` (`complaint_no`)
+  , KEY `idx_customer_id` (`customer_id`)
+  , KEY `idx_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='客诉单';
+
+-- 8D 报告
+CREATE TABLE IF NOT EXISTS `qms_8d_report` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `report_no` VARCHAR(64) NOT NULL COMMENT '8D报告编号',
+  `complaint_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '关联客诉ID',
+  `d1_team` VARCHAR(500) NULL DEFAULT NULL COMMENT 'D1 小组成员',
+  `d2_problem` TEXT NULL DEFAULT NULL COMMENT 'D2 问题描述',
+  `d3_containment` TEXT NULL DEFAULT NULL COMMENT 'D3 临时遏制',
+  `d4_root_cause` TEXT NULL DEFAULT NULL COMMENT 'D4 根本原因',
+  `d5_corrective` TEXT NULL DEFAULT NULL COMMENT 'D5 纠正措施',
+  `d6_implement` TEXT NULL DEFAULT NULL COMMENT 'D6 实施验证',
+  `d7_prevent` TEXT NULL DEFAULT NULL COMMENT 'D7 预防再发',
+  `d8_close` TEXT NULL DEFAULT NULL COMMENT 'D8 关闭确认',
+  `owner_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '负责人',
+  `due_date` DATE NULL DEFAULT NULL COMMENT '提交期限',
+  `status` TINYINT NOT NULL DEFAULT 1 COMMENT '状态 1进行中 2待审核 3已关闭',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`)
+  , UNIQUE KEY `uk_report_no` (`report_no`)
+  , KEY `idx_complaint_id` (`complaint_id`)
+  , KEY `idx_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='8D 报告';
+
+-- 样品登记/承认
+CREATE TABLE IF NOT EXISTS `qms_lab_sample` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `sample_no` VARCHAR(64) NOT NULL COMMENT '样品编号',
+  `sample_name` VARCHAR(128) NOT NULL COMMENT '样品名称',
+  `source_type` VARCHAR(32) NULL DEFAULT NULL COMMENT '来源 来料/制程/客诉/NPI/送检',
+  `source_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '来源ID',
+  `product_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '产品ID',
+  `sample_type` TINYINT NOT NULL DEFAULT 1 COMMENT '类型 1承认 2测试',
+  `received_date` DATE NULL DEFAULT NULL COMMENT '接收日期',
+  `qty` DECIMAL(18,4) NULL DEFAULT 0 COMMENT '数量',
+  `status` TINYINT NOT NULL DEFAULT 1 COMMENT '状态 1待检 2测试中 3已完成 4已承认',
+  `remark` VARCHAR(255) NULL DEFAULT NULL COMMENT '备注',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`)
+  , UNIQUE KEY `uk_sample_no` (`sample_no`)
+  , KEY `idx_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='样品登记/承认';
+
+-- 测试任务
+CREATE TABLE IF NOT EXISTS `qms_test_task` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `task_no` VARCHAR(64) NOT NULL COMMENT '测试任务号',
+  `sample_id` BIGINT UNSIGNED NOT NULL COMMENT '样品ID',
+  `test_type` VARCHAR(32) NULL DEFAULT NULL COMMENT '类型 可靠性/功能/尺寸/材料',
+  `standard_ref` VARCHAR(128) NULL DEFAULT NULL COMMENT '依据标准',
+  `test_condition` VARCHAR(255) NULL DEFAULT NULL COMMENT '测试条件',
+  `plan_start` DATE NULL DEFAULT NULL COMMENT '计划开始',
+  `plan_end` DATE NULL DEFAULT NULL COMMENT '计划结束',
+  `tester_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '测试员',
+  `status` TINYINT NOT NULL DEFAULT 1 COMMENT '状态 1待测 2测试中 3已完成',
+  `report_file_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '报告文件ID',
+  `conclusion` VARCHAR(255) NULL DEFAULT NULL COMMENT '结论',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`)
+  , UNIQUE KEY `uk_task_no` (`task_no`)
+  , KEY `idx_sample_id` (`sample_id`)
+  , KEY `idx_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='测试任务';
+
+-- 测试结果明细
+CREATE TABLE IF NOT EXISTS `qms_test_result` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `task_id` BIGINT UNSIGNED NOT NULL COMMENT '测试任务ID',
+  `item_name` VARCHAR(128) NULL DEFAULT NULL COMMENT '测试项',
+  `method` VARCHAR(255) NULL DEFAULT NULL COMMENT '方法',
+  `measured` VARCHAR(64) NULL DEFAULT NULL COMMENT '实测',
+  `requirement` VARCHAR(128) NULL DEFAULT NULL COMMENT '要求',
+  `judge` TINYINT NULL DEFAULT NULL COMMENT '判定 1合格 2不合格',
+  `remark` VARCHAR(255) NULL DEFAULT NULL COMMENT '备注',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`)
+  , KEY `idx_task_id` (`task_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='测试结果明细';
+
+-- 设备/量具台账
+CREATE TABLE IF NOT EXISTS `qms_equipment` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `equip_code` VARCHAR(64) NOT NULL COMMENT '设备/量具编号',
+  `equip_name` VARCHAR(128) NOT NULL COMMENT '名称',
+  `model` VARCHAR(128) NULL DEFAULT NULL COMMENT '型号',
+  `location` VARCHAR(64) NULL DEFAULT NULL COMMENT '存放位置',
+  `calibrate_cycle` INT NULL DEFAULT 0 COMMENT '校准周期(天)',
+  `last_calibrate_date` DATE NULL DEFAULT NULL COMMENT '上次校准',
+  `next_calibrate_date` DATE NULL DEFAULT NULL COMMENT '下次校准',
+  `status` TINYINT NOT NULL DEFAULT 1 COMMENT '状态 1正常 2待校准 3停用',
+  `owner_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '责任人',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`)
+  , UNIQUE KEY `uk_equip_code` (`equip_code`)
+  , KEY `idx_next_calibrate_date` (`next_calibrate_date`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='设备/量具台账';
+
+-- 体系文件台账
+CREATE TABLE IF NOT EXISTS `qms_document` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `doc_no` VARCHAR(64) NOT NULL COMMENT '文件编号',
+  `doc_name` VARCHAR(128) NOT NULL COMMENT '文件名称',
+  `doc_type` VARCHAR(32) NULL DEFAULT NULL COMMENT '类型 SIP/PFMEA/控制计划/程序文件/记录',
+  `version` VARCHAR(32) NOT NULL DEFAULT 'V1.0' COMMENT '版本',
+  `effective_date` DATE NULL DEFAULT NULL COMMENT '生效日期',
+  `owner_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '编制人',
+  `file_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '文件附件ID',
+  `status` TINYINT NOT NULL DEFAULT 1 COMMENT '状态 1草稿 2评审 3生效 4作废',
+  `remark` VARCHAR(255) NULL DEFAULT NULL COMMENT '备注',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`)
+  , UNIQUE KEY `uk_doc_no` (`doc_no`)
+  , KEY `idx_doc_type` (`doc_type`)
+  , KEY `idx_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='体系文件台账';
+
+-- 稽核记录
+CREATE TABLE IF NOT EXISTS `qms_audit_record` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `audit_no` VARCHAR(64) NOT NULL COMMENT '稽核单号',
+  `audit_type` VARCHAR(32) NULL DEFAULT NULL COMMENT '类型 内部/客户/第三方',
+  `plan_date` DATE NULL DEFAULT NULL COMMENT '计划日期',
+  `audit_date` DATE NULL DEFAULT NULL COMMENT '实际日期',
+  `scope` VARCHAR(255) NULL DEFAULT NULL COMMENT '稽核范围',
+  `auditor` VARCHAR(64) NULL DEFAULT NULL COMMENT '稽核员',
+  `finding` TEXT NULL DEFAULT NULL COMMENT '发现/不符合项',
+  `nc_count` INT NULL DEFAULT 0 COMMENT '不符合项数量',
+  `status` TINYINT NOT NULL DEFAULT 1 COMMENT '状态 1计划 2进行中 3已完成',
+  `report_file_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '报告文件ID',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`)
+  , UNIQUE KEY `uk_audit_no` (`audit_no`)
+  , KEY `idx_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='稽核记录';
+
+-- NPI 新产品导入
+CREATE TABLE IF NOT EXISTS `qms_npi_project` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `npi_no` VARCHAR(64) NOT NULL COMMENT 'NPI 编号',
+  `project_name` VARCHAR(128) NOT NULL COMMENT '项目名称',
+  `product_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '产品ID',
+  `customer_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '客户ID',
+  `stage` VARCHAR(16) NULL DEFAULT NULL COMMENT '阶段 EV/DV/PV/MP',
+  `sample_eval` TEXT NULL DEFAULT NULL COMMENT '样品评估',
+  `risk_desc` TEXT NULL DEFAULT NULL COMMENT '风险识别',
+  `trial_status` VARCHAR(64) NULL DEFAULT NULL COMMENT '试产跟进状态',
+  `sip_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '制定SIP标准ID',
+  `owner_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '负责人',
+  `status` TINYINT NOT NULL DEFAULT 1 COMMENT '状态 1进行中 2已完成',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`)
+  , UNIQUE KEY `uk_npi_no` (`npi_no`)
+  , KEY `idx_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='NPI 新产品导入';
+
+-- 供应商绩效考核
+CREATE TABLE IF NOT EXISTS `qms_supplier_assess` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `assess_no` VARCHAR(64) NOT NULL COMMENT '考核单号',
+  `supplier_id` BIGINT UNSIGNED NOT NULL COMMENT '供应商ID',
+  `period` VARCHAR(7) NOT NULL COMMENT '考核周期(YYYY-MM)',
+  `quality_score` DECIMAL(6,2) NULL DEFAULT 0 COMMENT '质量得分',
+  `deliver_score` DECIMAL(6,2) NULL DEFAULT 0 COMMENT '交付得分',
+  `service_score` DECIMAL(6,2) NULL DEFAULT 0 COMMENT '服务得分',
+  `total_score` DECIMAL(6,2) NULL DEFAULT 0 COMMENT '总得分',
+  `grade` VARCHAR(8) NULL DEFAULT NULL COMMENT '等级 A/B/C/D',
+  `assess_date` DATE NULL DEFAULT NULL COMMENT '考核日期',
+  `assessor_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '考核人',
+  `remark` VARCHAR(255) NULL DEFAULT NULL COMMENT '备注',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`)
+  , UNIQUE KEY `uk_assess_no` (`assess_no`)
+  , KEY `idx_supplier_id` (`supplier_id`)
+  , KEY `idx_period` (`period`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='供应商绩效考核';
+
+-- 供应商整改
+CREATE TABLE IF NOT EXISTS `qms_supplier_improve` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `improve_no` VARCHAR(64) NOT NULL COMMENT '整改单号',
+  `supplier_id` BIGINT UNSIGNED NOT NULL COMMENT '供应商ID',
+  `source_type` VARCHAR(32) NULL DEFAULT NULL COMMENT '来源 来料不良/客诉/考核',
+  `source_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '来源ID',
+  `problem` VARCHAR(500) NULL DEFAULT NULL COMMENT '问题描述',
+  `require_desc` VARCHAR(500) NULL DEFAULT NULL COMMENT '整改要求',
+  `deadline` DATE NULL DEFAULT NULL COMMENT '截止日期',
+  `reply_content` TEXT NULL DEFAULT NULL COMMENT '供应商回复',
+  `verify_result` TINYINT NULL DEFAULT NULL COMMENT '验证 1有效 2无效 3待验证',
+  `status` TINYINT NOT NULL DEFAULT 1 COMMENT '状态 1待回复 2待验证 3已关闭',
+  `close_date` DATE NULL DEFAULT NULL COMMENT '关闭日期',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`)
+  , UNIQUE KEY `uk_improve_no` (`improve_no`)
+  , KEY `idx_supplier_id` (`supplier_id`)
+  , KEY `idx_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='供应商整改';
+
+-- 品质统计表
+CREATE TABLE IF NOT EXISTS `qms_quality_stat` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `stat_date` DATE NOT NULL COMMENT '统计日期',
+  `stat_type` TINYINT NOT NULL DEFAULT 1 COMMENT '周期 1日 2周 3月',
+  `dim_type` TINYINT NOT NULL DEFAULT 1 COMMENT '维度 1整体 2产品 3工序 4供应商',
+  `dim_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '维度对象ID',
+  `inspect_qty` DECIMAL(18,4) NULL DEFAULT 0 COMMENT '检验数量',
+  `pass_qty` DECIMAL(18,4) NULL DEFAULT 0 COMMENT '合格数量',
+  `defect_qty` DECIMAL(18,4) NULL DEFAULT 0 COMMENT '不良数量',
+  `yield_rate` DECIMAL(6,3) NULL DEFAULT 0 COMMENT '良率(%)',
+  `defect_rate` DECIMAL(6,3) NULL DEFAULT 0 COMMENT '不良率(%)',
+  `remark` VARCHAR(255) NULL DEFAULT NULL COMMENT '备注',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`)
+  , KEY `idx_stat_date` (`stat_date`)
+  , KEY `idx_stat_type` (`stat_type`)
+  , KEY `idx_stat_date_stat_type_dim_type` (`stat_date`, `stat_type`, `dim_type`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='品质统计表';
+
+-- KPI 目标与预警
+CREATE TABLE IF NOT EXISTS `qms_kpi_target` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `kpi_code` VARCHAR(64) NOT NULL COMMENT 'KPI编码',
+  `kpi_name` VARCHAR(128) NOT NULL COMMENT 'KPI名称',
+  `dim_type` TINYINT NOT NULL DEFAULT 1 COMMENT '统计维度',
+  `target_value` DECIMAL(6,3) NULL DEFAULT 0 COMMENT '目标值',
+  `warn_value` DECIMAL(6,3) NULL DEFAULT 0 COMMENT '预警阈值',
+  `period` VARCHAR(16) NULL DEFAULT NULL COMMENT '周期',
+  `owner_id` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT '责任人',
+  `status` TINYINT NOT NULL DEFAULT 1 COMMENT '状态',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`)
+  , UNIQUE KEY `uk_kpi_code` (`kpi_code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='KPI 目标与预警';
+
+SET FOREIGN_KEY_CHECKS = 1;

@@ -1,0 +1,50 @@
+# 数据库基线
+
+本目录依据《品质管理系统QMS软件开发文档》生成并已在 MySQL 8.0.46 验证。
+
+## 文件
+
+- `qms_schema.sql`：41 张表、索引及审计字段。
+- `seed.sql`：角色、部门、字典、编码规则、KPI、菜单和 API 权限点。
+- `permissions_seed.sql`：文档 6.3 节接口权限的可单独执行副本。
+
+## 初始化
+
+```powershell
+mysql -u root -p < database/qms_schema.sql
+mysql -u root -p qms < database/seed.sql
+```
+
+种子全部使用唯一键和 `ON DUPLICATE KEY UPDATE`，可以重复执行。
+
+## 管理员
+
+数据库脚本不保存已知明文密码。执行种子后，通过 ThinkPHP 命令创建管理员：
+
+```powershell
+php backend/think qms:create-admin admin 系统管理员 --password "至少十位强密码"
+```
+
+管理员会自动获得全部菜单和 API 权限。
+
+## 验证结果
+
+- MySQL 8.0.46
+- 41 张表
+- InnoDB / utf8mb4_general_ci
+- 0 个物理外键
+- 0 个 FLOAT/DOUBLE 字段
+- 14 个菜单、71 个 API 权限点
+
+`qms_schema.sql` 冻结后不得直接修改已部署数据库；结构变更使用增量迁移脚本。
+
+## M01/M02 契约迁移
+
+- migrations/20261127_01_m01_m02_contract.sql：补充用户/角色/部门/字典/编码规则与六类主数据的完整菜单、按钮和 API 权限点。
+- 该迁移已合并进 seed.sql，新环境直接执行 seed.sql 即可。
+
+## M03 SIP 契约迁移
+
+- `migrations/20261127_02_m03_sip_contract.sql`：将检验项目、抽样方案、SIP 标准设为页面菜单，并补齐 SIP 保存与发布权限。
+- `seed_m03.sql`：初始化四类常用检验项目和四档 GB/T 2828.1 AQL 1.0 抽样方案，可重复执行。
+- 已有环境依次执行上述两个脚本；新环境可继续直接执行 `seed.sql` 后执行 `seed_m03.sql`。

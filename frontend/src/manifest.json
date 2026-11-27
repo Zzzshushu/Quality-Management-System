@@ -1,0 +1,18 @@
+{
+  "name": "品质管理系统",
+  "appid": "__UNI__QMS",
+  "description": "品质管理系统 QMS",
+  "versionName": "1.0.0",
+  "versionCode": "100",
+  "transformPx": false,
+  "vueVersion": "3",
+  "h5": {
+    "router": {
+      "mode": "hash"
+    },
+    "title": "品质管理系统"
+  },
+  "mp-weixin": {
+    "appid": ""
+  }
+}

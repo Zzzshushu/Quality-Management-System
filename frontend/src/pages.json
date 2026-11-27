@@ -1,0 +1,23 @@
+{
+  "pages": [
+    { "path": "pages/login/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/workbench/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/profile/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/system/users/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/system/roles/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/system/depts/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/system/dicts/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/system/code-rules/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/system/logs/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/system/files/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/base/master-data/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/std/inspection-items/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/std/sampling-plans/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/std/sip/index", "style": { "navigationStyle": "custom" } }
+  ],
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "品质管理系统",
+    "backgroundColor": "#f4f7fb"
+  }
+}
