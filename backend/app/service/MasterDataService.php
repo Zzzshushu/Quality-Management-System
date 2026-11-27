@@ -123,13 +123,28 @@ class MasterDataService
         }
 
         $fields = [];
+        $optionalIntFields = ['supplier_id', 'customer_id'];
+        $emptyIntDefaults = [
+            'key_flag' => 0,
+            'risk_level' => 1,
+            'seq' => 0,
+            'special_flag' => 0,
+            'parent_id' => 0,
+            'status' => 1,
+        ];
         foreach ($config['fields'] as $field) {
             if (!array_key_exists($field, $data)) {
                 continue;
             }
             $value = $data[$field];
             if (in_array($field, $config['ints'], true)) {
-                $value = $value === '' || $value === null ? null : (int) $value;
+                if ($value === '' || $value === null) {
+                    $value = in_array($field, $optionalIntFields, true)
+                        ? null
+                        : ($emptyIntDefaults[$field] ?? 0);
+                } else {
+                    $value = (int) $value;
+                }
             } elseif (in_array($field, $config['dates'], true)) {
                 $value = trim((string) $value) ?: null;
             } else {
@@ -197,9 +212,25 @@ class MasterDataService
             && !Db::name('supplier')->where('id', (int) $fields['supplier_id'])->whereNull('deleted_at')->find()) {
             throw new BusinessException(422, '默认供应商不存在');
         }
+        if ($resource === 'material') {
+            if (!in_array((int) ($fields['key_flag'] ?? 0), [0, 1], true)) {
+                throw new BusinessException(422, '关键件标识只能为 0 或 1');
+            }
+            if (!in_array((int) ($fields['risk_level'] ?? 1), [1, 2, 3], true)) {
+                throw new BusinessException(422, '物料风险等级只能为 1、2 或 3');
+            }
+        }
         if ($resource === 'product' && !empty($fields['customer_id'])
             && !Db::name('customer')->where('id', (int) $fields['customer_id'])->whereNull('deleted_at')->find()) {
             throw new BusinessException(422, '客户不存在');
+        }
+        if ($resource === 'process') {
+            if ((int) ($fields['seq'] ?? 0) < 0) {
+                throw new BusinessException(422, '工序顺序不能小于 0');
+            }
+            if (!in_array((int) ($fields['special_flag'] ?? 0), [0, 1], true)) {
+                throw new BusinessException(422, '特殊过程标识只能为 0 或 1');
+            }
         }
         if ($resource === 'defect') {
             $parentId = (int) ($fields['parent_id'] ?? 0);

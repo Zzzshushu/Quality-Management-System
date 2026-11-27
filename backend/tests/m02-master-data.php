@@ -35,6 +35,10 @@ try {
     $material=api('POST','/api/material/save',['material_code'=>'M'.$suffix,'material_name'=>'Material '.$suffix,'spec'=>'10mm','unit'=>'pcs','key_flag'=>1,'supplier_id'=>$created['supplier'],'risk_level'=>2,'status'=>1],$token);
     ok(($material['code']??-1)===0,'material create with supplier'); $created['material']=$material['data']['id'];
 
+    $materialDefault=api('POST','/api/material/save',['material_code'=>'MD'.$suffix,'material_name'=>'Material Default '.$suffix,'supplier_id'=>'','risk_level'=>'','status'=>1],$token);
+    ok(($materialDefault['code']??-1)===0 && (int)$materialDefault['data']['risk_level']===1,'material empty risk level defaults to 1');
+    $created['material_default']=$materialDefault['data']['id'];
+
     $product=api('POST','/api/product/save',['product_code'=>'P'.$suffix,'product_name'=>'Product '.$suffix,'model'=>'M-1','unit'=>'pcs','customer_id'=>$created['customer'],'status'=>1],$token);
     ok(($product['code']??-1)===0,'product create with customer'); $created['product']=$product['data']['id'];
 
@@ -61,7 +65,7 @@ try {
     $updated=api('POST','/api/process/save',['id'=>$created['process'],'process_code'=>'PR'.$suffix,'process_name'=>'Process Updated '.$suffix,'workshop'=>'B','seq'=>20,'special_flag'=>0,'status'=>0],$token);
     ok(($updated['code']??-1)===0 && (int)$updated['data']['status']===0 && $updated['data']['process_name']==='Process Updated '.$suffix,'process update');
 
-    foreach(['defect_child'=>'defectCode','defect_root'=>'defectCode','process'=>'process','product'=>'product','material'=>'material','customer'=>'customer','supplier'=>'supplier'] as $key=>$resource){
+    foreach(['defect_child'=>'defectCode','defect_root'=>'defectCode','process'=>'process','product'=>'product','material_default'=>'material','material'=>'material','customer'=>'customer','supplier'=>'supplier'] as $key=>$resource){
         if(!empty($created[$key])){
             $r=api('POST','/api/'.$resource.'/delete',['id'=>$created[$key]],$token);
             ok(($r['code']??-1)===0,'delete '.$key);
@@ -71,7 +75,7 @@ try {
     echo "M02 master data workflow passed: {$assertions} assertions.\n";
 } finally {
     if (!empty($token)) {
-        foreach(['defect_child'=>'defectCode','defect_root'=>'defectCode','process'=>'process','product'=>'product','material'=>'material','customer'=>'customer','supplier'=>'supplier'] as $key=>$resource){
+        foreach(['defect_child'=>'defectCode','defect_root'=>'defectCode','process'=>'process','product'=>'product','material_default'=>'material','material'=>'material','customer'=>'customer','supplier'=>'supplier'] as $key=>$resource){
             if(!empty($created[$key])){try{api('POST','/api/'.$resource.'/delete',['id'=>$created[$key]],$token);}catch(Throwable $ignored){}}
         }
     }
