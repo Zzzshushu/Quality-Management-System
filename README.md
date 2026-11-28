@@ -50,7 +50,8 @@ docs/             需求 Markdown 与接口契约
 - M12 供应商绩效加权评级、D 级整改预警、供应商回复与效果验证闭环。
 - M13 日/周/月及整体/产品/工序/供应商多维品质统计、趋势、KPI 预警与管理看板。
 - M14 检验汇总报表、不良台账、异步 XLSX 导出与任务状态查询。
-- 117 条接口及 OpenAPI 1.13.0 契约。
+- 118 条接口及 OpenAPI 1.14.0 契约，包含健康检查与发布运维能力。
+- 部署与验收参见 `docs/deployment.md`、`docs/uat-checklist.md`。
 - uni-app H5 前端页面和权限菜单。
 
 详细说明见 `backend/README.md`、`frontend/README.md` 和 `database/README.md`。
