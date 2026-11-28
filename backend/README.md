@@ -137,4 +137,7 @@ php think qms:report:export 123
 ```powershell
 php tools/lint.php
 php vendor\bin\phpunit
+php tests\performance.php
+php think qms:release:check
+php think qms:database:backup --binary C:\path\to\mysqldump.exe
 ```

@@ -52,6 +52,7 @@ docs/             需求 Markdown 与接口契约
 - M14 检验汇总报表、不良台账、异步 XLSX 导出与任务状态查询。
 - 118 条接口及 OpenAPI 1.14.0 契约，包含健康检查与发布运维能力。
 - 部署与验收参见 `docs/deployment.md`、`docs/uat-checklist.md`。
+- 提供数据库压缩备份、30 天保留策略及 50 并发性能验收脚本。
 - uni-app H5 前端页面和权限菜单。
 
 详细说明见 `backend/README.md`、`frontend/README.md` 和 `database/README.md`。

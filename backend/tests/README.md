@@ -29,6 +29,8 @@ php tests/m14-report-export.php
 php tests/data-scope.php
 php tests/release-readiness.php
 php think qms:release:check
+php tests/performance.php
+php think qms:database:backup --binary /usr/bin/mysqldump
 ```
 
 M03 集成测试要求本地后端运行在 `127.0.0.1:8000`，并使用远端 `qms` 数据库。脚本结束时会软删除自己创建的 SIP、明细和物料。
