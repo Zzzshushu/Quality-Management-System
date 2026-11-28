@@ -145,13 +145,17 @@ try {
     ok6(($fqcFail['code'] ?? -1) === 0 && (int) $fqcFail['data']['result'] === 2, 'FQC failing result is calculated by server');
     ok6((int) $fqcFail['data']['status'] === 3 && !empty($fqcFail['data']['ncr_no']), 'failed FQC completes and creates NCR');
     ok6(count($fqcFail['data']['defects'] ?? []) === 2, 'failed FQC records item defects');
-    ok6(empty($fqcFail['data']['oqc_order_no']) && ($fqcFail['data']['released'] ?? true) === false,
-        'failed FQC generates no OQC and cannot release shipment');
+    ok6(
+        empty($fqcFail['data']['oqc_order_no']) && ($fqcFail['data']['released'] ?? true) === false,
+        'failed FQC generates no OQC and cannot release shipment'
+    );
     $orderIds[] = (int) $fqcFail['data']['id'];
 
     $failOqcList = api6('GET', '/api/oqc/shipment/list?page=1&page_size=10&keyword=' . urlencode($failWorkOrder), null, $token);
-    ok6(($failOqcList['code'] ?? -1) === 0 && (int) $failOqcList['data']['total'] === 0,
-        'failed FQC does not create a releasable OQC task');
+    ok6(
+        ($failOqcList['code'] ?? -1) === 0 && (int) $failOqcList['data']['total'] === 0,
+        'failed FQC does not create a releasable OQC task'
+    );
 
     $passWorkOrder = 'WO-M06-P-' . $suffix;
     $fqcPass = api6('POST', '/api/fqc/order/judge', [
@@ -164,31 +168,43 @@ try {
         'results' => resultPayload6($sipItems, true, (int) $plan['re']),
     ], $token);
     ok6(($fqcPass['code'] ?? -1) === 0 && (int) $fqcPass['data']['result'] === 1, 'passing FQC completes as accepted');
-    ok6(!empty($fqcPass['data']['oqc_order_no']) && $fqcPass['data']['next_action'] === 'OQC_PENDING',
-        'passing FQC automatically generates pending OQC');
+    ok6(
+        !empty($fqcPass['data']['oqc_order_no']) && $fqcPass['data']['next_action'] === 'OQC_PENDING',
+        'passing FQC automatically generates pending OQC'
+    );
     $orderIds[] = (int) $fqcPass['data']['id'];
 
     $fqcList = api6('GET', '/api/fqc/order/list?page=1&page_size=10&keyword=' . urlencode($passWorkOrder), null, $token);
-    ok6(($fqcList['code'] ?? -1) === 0 && (int) $fqcList['data']['total'] === 1,
-        'FQC list filters by work order');
+    ok6(
+        ($fqcList['code'] ?? -1) === 0 && (int) $fqcList['data']['total'] === 1,
+        'FQC list filters by work order'
+    );
     ok6((bool) ($fqcList['data']['list'][0]['oqc_generated'] ?? false), 'FQC list exposes generated OQC');
 
     $oqcList = api6('GET', '/api/oqc/shipment/list?page=1&page_size=10&keyword=' . urlencode($passWorkOrder), null, $token);
     $oqc = $oqcList['data']['list'][0] ?? null;
-    ok6(($oqcList['code'] ?? -1) === 0 && $oqc !== null && (int) $oqc['status'] === 1,
-        'OQC list exposes the pending task generated from FQC');
-    ok6((string) $oqc['fqc_order_no'] === (string) $fqcPass['data']['order_no'],
-        'OQC keeps traceability to its source FQC');
+    ok6(
+        ($oqcList['code'] ?? -1) === 0 && $oqc !== null && (int) $oqc['status'] === 1,
+        'OQC list exposes the pending task generated from FQC'
+    );
+    ok6(
+        (string) $oqc['fqc_order_no'] === (string) $fqcPass['data']['order_no'],
+        'OQC keeps traceability to its source FQC'
+    );
     $orderIds[] = (int) $oqc['id'];
 
     $oqcPass = api6('POST', '/api/oqc/shipment/judge', [
         'order_id' => (int) $oqc['id'],
         'results' => resultPayload6($oqc['results'], true, (int) $plan['re']),
     ], $token);
-    ok6(($oqcPass['code'] ?? -1) === 0 && (int) $oqcPass['data']['result'] === 1,
-        'passing OQC completes as accepted');
-    ok6(($oqcPass['data']['released'] ?? false) === true && $oqcPass['data']['next_action'] === 'RELEASED',
-        'only passing OQC returns shipment released');
+    ok6(
+        ($oqcPass['code'] ?? -1) === 0 && (int) $oqcPass['data']['result'] === 1,
+        'passing OQC completes as accepted'
+    );
+    ok6(
+        ($oqcPass['data']['released'] ?? false) === true && $oqcPass['data']['next_action'] === 'RELEASED',
+        'only passing OQC returns shipment released'
+    );
 
     $duplicateJudge = api6('POST', '/api/oqc/shipment/judge', [
         'order_id' => (int) $oqc['id'],
@@ -205,8 +221,10 @@ try {
         'order_qty' => '100.0000',
         'results' => resultPayload6($sipItems, true, (int) $plan['re']),
     ], $token);
-    ok6(($blockedFqc['code'] ?? -1) === 0 && (int) $blockedFqc['data']['result'] === 1,
-        'create second passing FQC for OQC rejection');
+    ok6(
+        ($blockedFqc['code'] ?? -1) === 0 && (int) $blockedFqc['data']['result'] === 1,
+        'create second passing FQC for OQC rejection'
+    );
     $orderIds[] = (int) $blockedFqc['data']['id'];
 
     $blockedList = api6('GET', '/api/oqc/shipment/list?page=1&page_size=10&keyword=' . urlencode($blockedWorkOrder), null, $token);
@@ -219,10 +237,14 @@ try {
         'results' => resultPayload6($blockedOqc['results'], false, (int) $plan['re']),
         'remark' => '出货抽检不合格',
     ], $token);
-    ok6(($oqcFail['code'] ?? -1) === 0 && (int) $oqcFail['data']['result'] === 2,
-        'failing OQC completes as rejected');
-    ok6(($oqcFail['data']['released'] ?? true) === false && !empty($oqcFail['data']['ncr_no']),
-        'failing OQC blocks release and creates OQC NCR');
+    ok6(
+        ($oqcFail['code'] ?? -1) === 0 && (int) $oqcFail['data']['result'] === 2,
+        'failing OQC completes as rejected'
+    );
+    ok6(
+        ($oqcFail['data']['released'] ?? true) === false && !empty($oqcFail['data']['ncr_no']),
+        'failing OQC blocks release and creates OQC NCR'
+    );
     ok6($oqcFail['data']['next_action'] === 'REWORK_OR_NCR', 'failing OQC reports rework or NCR next action');
 
     fwrite(STDOUT, 'M06 FQC/OQC workflow passed: ' . $assertions . ' assertions.' . PHP_EOL);

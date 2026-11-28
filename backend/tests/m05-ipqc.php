@@ -126,12 +126,16 @@ try {
         ];
     }
     $faiDone = api5('POST', '/api/ipqc/firstArticle/save', $taskBase + ['id' => $faiId, 'results' => $faiResults], $token);
-    ok5(($faiDone['code'] ?? -1) === 0 && (int) $faiDone['data']['status'] === 3 && (int) $faiDone['data']['result'] === 1,
-        'first-article server-side judgment completes order as accepted');
+    ok5(
+        ($faiDone['code'] ?? -1) === 0 && (int) $faiDone['data']['status'] === 3 && (int) $faiDone['data']['result'] === 1,
+        'first-article server-side judgment completes order as accepted'
+    );
 
     $patrol = api5('POST', '/api/ipqc/patrol/save', $taskBase + ['results' => $faiResults], $token);
-    ok5(($patrol['code'] ?? -1) === 0 && (int) $patrol['data']['status'] === 3,
-        'patrol task saves and judges from effective SIP');
+    ok5(
+        ($patrol['code'] ?? -1) === 0 && (int) $patrol['data']['status'] === 3,
+        'patrol task saves and judges from effective SIP'
+    );
     $orderIds[] = (int) $patrol['data']['id'];
 
     $list = api5('GET', '/api/ipqc/order/list?page=1&page_size=20&keyword=' . urlencode($workOrderNo), null, $token);

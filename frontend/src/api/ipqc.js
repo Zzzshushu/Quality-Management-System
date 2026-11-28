@@ -1,4 +1,4 @@
-import { http } from '../utils/request'
+import { http } from '../utils/request';
 
 export const ipqcApi = {
   orders: (params = {}) => http.get('/api/ipqc/order/list', params),
@@ -9,4 +9,4 @@ export const ipqcApi = {
   saveLineStop: (data) => http.post('/api/ipqc/lineStop/save', data),
   approveLineStop: (data) => http.post('/api/ipqc/lineStop/approve', data),
   resumeLineStop: (data) => http.post('/api/ipqc/lineStop/resume', data)
-}
+};

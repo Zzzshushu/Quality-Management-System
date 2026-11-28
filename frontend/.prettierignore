@@ -1,0 +1,5 @@
+dist
+node_modules
+src/static
+package-lock.json
+../docs/品质管理系统QMS软件开发文档.md

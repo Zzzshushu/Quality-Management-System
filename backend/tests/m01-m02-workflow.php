@@ -14,7 +14,9 @@ function api(string $method, string $path, ?array $body = null, ?string $token =
         CURLOPT_CONNECTTIMEOUT => 5,
         CURLOPT_TIMEOUT => 30,
     ]);
-    if ($token) $headers[] = 'Authorization: Bearer ' . $token;
+    if ($token) {
+        $headers[] = 'Authorization: Bearer ' . $token;
+    }
     if ($body !== null) {
         $headers[] = 'Content-Type: application/json';
         curl_setopt($curl, CURLOPT_POSTFIELDS, json_encode($body, JSON_UNESCAPED_UNICODE));
@@ -23,9 +25,13 @@ function api(string $method, string $path, ?array $body = null, ?string $token =
     $raw = curl_exec($curl);
     $error = curl_error($curl);
     curl_close($curl);
-    if ($raw === false || $error !== '') throw new RuntimeException($error ?: 'HTTP failed');
+    if ($raw === false || $error !== '') {
+        throw new RuntimeException($error ?: 'HTTP failed');
+    }
     $decoded = json_decode($raw, true);
-    if (!is_array($decoded)) throw new RuntimeException('Invalid JSON: ' . $raw);
+    if (!is_array($decoded)) {
+        throw new RuntimeException('Invalid JSON: ' . $raw);
+    }
     return $decoded;
 }
 
@@ -33,7 +39,9 @@ function ok(bool $condition, string $message): void
 {
     global $assertions;
     $assertions++;
-    if (!$condition) throw new RuntimeException($message);
+    if (!$condition) {
+        throw new RuntimeException($message);
+    }
     echo "PASS {$message}\n";
 }
 
@@ -42,7 +50,9 @@ function flatten(array $nodes): array
     $result = [];
     foreach ($nodes as $node) {
         $result[] = $node;
-        if (!empty($node['children'])) $result = array_merge($result, flatten($node['children']));
+        if (!empty($node['children'])) {
+            $result = array_merge($result, flatten($node['children']));
+        }
     }
     return $result;
 }
@@ -72,7 +82,11 @@ try {
     $flat = flatten($tree['data']);
     $codes = ['system:user:list', 'base:supplier:list', 'base:supplier:save', 'base:supplier:detail', 'base:supplier:delete'];
     $permissionIds = [];
-    foreach ($flat as $node) if (in_array($node['perm_code'], $codes, true)) $permissionIds[] = (int) $node['id'];
+    foreach ($flat as $node) {
+        if (in_array($node['perm_code'], $codes, true)) {
+            $permissionIds[] = (int) $node['id'];
+        }
+    }
     ok(count($permissionIds) === count($codes), 'resolve M01/M02 permission ids');
 
     $grant = api('POST', '/api/role/permission', ['id' => $roleId, 'permission_ids' => $permissionIds], $adminToken);
@@ -167,10 +181,19 @@ try {
 } finally {
     try {
         if ($adminToken ?? null) {
-            if ($supplierId) api('POST', '/api/supplier/delete', ['id' => $supplierId], $adminToken);
-            if ($userId) api('POST', '/api/user/delete', ['id' => $userId], $adminToken);
-            if ($roleId) api('POST', '/api/role/delete', ['id' => $roleId], $adminToken);
-            if ($deptId) api('POST', '/api/dept/delete', ['id' => $deptId], $adminToken);
+            if ($supplierId) {
+                api('POST', '/api/supplier/delete', ['id' => $supplierId], $adminToken);
+            }
+            if ($userId) {
+                api('POST', '/api/user/delete', ['id' => $userId], $adminToken);
+            }
+            if ($roleId) {
+                api('POST', '/api/role/delete', ['id' => $roleId], $adminToken);
+            }
+            if ($deptId) {
+                api('POST', '/api/dept/delete', ['id' => $deptId], $adminToken);
+            }
         }
-    } catch (Throwable $ignored) {}
+    } catch (Throwable $ignored) {
+    }
 }

@@ -9,4 +9,3 @@ return [
     'jwt_issuer' => 'qms',
     'exception_handle' => \app\exception\ExceptionHandle::class,
 ];
-

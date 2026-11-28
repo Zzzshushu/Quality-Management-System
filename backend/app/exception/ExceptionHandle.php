@@ -39,4 +39,3 @@ class ExceptionHandle extends Handle
         return ApiResponse::error(500, '服务器内部错误');
     }
 }
-

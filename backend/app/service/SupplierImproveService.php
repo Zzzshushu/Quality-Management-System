@@ -108,10 +108,12 @@ class SupplierImproveService
             throw new BusinessException(4009, '只有待验证的整改单可以执行效果验证');
         }
         $verifyResult = (int) ($data['verify_result'] ?? 0);
-        if (!in_array($verifyResult, [
+        if (
+            !in_array($verifyResult, [
             SupplierQualityState::VERIFY_EFFECTIVE,
             SupplierQualityState::VERIFY_INVALID,
-        ], true)) {
+            ], true)
+        ) {
             throw new BusinessException(422, '整改验证结果只能为有效或无效');
         }
         if ($verifyResult === SupplierQualityState::VERIFY_EFFECTIVE) {
@@ -150,9 +152,11 @@ class SupplierImproveService
         if ($sourceId !== null && !$this->sourceExists($sourceType, $sourceId)) {
             throw new BusinessException(422, '整改来源记录不存在');
         }
-        if ($sourceId !== null && Db::name('supplier_improve')
+        if (
+            $sourceId !== null && Db::name('supplier_improve')
             ->where('source_type', $sourceType)->where('source_id', $sourceId)
-            ->whereNull('deleted_at')->find()) {
+            ->whereNull('deleted_at')->find()
+        ) {
             throw new BusinessException(422, '该来源记录已存在有效整改单');
         }
         $problem = trim((string) ($data['problem'] ?? ''));

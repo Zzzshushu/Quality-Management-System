@@ -1,0 +1,2 @@
+#!/bin/sh
+exec /c/Users/ZhaoPin/Documents/Codex/tools/node-v20.20.2-win-x64/node.exe /c/Users/ZhaoPin/Documents/Codex/tools/node-v20.20.2-win-x64/node_modules/npm/bin/npm-cli.js "$@"

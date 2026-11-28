@@ -306,8 +306,10 @@ class IqcService
                 throw new BusinessException(422, '检验数量不能大于送检数量');
             }
             $expectedSample = (string) $order['order_qty'];
-            if ($plan !== null && (int) ($plan['sample_size'] ?? 0) > 0
-                && bccomp((string) $plan['sample_size'], (string) $order['order_qty'], 4) < 0) {
+            if (
+                $plan !== null && (int) ($plan['sample_size'] ?? 0) > 0
+                && bccomp((string) $plan['sample_size'], (string) $order['order_qty'], 4) < 0
+            ) {
                 $expectedSample = (string) (int) $plan['sample_size'];
             }
             if (bccomp($inspected, $expectedSample, 4) !== 0) {
@@ -355,7 +357,15 @@ class IqcService
         }
 
         Db::transaction(function () use (
-            $orderId, $order, $updates, $defects, $result, $sampleQty, $ncrNo, $operatorId, $data
+            $orderId,
+            $order,
+            $updates,
+            $defects,
+            $result,
+            $sampleQty,
+            $ncrNo,
+            $operatorId,
+            $data
         ): void {
             foreach ($updates as $row) {
                 $resultId = (int) $row['id'];
@@ -530,8 +540,10 @@ class IqcService
                 if (!$plan) {
                     throw new BusinessException(4009, 'SIP 明细引用的抽样方案不存在或已停用');
                 }
-                if (bccomp($lotQty, (string) (int) $plan['lot_min'], 4) < 0
-                    || ((int) $plan['lot_max'] > 0 && bccomp($lotQty, (string) (int) $plan['lot_max'], 4) > 0)) {
+                if (
+                    bccomp($lotQty, (string) (int) $plan['lot_min'], 4) < 0
+                    || ((int) $plan['lot_max'] > 0 && bccomp($lotQty, (string) (int) $plan['lot_max'], 4) > 0)
+                ) {
                     throw new BusinessException(4009, '抽样方案不适用于当前来料批量');
                 }
                 if ((int) $plan['sample_size'] > 0 && bccomp((string) $plan['sample_size'], $lotQty, 4) < 0) {

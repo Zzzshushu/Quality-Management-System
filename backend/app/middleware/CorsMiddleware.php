@@ -31,4 +31,3 @@ class CorsMiddleware
         return $next($request)->header($headers);
     }
 }
-

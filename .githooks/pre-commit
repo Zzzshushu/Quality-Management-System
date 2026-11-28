@@ -1,0 +1,42 @@
+#!/bin/sh
+set -e
+
+ROOT=$(git rev-parse --show-toplevel)
+
+PHP_BIN=$(command -v php || true)
+NODE_DIR="/c/Users/ZhaoPin/Documents/Codex/tools/node-v20.20.2-win-x64"
+if [ -z "$PHP_BIN" ] && [ -x "/c/Users/ZhaoPin/Documents/Codex/tools/php-8.0.30/php.exe" ]; then
+  PHP_BIN="/c/Users/ZhaoPin/Documents/Codex/tools/php-8.0.30/php.exe"
+fi
+NPM_BIN=""
+if [ -x "$NODE_DIR/node.exe" ]; then
+  NPM_BIN="$NODE_DIR/node.exe $NODE_DIR/node_modules/npm/bin/npm-cli.js"
+fi
+NPM_SHIM="$ROOT/.githooks/npm"
+if [ -n "$NPM_BIN" ]; then
+  printf '%s\n' '#!/bin/sh' "exec $NPM_BIN \"\$@\"" > "$NPM_SHIM"
+  chmod +x "$NPM_SHIM" 2>/dev/null || true
+  PATH="$ROOT/.githooks:$PATH"
+  export PATH
+fi
+NPM_LINT_BIN="$NPM_BIN"
+
+printf '%s\n' '[pre-commit] PHP syntax check'
+$PHP_BIN "$ROOT/backend/tools/lint.php"
+
+if [ -x "$ROOT/backend/vendor/bin/phpcs" ]; then
+  printf '%s\n' '[pre-commit] PSR-12 check'
+  $PHP_BIN "$ROOT/backend/vendor/bin/phpcs" --standard="$ROOT/backend/phpcs.xml"
+fi
+
+if [ -f "$ROOT/frontend/node_modules/.bin/eslint" ]; then
+  printf '%s\n' '[pre-commit] ESLint'
+  (cd "$ROOT/frontend" && $NPM_LINT_BIN run lint)
+fi
+
+if [ -f "$ROOT/frontend/node_modules/.bin/prettier" ]; then
+  printf '%s\n' '[pre-commit] Prettier check'
+  (cd "$ROOT/frontend" && $NPM_LINT_BIN run format:check)
+fi
+
+printf '%s\n' '[pre-commit] passed'

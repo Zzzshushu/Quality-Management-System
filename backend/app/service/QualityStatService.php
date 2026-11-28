@@ -195,12 +195,14 @@ class QualityStatService
 
         $statusFilter = strtoupper(trim((string) ($filters['status'] ?? '')));
         if ($statusFilter !== '' && !in_array($statusFilter, ['1', '0'], true)) {
-            if (!in_array($statusFilter, [
+            if (
+                !in_array($statusFilter, [
                 QualityStatState::KPI_OK,
                 QualityStatState::KPI_WARNING,
                 QualityStatState::KPI_ALERT,
                 QualityStatState::KPI_NO_DATA,
-            ], true)) {
+                ], true)
+            ) {
                 throw new BusinessException(422, 'KPI 状态只能为 OK、WARNING、ALERT 或 NO_DATA');
             }
             $list = array_values(array_filter($list, static fn (array $item): bool => $item['status'] === $statusFilter));
@@ -471,11 +473,13 @@ class QualityStatService
             null,
             $this->aggregateOverall($start, $end)
         );
-        foreach ([
+        foreach (
+            [
             QualityStatState::DIM_PRODUCT,
             QualityStatState::DIM_PROCESS,
             QualityStatState::DIM_SUPPLIER,
-        ] as $dimType) {
+            ] as $dimType
+        ) {
             foreach ($this->aggregateByDimension($start, $end, $dimType) as $aggregate) {
                 $rows[] = $this->statRow(
                     $period,
@@ -496,8 +500,7 @@ class QualityStatService
         int $dimType,
         ?int $dimId,
         array $aggregate
-    ): array
-    {
+    ): array {
         $quantities = QualityStatState::quantities(
             (float) ($aggregate['inspect_qty'] ?? 0),
             (float) ($aggregate['defect_qty'] ?? 0)
@@ -590,11 +593,13 @@ class QualityStatService
     private function statType(mixed $value): int
     {
         $type = (int) $value;
-        if (!in_array($type, [
+        if (
+            !in_array($type, [
             QualityStatState::PERIOD_DAY,
             QualityStatState::PERIOD_WEEK,
             QualityStatState::PERIOD_MONTH,
-        ], true)) {
+            ], true)
+        ) {
             throw new BusinessException(422, '统计周期只能按日、周或月');
         }
 
@@ -604,12 +609,14 @@ class QualityStatService
     private function dimType(mixed $value): int
     {
         $type = (int) $value;
-        if (!in_array($type, [
+        if (
+            !in_array($type, [
             QualityStatState::DIM_OVERALL,
             QualityStatState::DIM_PRODUCT,
             QualityStatState::DIM_PROCESS,
             QualityStatState::DIM_SUPPLIER,
-        ], true)) {
+            ], true)
+        ) {
             throw new BusinessException(422, '统计维度只能为整体、产品、工序或供应商');
         }
 

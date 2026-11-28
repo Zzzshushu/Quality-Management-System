@@ -29,4 +29,3 @@ class BusinessException extends RuntimeException
         return $this->data;
     }
 }
-

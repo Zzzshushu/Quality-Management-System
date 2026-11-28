@@ -29,5 +29,4 @@ class PermissionController extends BaseController
         (new PermissionAdminService())->delete($id, $this->userId());
         return ApiResponse::success();
     }
-
 }
