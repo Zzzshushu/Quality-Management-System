@@ -103,6 +103,15 @@ M12 供应商质量管理：
 - 整改严格按待回复 → 待验证 → 已关闭流转；验证有效关闭，验证无效退回待回复并重新提交。
 - 整改列表返回来源单号、供应商、截止预警、可回复/可验证动作和下一步动作；复用冻结表 `qms_supplier_assess`、`qms_supplier_improve`，不新增表或物理外键。
 
+M13 品质数据统计与看板：
+
+- 检验单完成/关闭后，统计任务按日、周、月生成整体、产品、工序、供应商四类 `qms_quality_stat` 快照，非整体维度通过逻辑 ID 关联主数据。
+- 良率与不良率统一按 `pass_qty / inspect_qty`、`defect_qty / inspect_qty` 计算并保留三位小数；不良明细从 `qms_defect_record` 按不良代码与描述聚合。
+- KPI 支持目标值与预警阈值比对；良率、客诉及时率、8D 关闭率、供应商合格率为越高越好，不良率为越低越好，返回 `OK/WARNING/ALERT/NO_DATA`。
+- 看板汇总接口组合质量指标、趋势、KPI、预警与不良 Top 排名；所有统计查询只读预计算快照，避免大范围实时聚合。
+- 定时任务：`php think qms:quality-stat:build [YYYY-MM-DD]`，默认生成昨天并同步刷新所在周、月快照。
+- M13 复用冻结表 `qms_quality_stat`、`qms_kpi_target`，不新增表、字段或物理外键。
+
 完整接口见 `docs/api/openapi.yaml`。
 
 ## 启动
@@ -111,6 +120,7 @@ M12 供应商质量管理：
 composer install
 php think qms:create-admin admin 系统管理员 --password "至少十位强密码"
 php think run -H 127.0.0.1 -p 8000
+php think qms:quality-stat:build 2026-11-28
 ```
 
 ## 检查
