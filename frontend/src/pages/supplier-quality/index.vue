@@ -370,7 +370,10 @@ onMounted(loadAll)
             <thead><tr><th>整改单</th><th>供应商</th><th>来源</th><th>问题与要求</th><th>截止日期</th><th>供应商回复</th><th>状态</th><th>操作</th></tr></thead>
             <tbody>
               <tr v-for="row in improvements" :key="row.id">
-                <td><view class="strong">{{ row.improve_no }}</view><view class="sub">{{ row.verify_name || '待验证' }}</view></td>
+                <td>
+                  <view class="strong">{{ row.improve_no }}</view>
+                  <view v-if="row.verify_name && (Number(row.status) !== 1 || Number(row.verify_result) === 2)" class="sub">{{ row.verify_name }}</view>
+                </td>
                 <td><view>{{ row.supplier_name || '-' }}</view><view class="sub">{{ row.supplier_code || '-' }}</view></td>
                 <td><view>{{ row.source_type_label }}</view><view class="sub">{{ row.source_no || (row.source_id ? `ID ${row.source_id}` : '-') }}</view></td>
                 <td class="problem-cell"><view class="strong">{{ row.problem || '-' }}</view><view class="sub require-text">{{ row.require_desc || '-' }}</view></td>

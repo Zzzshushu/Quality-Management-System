@@ -64,6 +64,10 @@ function capaStatus(value) {
   return ({ 1: '进行中', 2: '待验证', 3: '已关闭' })[Number(value)] || '-'
 }
 
+function capaVerification(value) {
+  return ({ 1: '验证有效', 2: '验证无效', 3: '待验证' })[Number(value)] || '未验证'
+}
+
 function actionText(row) {
   if (row.next_action === 'MRB_REVIEW') return '待 MRB 评审'
   if (row.next_action === 'DISPOSE') return '待执行处置'
@@ -206,7 +210,7 @@ onMounted(loadList)
 
     <view v-if="error" class="error">{{ error }}</view>
     <view class="panel table-panel">
-      <view class="section-head"><view><view class="section-title">NCR 清单</view><view class="section-sub">共 {{ total }} 条，CAPA 仅展示 B 负责模块的关联状态</view></view></view>
+      <view class="section-head"><view><view class="section-title">NCR 清单</view><view class="section-sub">共 {{ total }} 条</view></view></view>
       <view class="table-wrap">
         <table class="ncr-table">
           <thead><tr><th>NCR / 来源</th><th>产品 / 批次</th><th>不良信息</th><th>数量</th><th>状态</th><th>MRB / 处置</th><th>责任人</th><th>关联 CAPA</th><th>操作</th></tr></thead>
@@ -219,7 +223,14 @@ onMounted(loadList)
               <td><span class="badge" :class="statusClass(row.status)">{{ statusText(row.status) }}</span><view class="sub">{{ actionText(row) }}</view></td>
               <td><view>{{ row.disposition_name || '-' }}</view><view class="sub mrb-text">{{ row.mrb_result || '尚未形成评审结论' }}</view></td>
               <td>{{ row.owner_name || '-' }}<view v-if="row.close_date" class="sub">关闭 {{ row.close_date }}</view></td>
-              <td><view v-for="capa in row.capas" :key="capa.id" class="capa-item"><text class="strong">{{ capa.capa_no }}</text><view class="sub">{{ capaStatus(capa.status) }} · 到期 {{ capa.due_date || '-' }}</view></view><view v-if="!row.capas?.length" class="muted">未关联</view></td>
+              <td>
+                <view v-for="capa in row.capas" :key="capa.id" class="capa-item">
+                  <text class="strong">{{ capa.capa_no }}</text>
+                  <view class="sub">{{ capaStatus(capa.status) }} · {{ capaVerification(capa.verify_result) }}</view>
+                  <view v-if="capa.due_date" class="sub">到期 {{ capa.due_date }}</view>
+                </view>
+                <view v-if="!row.capas?.length" class="muted">未关联</view>
+              </td>
               <td class="actions">
                 <button v-if="auth.hasPermission('ncr:mrb') && row.can_submit_mrb" class="small primary" @click="openMrb(row)">MRB 评审</button>
                 <button v-if="auth.hasPermission('ncr:dispose') && row.can_dispose" class="small" :class="Number(row.status) === 3 ? 'success' : 'primary'" @click="openDispose(row)">{{ Number(row.status) === 3 ? '关闭 NCR' : '执行处置' }}</button>

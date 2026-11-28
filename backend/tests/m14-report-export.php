@@ -1,6 +1,6 @@
 <?php
 
-$base = 'http://127.0.0.1:8000';
+$base = rtrim(getenv('API_BASE_URL') ?: 'http://127.0.0.1:8000', '/');
 $assertions = 0;
 $date = '2036-04-10';
 $suffix = date('His') . random_int(100, 999);
@@ -55,7 +55,15 @@ function waitExport14(array $payload, string $token): array
 {
     global $fileIds, $exportFiles;
     $created = api14('POST', '/api/report/export', $payload, $token);
-    ok14(($created['code'] ?? -1) === 0, $payload['report_type'] . ' export task created');
+    if (($created['code'] ?? -1) !== 0) {
+        throw new RuntimeException(sprintf(
+            '%s export task creation failed (code %s): %s',
+            $payload['report_type'],
+            $created['code'] ?? 'missing',
+            $created['message'] ?? 'missing message'
+        ));
+    }
+    ok14(true, $payload['report_type'] . ' export task created');
     $task = $created['data'] ?? [];
     $taskId = (int) ($task['task_id'] ?? 0);
     $fileId = $taskId;
@@ -67,16 +75,18 @@ function waitExport14(array $payload, string $token): array
 
     for ($attempt = 0; $attempt < 160; $attempt++) {
         $status = api14('POST', '/api/report/export', ['action' => 'status', 'task_id' => $taskId], $token);
-        ok14(($status['code'] ?? -1) === 0, 'export status endpoint succeeds');
+        if (($status['code'] ?? -1) !== 0) {
+            throw new RuntimeException('Export status failed: ' . ($status['message'] ?? 'missing message'));
+        }
         $task = $status['data'] ?? [];
         if (($task['status'] ?? '') === 'SUCCESS') {
+            ok14(true, 'export status endpoint succeeds');
             return $task;
         }
         if (($task['status'] ?? '') === 'FAILED') {
             throw new RuntimeException('Export failed: ' . ($task['error_message'] ?? 'unknown'));
         }
         usleep(250000);
-        $assertions--;
     }
 
     throw new RuntimeException('Export task timeout: ' . $taskId);
@@ -141,9 +151,14 @@ try {
         $zip->close();
     }
 
-    $fileRows = $pdo->prepare('SELECT COUNT(*) FROM ' . $prefix . 'file WHERE id IN (' . implode(',', array_map('intval', $fileIds)) . ') AND deleted_at IS NULL');
-    $fileRows->execute();
-    ok14((int) $fileRows->fetchColumn() === 2, 'exports are registered in qms_file');
+    $fileRows = $pdo->prepare(
+        'SELECT mime_type FROM ' . $prefix . 'file WHERE id IN (?, ?) AND deleted_at IS NULL'
+    );
+    $fileRows->execute($fileIds);
+    $mimeTypes = $fileRows->fetchAll(PDO::FETCH_COLUMN);
+    $xlsxMime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    ok14(count($mimeTypes) === 2, 'exports are registered in qms_file');
+    ok14($mimeTypes === [$xlsxMime, $xlsxMime], 'both exports store the full XLSX MIME type');
 
     $invalidType = api14('POST', '/api/report/export', ['report_type' => 'unknown', 'date_from' => $date, 'date_to' => $date], $token);
     ok14(($invalidType['code'] ?? -1) === 422, 'invalid report type is rejected');

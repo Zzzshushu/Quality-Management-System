@@ -347,7 +347,7 @@ onMounted(() => {
       <view class="panel toolbar-panel">
         <view class="filter-grid">
           <label class="field wide-field"><text>关键字</text><input v-model="sampleFilters.keyword" placeholder="样品编号、名称或备注" @confirm="searchSamples" /></label>
-          <label class="field"><text>样品类型</text><select v-model="sampleFilters.sample_type"><option value="">全部</option><option value="1">测试</option><option value="2">承认</option></select></label>
+          <label class="field"><text>样品类型</text><select v-model="sampleFilters.sample_type"><option value="">全部</option><option value="1">承认</option><option value="2">测试</option></select></label>
           <label class="field"><text>状态</text><select v-model="sampleFilters.status"><option value="">全部</option><option value="1">待检</option><option value="2">测试中</option><option value="3">已完成</option><option value="4">已承认</option></select></label>
         </view>
         <view class="toolbar-actions"><button class="secondary" @click="searchSamples">查询</button><button class="secondary" :disabled="loading" @click="loadAll">刷新</button></view>
@@ -361,7 +361,7 @@ onMounted(() => {
                 <td><view class="strong">{{ row.sample_no }}</view><view class="sub">{{ row.sample_name || '-' }}</view></td>
                 <td><view>{{ row.product_name || '-' }}</view><view class="sub">{{ row.product_code || '未关联产品' }}</view></td>
                 <td>{{ row.source_name || row.source_type || '-' }}</td>
-                <td><span class="badge" :class="Number(row.sample_type) === 2 ? 'review' : ''">{{ row.sample_type_name }}</span></td>
+                <td><span class="badge" :class="Number(row.sample_type) === 1 ? 'review' : ''">{{ row.sample_type_name }}</span></td>
                 <td><view>{{ row.received_date || '-' }}</view><view class="sub">数量 {{ row.qty || '-' }}</view></td>
                 <td><span class="badge" :class="sampleStatusClass(row.status)">{{ row.status_name }}</span></td>
                 <td class="remark-cell">{{ row.remark || '-' }}</td>

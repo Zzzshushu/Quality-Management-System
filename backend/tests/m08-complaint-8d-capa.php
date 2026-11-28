@@ -1,6 +1,6 @@
 <?php
 
-$base = 'http://127.0.0.1:8000';
+$base = rtrim(getenv('API_BASE_URL') ?: 'http://127.0.0.1:8000', '/');
 $assertions = 0;
 $token = '';
 $customerId = 0;
@@ -203,12 +203,29 @@ try {
     $capaNo = (string) ($capa['data']['capa_no'] ?? '');
     ok8($capaId > 0 && (int) ($capa['data']['status'] ?? 0) === 1, 'CAPA starts in progress');
 
+    $unlinkedCapa = api8('POST', '/api/capa/save', [
+        'id' => $capaId,
+        'source_id' => null,
+    ], $token);
+    ok8(($unlinkedCapa['code'] ?? -1) === 0
+        && array_key_exists('source_id', $unlinkedCapa['data'])
+        && $unlinkedCapa['data']['source_id'] === null, 'explicit null clears the existing CAPA source');
+
+    $relinkedCapa = api8('POST', '/api/capa/save', [
+        'id' => $capaId,
+        'source_type' => 'COMPLAINT',
+        'source_id' => $complaintId,
+    ], $token);
+    ok8(($relinkedCapa['code'] ?? -1) === 0
+        && ($relinkedCapa['data']['source_no'] ?? '') === $complaintNo, 'CAPA can be linked again by selecting its source');
+
     $pendingVerify = api8('POST', '/api/capa/save', [
         'id' => $capaId,
         'status' => 2,
     ], $token);
     ok8(($pendingVerify['code'] ?? -1) === 0, 'submit CAPA for effect verification');
     ok8((int) ($pendingVerify['data']['status'] ?? 0) === 2 && (int) ($pendingVerify['data']['verify_result'] ?? 0) === 3, 'CAPA moves to pending verification');
+    ok8((int) ($pendingVerify['data']['source_id'] ?? 0) === $complaintId, 'omitting the CAPA source preserves its association');
 
     $invalidResult = api8('POST', '/api/capa/verify', [
         'id' => $capaId,

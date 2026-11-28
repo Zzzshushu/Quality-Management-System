@@ -1,6 +1,6 @@
 <?php
 
-$base = 'http://127.0.0.1:8000';
+$base = rtrim(getenv('API_BASE_URL') ?: 'http://127.0.0.1:8000', '/');
 $assertions = 0;
 $token = '';
 $ncrId = 0;
@@ -10,7 +10,6 @@ $orderId = 0;
 $defectId = 0;
 $suffix = date('His') . random_int(100, 999);
 $ncrNo = 'NCR-M07-T-' . $suffix;
-$capaNo = 'CAPA-M07-T-' . $suffix;
 $orderNo = 'INSP-M07-T-' . $suffix;
 $workOrderNo = 'WO-M07-T-' . $suffix;
 
@@ -106,14 +105,25 @@ try {
     )->execute([$ncrNo, 'FQC', $orderId, 'M07 集成测试不合格', '12.5000', 1, $adminId, 'M07 test', $adminId, $adminId, $now, $now]);
     $ncrId = (int) $pdo->lastInsertId();
 
-    $pdo->prepare(
-        'INSERT INTO ' . $prefix . 'capa '
-        . '(capa_no,source_type,source_id,problem_desc,action,action_type,owner_id,verify_result,status,created_by,updated_by,created_at,updated_at) '
-        . 'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)'
-    )->execute([$capaNo, 'NCR', $ncrId, 'M07 CAPA 关联测试', '测试关联展示', 1, $adminId, 3, 1, $adminId, $adminId, $now, $now]);
-    $capaId = (int) $pdo->lastInsertId();
+    $ncrPath = '/api/ncr/list?page=1&page_size=10&keyword=' . urlencode($ncrNo);
+    $lookup = api7('GET', $ncrPath, null, $token);
+    $lookupRow = $lookup['data']['list'][0] ?? [];
+    ok7(($lookup['code'] ?? -1) === 0 && ($lookupRow['ncr_no'] ?? '') === $ncrNo, 'NCR is selectable by its business number');
 
-    $list = api7('GET', '/api/ncr/list?page=1&page_size=10&keyword=' . urlencode($ncrNo), null, $token);
+    $capa = api7('POST', '/api/capa/save', [
+        'source_type' => 'NCR',
+        'source_id' => $lookupRow['id'],
+        'problem_desc' => 'M07 CAPA 关联测试',
+        'root_cause' => '联调根因',
+        'action' => '联调整改措施',
+        'owner_id' => $adminId,
+        'complete_date' => date('Y-m-d'),
+    ], $token);
+    $capaId = (int) ($capa['data']['id'] ?? 0);
+    $capaNo = (string) ($capa['data']['capa_no'] ?? '');
+    ok7(($capa['code'] ?? -1) === 0 && $capaId > 0 && ($capa['data']['source_no'] ?? '') === $ncrNo, 'CAPA save links back to the selected NCR');
+
+    $list = api7('GET', $ncrPath, null, $token);
     ok7(($list['code'] ?? -1) === 0 && (int) ($list['data']['total'] ?? 0) === 1, 'NCR list finds isolated test record');
     $row = $list['data']['list'][0] ?? [];
     ok7((int) ($row['status'] ?? 0) === 1 && ($row['status_name'] ?? '') === '待处理', 'NCR list exposes pending state');
@@ -122,6 +132,20 @@ try {
     ok7(($row['product_name'] ?? '') === 'M07 测试产品 ' . $suffix && count($row['defects'] ?? []) === 1, 'NCR list resolves product and defect records');
     ok7((string) ($row['owner_name'] ?? '') !== '' && (int) ($row['owner_id'] ?? 0) === $adminId, 'NCR list resolves owner');
     ok7(count($row['capas'] ?? []) === 1 && ($row['capas'][0]['capa_no'] ?? '') === $capaNo, 'NCR list exposes read-only CAPA relation');
+
+    $pendingCapa = api7('POST', '/api/capa/save', ['id' => $capaId, 'status' => 2], $token);
+    ok7(($pendingCapa['code'] ?? -1) === 0, 'submit NCR-linked CAPA for verification');
+    $pendingNcr = api7('GET', $ncrPath, null, $token);
+    $pendingLink = $pendingNcr['data']['list'][0]['capas'][0] ?? [];
+    ok7((int) ($pendingLink['status'] ?? 0) === 2 && (int) ($pendingLink['verify_result'] ?? 0) === 3, 'NCR list shows CAPA awaiting verification');
+
+    $verifiedCapa = api7('POST', '/api/capa/verify', ['id' => $capaId, 'verify_result' => 1], $token);
+    ok7(($verifiedCapa['code'] ?? -1) === 0, 'verify and close NCR-linked CAPA');
+    $verifiedNcr = api7('GET', $ncrPath, null, $token);
+    $verifiedLink = $verifiedNcr['data']['list'][0]['capas'][0] ?? [];
+    ok7(($verifiedLink['capa_no'] ?? '') === $capaNo
+        && (int) ($verifiedLink['status'] ?? 0) === 3
+        && (int) ($verifiedLink['verify_result'] ?? 0) === 1, 'NCR list shows the same CAPA closed with effective verification');
 
     $workOrderList = api7('GET', '/api/ncr/list?page=1&page_size=10&keyword=' . urlencode($workOrderNo), null, $token);
     ok7(($workOrderList['code'] ?? -1) === 0 && (int) ($workOrderList['data']['total'] ?? 0) === 1, 'NCR keyword searches linked work order');
