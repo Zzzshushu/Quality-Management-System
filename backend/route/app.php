@@ -2,9 +2,12 @@
 
 use app\controller\AuthController;
 use app\controller\BaseDataController;
+use app\controller\CapaController;
 use app\controller\CodeRuleController;
+use app\controller\ComplaintController;
 use app\controller\DeptController;
 use app\controller\DictController;
+use app\controller\EightDController;
 use app\controller\FileController;
 use app\controller\FqcOqcController;
 use app\controller\IqcController;
@@ -97,6 +100,16 @@ Route::group('api', function () {
         Route::get('ncr/list', [NcrController::class, 'list'])->middleware(PermissionMiddleware::class, 'ncr:list');
         Route::post('ncr/mrb', [NcrController::class, 'mrb'])->middleware(PermissionMiddleware::class, 'ncr:mrb');
         Route::post('ncr/dispose', [NcrController::class, 'dispose'])->middleware(PermissionMiddleware::class, 'ncr:dispose');
+
+        Route::get('complaint/list', [ComplaintController::class, 'list'])->middleware(PermissionMiddleware::class, 'cmp:list');
+        Route::post('complaint/save', [ComplaintController::class, 'save'])->middleware(PermissionMiddleware::class, 'cmp:save');
+        Route::post('complaint/reply', [ComplaintController::class, 'reply'])->middleware(PermissionMiddleware::class, 'cmp:reply');
+        Route::get('8d/list', [EightDController::class, 'list'])->middleware(PermissionMiddleware::class, 'd8:list');
+        Route::post('8d/save', [EightDController::class, 'save'])->middleware(PermissionMiddleware::class, 'd8:save');
+        Route::post('8d/submit', [EightDController::class, 'submit'])->middleware(PermissionMiddleware::class, 'd8:submit');
+        Route::get('capa/list', [CapaController::class, 'list'])->middleware(PermissionMiddleware::class, 'capa:list');
+        Route::post('capa/save', [CapaController::class, 'save'])->middleware(PermissionMiddleware::class, 'capa:save');
+        Route::post('capa/verify', [CapaController::class, 'verify'])->middleware(PermissionMiddleware::class, 'capa:verify');
 
         Route::get('supplier/list', [BaseDataController::class, 'list'])->middleware(PermissionMiddleware::class, 'base:supplier:list');
         Route::get('supplier/detail', [BaseDataController::class, 'detail'])->middleware(PermissionMiddleware::class, 'base:supplier:detail');

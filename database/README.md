@@ -79,5 +79,12 @@ php backend/think qms:create-admin admin 系统管理员 --password "至少十�
 ## M07 NCR/MRB 契约迁移
 
 - `migrations/20261128_05_m07_ncr_mrb_contract.sql`：将 NCR 列表权限调整为页面菜单，补齐 MRB 评审和处置执行按钮权限，品质主管与 QE 获得完整操作权限，IQC、IPQC、FQC/OQC 获得只读列表权限。
-- M07 复用 `qms_nonconformance`、`qms_inspection_order`、`qms_defect_record` 和 `qms_capa`，不新增字段或物理外键；CAPA 的写入接口与表单仍由开发 B 负责，A 仅按 `source_type='NCR'`、`source_id` 只读关联。
+- M07 复用 `qms_nonconformance`、`qms_inspection_order`、`qms_defect_record` 和 `qms_capa`，不新增字段或物理外键；NCR 页面按 `source_type='NCR'`、`source_id` 只读展示关联 CAPA，完整 CAPA 写入由 M08 提供。
 - 已有环境在 M06 迁移之后执行该迁移；脚本已在 MySQL 8.0.46 执行并核对中文权限名称，可重复执行。
+
+## M08 客诉/8D/CAPA 契约迁移
+
+- `migrations/20261128_06_m08_complaint_8d_capa_contract.sql`：将客诉主权限调整为页面菜单，补齐客诉登记、回复、8D 列表、保存、提交审核以及 CAPA 列表、保存、验证权限，品质主管与 QE 获得完整操作权限。
+- M08 复用冻结表 `qms_complaint`、`qms_8d_report` 和 `qms_capa`，不新增字段、表或物理外键；客诉、8D、CAPA 均保留 `qms_` 前缀、软删除和审计字段。
+- 表关系通过 `qms_8d_report.complaint_id`、`qms_capa.source_type/source_id` 逻辑关联，服务端负责存在性、状态流转和字段完整性校验。
+- 已有环境在 M07 迁移之后执行该迁移；脚本可重复执行，并会恢复品质主管与 QE 的 M08 权限关联。

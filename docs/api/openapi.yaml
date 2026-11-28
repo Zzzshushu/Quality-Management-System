@@ -1,8 +1,8 @@
 openapi: 3.0.3
 info:
   title: QMS API Contract
-  version: 1.6.0
-  description: M01 至 M06 已交付能力及 M07 NCR/MRB 不合格处置闭环的完整路由契约
+  version: 1.7.0
+  description: M01-M08 QMS 已交付能力的完整路由契约，包含客诉、8D 与 CAPA 改进闭环
 servers:
   - url: http://127.0.0.1:8000
 security:
@@ -1281,6 +1281,261 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/ApiResponse'
+  /api/complaint/list:
+    get:
+      tags: [Complaint 8D CAPA]
+      summary: 客诉分页列表
+      operationId: get_complaint_list
+      x-permission: cmp:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          schema: { type: integer, minimum: 1 }
+        - in: query
+          name: page_size
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100 }
+        - in: query
+          name: keyword
+          required: false
+          description: 客诉单号、投诉内容或回复/备注
+          schema: { type: string }
+        - in: query
+          name: customer_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: product_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: level
+          required: false
+          schema: { type: integer, enum: [1, 2, 3] }
+        - in: query
+          name: need_8d
+          required: false
+          schema: { type: integer, enum: [0, 1] }
+        - in: query
+          name: status
+          required: false
+          schema: { type: integer, enum: [1, 2, 3, 4] }
+        - in: query
+          name: handler_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: date_from
+          required: false
+          schema: { type: string, format: date }
+        - in: query
+          name: date_to
+          required: false
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/complaint/save:
+    post:
+      tags: [Complaint 8D CAPA]
+      summary: 登记或编辑客诉；需要 8D 时自动生成 8D 草稿
+      operationId: post_complaint_save
+      x-permission: cmp:save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ComplaintSaveRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/complaint/reply:
+    post:
+      tags: [Complaint 8D CAPA]
+      summary: 回复客诉，可选择回复后关闭
+      operationId: post_complaint_reply
+      x-permission: cmp:reply
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ComplaintReplyRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/8d/list:
+    get:
+      tags: [Complaint 8D CAPA]
+      summary: 8D 报告分页列表
+      operationId: get_8d_list
+      x-permission: d8:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          schema: { type: integer, minimum: 1 }
+        - in: query
+          name: page_size
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100 }
+        - in: query
+          name: keyword
+          required: false
+          description: 8D 编号、D1、D2、D4 或 D5
+          schema: { type: string }
+        - in: query
+          name: id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: complaint_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: owner_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: status
+          required: false
+          schema: { type: integer, enum: [1, 2, 3] }
+        - in: query
+          name: date_from
+          required: false
+          schema: { type: string, format: date }
+        - in: query
+          name: date_to
+          required: false
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/8d/save:
+    post:
+      tags: [Complaint 8D CAPA]
+      summary: 保存 8D 报告 D1-D8 内容
+      operationId: post_8d_save
+      x-permission: d8:save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EightDSaveRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/8d/submit:
+    post:
+      tags: [Complaint 8D CAPA]
+      summary: 提交 8D 审核或关闭 8D
+      operationId: post_8d_submit
+      x-permission: d8:submit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EightDSubmitRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/capa/list:
+    get:
+      tags: [Complaint 8D CAPA]
+      summary: CAPA 分页列表
+      operationId: get_capa_list
+      x-permission: capa:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          schema: { type: integer, minimum: 1 }
+        - in: query
+          name: page_size
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100 }
+        - in: query
+          name: keyword
+          required: false
+          description: CAPA 编号、问题、根因或措施
+          schema: { type: string }
+        - in: query
+          name: id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: source_type
+          required: false
+          schema: { type: string, enum: [NCR, COMPLAINT, 8D, AUDIT, OTHER] }
+        - in: query
+          name: source_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: action_type
+          required: false
+          schema: { type: integer, enum: [1, 2] }
+        - in: query
+          name: owner_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: dept_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: status
+          required: false
+          schema: { type: integer, enum: [1, 2, 3] }
+        - in: query
+          name: verify_result
+          required: false
+          schema: { type: integer, enum: [1, 2, 3] }
+        - in: query
+          name: date_from
+          required: false
+          schema: { type: string, format: date }
+        - in: query
+          name: date_to
+          required: false
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/capa/save:
+    post:
+      tags: [Complaint 8D CAPA]
+      summary: 保存 CAPA 或提交效果验证
+      operationId: post_capa_save
+      x-permission: capa:save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CapaSaveRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/capa/verify:
+    post:
+      tags: [Complaint 8D CAPA]
+      summary: 执行 CAPA 效果验证
+      operationId: post_capa_verify
+      x-permission: capa:verify
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CapaVerifyRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
   /api/supplier/list:
     get:
       tags: [Base Supplier]
@@ -1732,6 +1987,71 @@ components:
       type: object
       additionalProperties: true
       description: 具体字段按 M01/M02 数据表字段白名单校验；禁止写入 password（重置密码接口除外）及审计字段。
+    ComplaintSaveRequest:
+      type: object
+      required: [customer_id, complaint_date]
+      properties:
+        id: { type: integer, description: 新增时省略；编辑时传主键 }
+        customer_id: { type: integer, description: 有效客户 ID }
+        product_id: { type: integer, nullable: true }
+        complaint_date: { type: string, format: date }
+        level: { type: integer, enum: [1, 2, 3], default: 1, description: 1 一般 2 重要 3 重大 }
+        source: { type: string, maxLength: 32, nullable: true, description: 邮件/电话/门户等 }
+        description: { type: string, maxLength: 1000, nullable: true }
+        qty_affected: { type: string, nullable: true, description: DECIMAL(18,4), example: '0.0000' }
+        need_8d: { type: boolean, default: false, description: 为 true 时自动生成 8D 草稿 }
+        handler_id: { type: integer, nullable: true, description: 省略时默认为当前用户 }
+        remark: { type: string, maxLength: 255, nullable: true }
+    ComplaintReplyRequest:
+      type: object
+      required: [id, reply]
+      properties:
+        id: { type: integer, description: 客诉 ID }
+        reply: { type: string, maxLength: 255, description: 客户回复内容 }
+        close: { type: boolean, default: false, description: 需要 8D 的客诉须在 8D 关闭后才能关闭 }
+    EightDSaveRequest:
+      type: object
+      properties:
+        id: { type: integer, description: 新增时省略；编辑时传主键 }
+        complaint_id: { type: integer, nullable: true }
+        d1_team: { type: string, maxLength: 500, nullable: true }
+        d2_problem: { type: string, maxLength: 20000, nullable: true }
+        d3_containment: { type: string, maxLength: 20000, nullable: true }
+        d4_root_cause: { type: string, maxLength: 20000, nullable: true }
+        d5_corrective: { type: string, maxLength: 20000, nullable: true }
+        d6_implement: { type: string, maxLength: 20000, nullable: true }
+        d7_prevent: { type: string, maxLength: 20000, nullable: true }
+        d8_close: { type: string, maxLength: 20000, nullable: true, description: 关闭 8D 前必填 }
+        owner_id: { type: integer, nullable: true, description: 省略时默认为当前用户 }
+        due_date: { type: string, format: date, nullable: true }
+    EightDSubmitRequest:
+      type: object
+      required: [id, target_status]
+      properties:
+        id: { type: integer, description: 8D 报告 ID }
+        target_status: { type: integer, enum: [2, 3], description: 2 提交审核 3 关闭 }
+    CapaSaveRequest:
+      type: object
+      required: [source_type, problem_desc]
+      properties:
+        id: { type: integer, description: 新增时省略；编辑时传主键 }
+        source_type: { type: string, enum: [NCR, COMPLAINT, 8D, AUDIT, OTHER] }
+        source_id: { type: integer, nullable: true }
+        problem_desc: { type: string, maxLength: 500 }
+        root_cause: { type: string, maxLength: 500, nullable: true, description: 提交验证前必填 }
+        action: { type: string, maxLength: 1000, nullable: true, description: 提交验证前必填 }
+        action_type: { type: integer, enum: [1, 2], default: 1, description: 1 纠正 2 预防 }
+        owner_id: { type: integer, nullable: true, description: 省略时默认为当前用户 }
+        dept_id: { type: integer, nullable: true }
+        due_date: { type: string, format: date, nullable: true }
+        complete_date: { type: string, format: date, nullable: true, description: 提交验证前必填 }
+        status: { type: integer, enum: [1, 2], default: 1, description: 1 进行中 2 提交验证 }
+    CapaVerifyRequest:
+      type: object
+      required: [id, verify_result]
+      properties:
+        id: { type: integer, description: 待验证 CAPA ID }
+        verify_result: { type: integer, enum: [1, 2], description: 1 有效并关闭 2 无效并退回进行中 }
     StandardItemInput:
       type: object
       required: [item_id, judge_type]
