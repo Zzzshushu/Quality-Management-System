@@ -15,7 +15,8 @@
     { "path": "pages/std/sampling-plans/index", "style": { "navigationStyle": "custom" } },
     { "path": "pages/std/sip/index", "style": { "navigationStyle": "custom" } },
     { "path": "pages/iqc/lots/index", "style": { "navigationStyle": "custom" } },
-    { "path": "pages/iqc/orders/index", "style": { "navigationStyle": "custom" } }
+    { "path": "pages/iqc/orders/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/ipqc/index", "style": { "navigationStyle": "custom" } }
   ],
   "globalStyle": {
     "navigationBarTextStyle": "black",

@@ -1,8 +1,8 @@
 openapi: 3.0.3
 info:
   title: QMS API Contract
-  version: 1.3.0
-  description: M01 系统管理、M02 基础数据、M03 检验标准 SIP 与 M04 IQC 来料检验的完整路由契约
+  version: 1.4.0
+  description: M01 系统管理、M02 基础数据、M03 检验标准 SIP、M04 IQC 来料检验与 M05 IPQC 巡检停线的完整路由契约
 servers:
   - url: http://127.0.0.1:8000
 security:
@@ -879,6 +879,196 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/ApiResponse'
+  /api/ipqc/order/list:
+    get:
+      tags: [IPQC Orders]
+      summary: 首件与过程巡检任务分页列表
+      operationId: get_ipqc_order_list
+      x-permission: ipqc:order:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          description: 页码
+          schema: { type: integer }
+        - in: query
+          name: page_size
+          required: false
+          description: 每页数量，最大100
+          schema: { type: integer }
+        - in: query
+          name: keyword
+          required: false
+          description: 检验单号、工单号或产线关键字
+          schema: { type: string }
+        - in: query
+          name: inspection_type
+          required: false
+          description: FAI首件 PATROL巡检
+          schema: { type: string, enum: [FAI, PATROL] }
+        - in: query
+          name: product_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: process_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: workshop
+          required: false
+          schema: { type: string }
+        - in: query
+          name: status
+          required: false
+          description: 1待检 2检验中 3已完成 4已关闭
+          schema: { type: integer, enum: [1, 2, 3, 4] }
+        - in: query
+          name: result
+          required: false
+          description: 1合格 2不合格 3让步
+          schema: { type: integer, enum: [1, 2, 3] }
+        - in: query
+          name: date_from
+          required: false
+          schema: { type: string, format: date }
+        - in: query
+          name: date_to
+          required: false
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/ipqc/order/detail:
+    get:
+      tags: [IPQC Orders]
+      summary: 首件或巡检任务详情（含检验明细与不良记录）
+      operationId: get_ipqc_order_detail
+      x-permission: ipqc:order:list
+      parameters:
+        - in: query
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/ipqc/firstArticle/save:
+    post:
+      tags: [IPQC Orders]
+      summary: 按工单/产线生成或保存首件确认任务，传入结果时由服务端判定
+      operationId: post_ipqc_first_article_save
+      x-permission: ipqc:fai:save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IpqcInspectionSaveRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/ipqc/patrol/save:
+    post:
+      tags: [IPQC Orders]
+      summary: 按工单/产线生成或保存过程巡检任务，传入结果时由服务端判定
+      operationId: post_ipqc_patrol_save
+      x-permission: ipqc:patrol:save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IpqcInspectionSaveRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/ipqc/lineStop/list:
+    get:
+      tags: [IPQC Line Stop]
+      summary: 停线记录分页列表
+      operationId: get_ipqc_line_stop_list
+      x-permission: ipqc:order:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: page_size
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: keyword
+          required: false
+          description: 停线单号、产线或原因关键字
+          schema: { type: string }
+        - in: query
+          name: product_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: process_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: approve_status
+          required: false
+          description: 1待审 2通过 3驳回
+          schema: { type: integer, enum: [1, 2, 3] }
+        - in: query
+          name: status
+          required: false
+          description: 1停线中 2已恢复
+          schema: { type: integer, enum: [1, 2] }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/ipqc/lineStop/save:
+    post:
+      tags: [IPQC Line Stop]
+      summary: 发起停线并生成STOP停线单号
+      operationId: post_ipqc_line_stop_save
+      x-permission: ipqc:stop:save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LineStopSaveRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/ipqc/lineStop/approve:
+    post:
+      tags: [IPQC Line Stop]
+      summary: 审批停线申请；驳回后自动恢复并记录停线时长
+      operationId: post_ipqc_line_stop_approve
+      x-permission: ipqc:stop:approve
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LineStopApproveRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/ipqc/lineStop/resume:
+    post:
+      tags: [IPQC Line Stop]
+      summary: 审批通过后恢复生产并计算停线时长
+      operationId: post_ipqc_line_stop_resume
+      x-permission: ipqc:stop:resume
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LineStopResumeRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
   /api/supplier/list:
     get:
       tags: [Base Supplier]
@@ -1420,3 +1610,55 @@ components:
         disposition: { type: integer, enum: [1, 2, 3, 4, 5], nullable: true, description: 1退货 2让步 3返工 4挑选 5报废 }
         owner_id: { type: integer, nullable: true, description: 省略时默认为当前用户 }
         remark: { type: string, maxLength: 255, nullable: true }
+    IpqcResultInput:
+      type: object
+      required: [standard_item_id]
+      properties:
+        standard_item_id: { type: integer }
+        measured_value: { type: string, nullable: true, description: 计量型必填，最多14位整数、4位小数 }
+        qty_inspected: { type: string, nullable: true, description: 检验数量，必须等于SIP抽样方案样本量 }
+        qty_defect: { type: string, description: 不良数量，不能大于检验数量, example: '0' }
+        remark: { type: string, maxLength: 255, nullable: true }
+    IpqcInspectionSaveRequest:
+      type: object
+      required: [work_order_no, product_id, workshop, order_qty]
+      properties:
+        id: { type: integer, description: 首次生成任务时省略；录检时传任务主键 }
+        order_no: { type: string, maxLength: 64, nullable: true, description: 省略时按IPQC编码规则生成 }
+        work_order_no: { type: string, maxLength: 64, pattern: '^[A-Za-z0-9_.-]+$' }
+        product_id: { type: integer }
+        process_id: { type: integer, nullable: true }
+        workshop: { type: string, maxLength: 64, description: 未传时使用工序所属车间 }
+        standard_id: { type: integer, nullable: true, description: 省略时首件优先匹配产品SIP，巡检优先匹配工序SIP }
+        order_qty: { type: string, description: 生产/送检数量，DECIMAL(18,4)，必须大于0, example: '100' }
+        inspector_id: { type: integer, nullable: true, description: 省略时默认为当前用户 }
+        inspect_date: { type: string, format: date, nullable: true }
+        remark: { type: string, maxLength: 255, nullable: true }
+        results:
+          type: array
+          description: 省略时生成待检任务；传入全部SIP明细时完成检验并由服务端判定
+          items:
+            $ref: '#/components/schemas/IpqcResultInput'
+    LineStopSaveRequest:
+      type: object
+      required: [workshop, reason]
+      properties:
+        workshop: { type: string, maxLength: 64 }
+        product_id: { type: integer, nullable: true }
+        process_id: { type: integer, nullable: true }
+        reason: { type: string, maxLength: 255 }
+        start_time: { type: string, format: date-time, nullable: true, description: 省略时使用当前时间 }
+        handle_measure: { type: string, maxLength: 500, nullable: true }
+    LineStopApproveRequest:
+      type: object
+      required: [id, approve_status]
+      properties:
+        id: { type: integer }
+        approve_status: { type: integer, enum: [2, 3], description: 2通过 3驳回 }
+        handle_measure: { type: string, maxLength: 500, nullable: true }
+    LineStopResumeRequest:
+      type: object
+      required: [id]
+      properties:
+        id: { type: integer }
+        resume_time: { type: string, format: date-time, nullable: true, description: 省略时使用当前时间 }
