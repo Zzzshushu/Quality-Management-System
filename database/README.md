@@ -95,3 +95,10 @@ php backend/think qms:create-admin admin 系统管理员 --password "至少十�
 - M09 复用冻结表 `qms_lab_sample`、`qms_test_task`、`qms_test_result` 和 `qms_equipment`，不新增表、字段或物理外键；表统一保留 `qms_` 前缀、软删除和审计字段。
 - 样品、测试任务和结果通过 `sample_id`、`task_id` 逻辑关联；设备通过 `owner_id` 关联用户。服务端负责状态机、字段完整性和关联存在性校验。
 - 已有环境在 M08 迁移之后执行该迁移；脚本已在 MySQL 8.0.46 连续执行两次验证幂等性。
+
+## M10 体系文件与稽核契约迁移
+
+- `migrations/20261128_08_m10_document_audit_contract.sql`：新增 DOC、AUDIT 编码规则，将体系文件列表设为 `pages/document/index` 页面菜单，补齐文件保存、稽核列表和稽核保存权限。
+- 品质主管、QE 获得体系文件与稽核完整操作权限；IQC、IPQC、FQC/OQC、实验室和供应商品质获得体系文件只读权限。
+- M10 复用冻结表 `qms_document`、`qms_audit_record`，不新增表、字段或物理外键；文件通过 `file_id`、稽核通过 `report_file_id` 关联附件，服务端负责存在性和状态流转校验。
+- 已有环境在 M09 迁移之后执行该迁移；脚本已在 MySQL 8.0.46 连续执行两次验证幂等性。

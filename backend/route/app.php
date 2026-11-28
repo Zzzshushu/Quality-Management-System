@@ -1,12 +1,14 @@
 <?php
 
 use app\controller\AuthController;
+use app\controller\AuditController;
 use app\controller\BaseDataController;
 use app\controller\CapaController;
 use app\controller\CodeRuleController;
 use app\controller\ComplaintController;
 use app\controller\DeptController;
 use app\controller\DictController;
+use app\controller\DocumentController;
 use app\controller\EightDController;
 use app\controller\EquipmentController;
 use app\controller\FileController;
@@ -119,6 +121,11 @@ Route::group('api', function () {
         Route::post('lab/task/finish', [LabController::class, 'taskFinish'])->middleware(PermissionMiddleware::class, 'lab:task:finish');
         Route::get('equipment/list', [EquipmentController::class, 'list'])->middleware(PermissionMiddleware::class, 'lab:equip:list');
         Route::post('equipment/calibrate', [EquipmentController::class, 'calibrate'])->middleware(PermissionMiddleware::class, 'lab:equip:calibrate');
+
+        Route::get('document/list', [DocumentController::class, 'list'])->middleware(PermissionMiddleware::class, 'doc:list');
+        Route::post('document/save', [DocumentController::class, 'save'])->middleware(PermissionMiddleware::class, 'doc:save');
+        Route::get('audit/list', [AuditController::class, 'list'])->middleware(PermissionMiddleware::class, 'audit:list');
+        Route::post('audit/save', [AuditController::class, 'save'])->middleware(PermissionMiddleware::class, 'audit:save');
 
         Route::get('supplier/list', [BaseDataController::class, 'list'])->middleware(PermissionMiddleware::class, 'base:supplier:list');
         Route::get('supplier/detail', [BaseDataController::class, 'detail'])->middleware(PermissionMiddleware::class, 'base:supplier:detail');
