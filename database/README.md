@@ -59,3 +59,8 @@ php backend/think qms:create-admin admin 系统管理员 --password "至少十�
 
 - `migrations/20261128_01_employee_role_baseline_permissions.sql`：为品质主管、IQC、IPQC、FQC/OQC、QE、实验室和供应商品质补齐当前已交付 M02～M04 功能的基础权限。
 - 必须在 M04 IQC 迁移之后执行；脚本可重复执行，并会恢复被软删除的角色权限关联。
+
+## M05 工单号扩展
+
+- `migrations/20261128_02_m05_work_order_no.sql`：为 `qms_inspection_order` 增加可空字段 `work_order_no VARCHAR(64)` 和索引 `idx_work_order_no`，支持 IPQC 按工单或产线生成巡检任务。
+- 该迁移必须在 M04 基础表之后执行，脚本可重复执行，不增加物理外键。
