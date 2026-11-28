@@ -11,6 +11,7 @@ class BackupVerificationServiceTest extends TestCase
     {
         $path = tempnam(sys_get_temp_dir(), 'qms-backup-verify-') . '.sql.gz';
         $sql = "CREATE DATABASE `qms`;\nUSE `qms`;\n"
+            . "CHANGE MASTER TO MASTER_LOG_FILE='mysql-bin.000001', MASTER_LOG_POS=4;\n"
             . "CREATE TABLE `qms_user` (`id` BIGINT UNSIGNED NOT NULL PRIMARY KEY);\n"
             . "CREATE TABLE `qms_role` (`id` BIGINT UNSIGNED NOT NULL PRIMARY KEY);\n"
             . "INSERT INTO `qms_user` (`id`) VALUES (1);\n";
@@ -29,6 +30,9 @@ class BackupVerificationServiceTest extends TestCase
             self::assertSame(41, $result['tables']);
             self::assertSame(0, $result['foreign_keys']);
             self::assertTrue($result['checks']['contains_initial_data']);
+            self::assertTrue($result['checks']['binlog_position']);
+            self::assertSame('mysql-bin.000001', $result['binlog_file']);
+            self::assertSame(4, $result['binlog_position']);
         } finally {
             @unlink($path);
         }
@@ -37,7 +41,7 @@ class BackupVerificationServiceTest extends TestCase
     public function testRejectsBackupWithForeignKey(): void
     {
         $path = tempnam(sys_get_temp_dir(), 'qms-backup-verify-') . '.sql.gz';
-        $sql = "CREATE DATABASE `qms`;\nCREATE TABLE `qms_user` (`id` BIGINT PRIMARY KEY);\n";
+        $sql = "CREATE DATABASE `qms`;\nCHANGE MASTER TO MASTER_LOG_FILE='mysql-bin.000001', MASTER_LOG_POS=4;\nCREATE TABLE `qms_user` (`id` BIGINT PRIMARY KEY);\n";
         $sql .= "ALTER TABLE `qms_user` ADD CONSTRAINT `fk_test` FOREIGN KEY (`id`) REFERENCES `qms_role` (`id`);\n";
         for ($index = 2; $index <= 41; $index++) {
             $sql .= 'CREATE TABLE `qms_table_' . $index . '` (`id` BIGINT PRIMARY KEY);' . "\n";
