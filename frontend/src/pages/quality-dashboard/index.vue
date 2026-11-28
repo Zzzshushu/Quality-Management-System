@@ -96,6 +96,10 @@ function barHeight(value) { return `${Math.max(2, Math.min(100, Number(value || 
 function defectWidth(value) { return `${Math.max(2, Math.min(100, Number(value || 0)))}%` }
 function statusClass(status) { return `status-${String(status || 'NO_DATA').toLowerCase()}` }
 onMounted(loadData)
+
+function goReport() {
+  uni.navigateTo({ url: '/pages/report/index' })
+}
 </script>
 
 <template>
@@ -111,7 +115,7 @@ onMounted(loadData)
           <view class="freshness">统计快照：{{ dashboardData.data_freshness?.latest_stat_date || '待生成' }}</view>
           <view class="hero-actions">
             <button class="ghost-button" @click="loadData">刷新数据</button>
-            <button class="export-button" disabled>报表导出（M14）</button>
+            <button class="export-button" @click="goReport">报表导出</button>
           </view>
         </view>
       </view>
@@ -201,7 +205,7 @@ onMounted(loadData)
 .hero-actions { display: flex; gap: 9px; }
 button { border: 0; border-radius: 8px; padding: 9px 15px; font-size: 12px; cursor: pointer; }
 .ghost-button { color: #d9e8ff; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2); }
-.export-button { color: #6f809f; background: rgba(255,255,255,.08); }
+.export-button { color: #fff; background: #2d78e8; }
 .filter-panel { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 12px; padding: 15px 18px; margin: 16px 0; background: #fff; border: 1px solid #e8edf5; border-radius: 13px; }
 .filter-field { display: flex; flex-direction: column; gap: 6px; min-width: 140px; }
 .filter-field text { color: #71809a; font-size: 11px; }

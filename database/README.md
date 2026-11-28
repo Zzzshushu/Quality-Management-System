@@ -122,3 +122,10 @@ php backend/think qms:create-admin admin 系统管理员 --password "至少十�
 - 迁移同时幂等补齐五类 KPI 目标：良率、不良率、客诉及时率、8D 按期关闭率、供应商合格率。
 - M13 复用冻结表 `qms_quality_stat`、`qms_kpi_target`，不新增表、字段或物理外键；统计快照由 `qms:quality-stat:build` 任务预计算。
 - 已有环境在 M12 迁移之后执行该迁移；脚本已在 MySQL 8.0.46 连续执行两次验证幂等性。
+
+## M14 报表导出契约迁移
+
+- `migrations/20261128_12_m14_report_export_contract.sql`：将报表导出设为 `pages/report/index` 页面菜单，补齐 `report:export` 权限，并授权管理员、品质主管和 QE。
+- M14 复用冻结表 `qms_file` 登记导出任务、`file_path`、文件大小和申请人，不新增表、字段或物理外键；数据库保持 41 张表。
+- 异步任务元数据保存在 `storage/report-exports/`，生成结果保存在 `public/storage/export/`，后台命令为 `qms:report:export`。
+- 已有环境在 M13 迁移之后执行该迁移；脚本可重复执行并恢复角色权限关联。
