@@ -9,6 +9,7 @@ Thumbs.db
 /backend/runtime/
 /backend/.phpunit.cache/
 /backend/public/storage/
+/backend/storage/report-exports/
 
 /frontend/node_modules/
 /frontend/dist/

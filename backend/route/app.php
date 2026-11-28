@@ -13,6 +13,7 @@ use app\controller\EightDController;
 use app\controller\EquipmentController;
 use app\controller\FileController;
 use app\controller\FqcOqcController;
+use app\controller\HealthController;
 use app\controller\IqcController;
 use app\controller\LabController;
 use app\controller\IpqcController;
@@ -32,6 +33,7 @@ use app\middleware\PermissionMiddleware;
 use think\facade\Route;
 
 Route::group('api', function () {
+    Route::get('health', [HealthController::class, 'check']);
     Route::post('login', [AuthController::class, 'login']);
 
     Route::group(function () {

@@ -8,7 +8,7 @@ return [
             'path' => '',
             'single' => false,
             'apart_level' => [],
-            'max_files' => 30,
+            'max_files' => 90,
             'json' => false,
             'processor' => null,
             'close' => false,
