@@ -14,7 +14,7 @@ class DictAdminService
         if ($keyword !== '') {
             $query->where(function ($q) use ($keyword): void {
                 $q->whereLike('dict_code', '%' . $keyword . '%')
-                    ->whereOrLike('dict_name', '%' . $keyword . '%');
+                    ->whereLike('dict_name', '%' . $keyword . '%', 'OR');
             });
         }
         $total = (clone $query)->count();

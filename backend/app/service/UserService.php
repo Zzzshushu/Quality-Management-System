@@ -19,8 +19,8 @@ class UserService
         if ($keyword !== '') {
             $query->where(function ($q) use ($keyword): void {
                 $q->whereLike('u.username', '%' . $keyword . '%')
-                    ->whereOrLike('u.real_name', '%' . $keyword . '%')
-                    ->whereOrLike('u.phone', '%' . $keyword . '%');
+                    ->whereLike('u.real_name', '%' . $keyword . '%', 'OR')
+                    ->whereLike('u.phone', '%' . $keyword . '%', 'OR');
             });
         }
         if (isset($filters['dept_id']) && $filters['dept_id'] !== '') {

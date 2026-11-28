@@ -57,7 +57,7 @@ class MasterDataService
                     if ($index === 0) {
                         $q->whereLike($field, '%' . $keyword . '%');
                     } else {
-                        $q->whereOrLike($field, '%' . $keyword . '%');
+                        $q->whereLike($field, '%' . $keyword . '%', 'OR');
                     }
                 }
             });

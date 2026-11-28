@@ -22,8 +22,8 @@ class IqcService
         if ($keyword !== '') {
             $query->where(function ($q) use ($keyword): void {
                 $q->whereLike('lot_no', '%' . $keyword . '%')
-                    ->whereOrLike('po_no', '%' . $keyword . '%')
-                    ->whereOrLike('warehouse', '%' . $keyword . '%');
+                    ->whereLike('po_no', '%' . $keyword . '%', 'OR')
+                    ->whereLike('warehouse', '%' . $keyword . '%', 'OR');
             });
         }
         foreach (['supplier_id', 'material_id', 'lot_status'] as $field) {

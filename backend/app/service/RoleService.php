@@ -14,7 +14,7 @@ class RoleService
         if ($keyword !== '') {
             $query->where(function ($q) use ($keyword): void {
                 $q->whereLike('role_code', '%' . $keyword . '%')
-                    ->whereOrLike('role_name', '%' . $keyword . '%');
+                    ->whereLike('role_name', '%' . $keyword . '%', 'OR');
             });
         }
         if (isset($filters['status']) && $filters['status'] !== '') {
