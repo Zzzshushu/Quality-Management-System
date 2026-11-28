@@ -34,7 +34,7 @@ php backend/think qms:create-admin admin 系统管理员 --password "至少十�
 - InnoDB / utf8mb4_general_ci
 - 0 个物理外键
 - 0 个 FLOAT/DOUBLE 字段
-- 34 个页面菜单、85 个按钮/API 权限点
+- 39 个页面菜单、80 个按钮/API 权限点
 
 `qms_schema.sql` 冻结后不得直接修改已部署数据库；结构变更使用增量迁移脚本。
 
@@ -102,3 +102,9 @@ php backend/think qms:create-admin admin 系统管理员 --password "至少十�
 - 品质主管、QE 获得体系文件与稽核完整操作权限；IQC、IPQC、FQC/OQC、实验室和供应商品质获得体系文件只读权限。
 - M10 复用冻结表 `qms_document`、`qms_audit_record`，不新增表、字段或物理外键；文件通过 `file_id`、稽核通过 `report_file_id` 关联附件，服务端负责存在性和状态流转校验。
 - 已有环境在 M09 迁移之后执行该迁移；脚本已在 MySQL 8.0.46 连续执行两次验证幂等性。
+
+## M11 NPI 契约迁移
+
+- `migrations/20261128_09_m11_npi_contract.sql`：新增 NPI 编码规则，将 NPI 列表设为 `pages/npi/index` 页面菜单，补齐 `npi:list`、`npi:save` 权限，并授权品质主管和 QE。
+- M11 复用冻结表 `qms_npi_project`，不新增表、字段或物理外键；阶段、SIP、负责人、产品和客户均通过逻辑关联与 Service 状态机校验。
+- 已有环境在 M10 迁移之后执行该迁移；脚本已在 MySQL 8.0.46 连续执行两次验证幂等性。
