@@ -22,6 +22,7 @@ const pageTitle = computed(() => {
   if (current?.route === 'pages/fqc/index') return 'FQC/OQC 成品检验'
   if (current?.route === 'pages/ncr/index') return '不合格与 MRB 处置'
   if (current?.route === 'pages/complaint/index') return '客诉与 8D/CAPA'
+  if (current?.route === 'pages/lab/index') return '实验室测试与样品承认'
   if (current?.route === 'pages/system/users/index') return '用户管理'
   if (current?.route === 'pages/system/roles/index') return '角色权限'
   if (current?.route === 'pages/system/depts/index') return '部门管理'

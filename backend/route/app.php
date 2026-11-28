@@ -8,9 +8,11 @@ use app\controller\ComplaintController;
 use app\controller\DeptController;
 use app\controller\DictController;
 use app\controller\EightDController;
+use app\controller\EquipmentController;
 use app\controller\FileController;
 use app\controller\FqcOqcController;
 use app\controller\IqcController;
+use app\controller\LabController;
 use app\controller\IpqcController;
 use app\controller\LogController;
 use app\controller\NcrController;
@@ -110,6 +112,13 @@ Route::group('api', function () {
         Route::get('capa/list', [CapaController::class, 'list'])->middleware(PermissionMiddleware::class, 'capa:list');
         Route::post('capa/save', [CapaController::class, 'save'])->middleware(PermissionMiddleware::class, 'capa:save');
         Route::post('capa/verify', [CapaController::class, 'verify'])->middleware(PermissionMiddleware::class, 'capa:verify');
+
+        Route::get('lab/sample/list', [LabController::class, 'sampleList'])->middleware(PermissionMiddleware::class, 'lab:sample:list');
+        Route::post('lab/sample/admit', [LabController::class, 'sampleAdmit'])->middleware(PermissionMiddleware::class, 'lab:sample:admit');
+        Route::get('lab/task/list', [LabController::class, 'taskList'])->middleware(PermissionMiddleware::class, 'lab:task:list');
+        Route::post('lab/task/finish', [LabController::class, 'taskFinish'])->middleware(PermissionMiddleware::class, 'lab:task:finish');
+        Route::get('equipment/list', [EquipmentController::class, 'list'])->middleware(PermissionMiddleware::class, 'lab:equip:list');
+        Route::post('equipment/calibrate', [EquipmentController::class, 'calibrate'])->middleware(PermissionMiddleware::class, 'lab:equip:calibrate');
 
         Route::get('supplier/list', [BaseDataController::class, 'list'])->middleware(PermissionMiddleware::class, 'base:supplier:list');
         Route::get('supplier/detail', [BaseDataController::class, 'detail'])->middleware(PermissionMiddleware::class, 'base:supplier:detail');

@@ -88,3 +88,10 @@ php backend/think qms:create-admin admin 系统管理员 --password "至少十�
 - M08 复用冻结表 `qms_complaint`、`qms_8d_report` 和 `qms_capa`，不新增字段、表或物理外键；客诉、8D、CAPA 均保留 `qms_` 前缀、软删除和审计字段。
 - 表关系通过 `qms_8d_report.complaint_id`、`qms_capa.source_type/source_id` 逻辑关联，服务端负责存在性、状态流转和字段完整性校验。
 - 已有环境在 M07 迁移之后执行该迁移；脚本可重复执行，并会恢复品质主管与 QE 的 M08 权限关联。
+
+## M09 实验室测试契约迁移
+
+- `migrations/20261128_07_m09_lab_testing_contract.sql`：新增 SAMPLE、TEST 编码规则，将实验室样品列表设为 `pages/lab/index` 页面菜单，补齐样品承认、测试任务完成、设备校准等 6 个有效权限，并授权品质主管、QE 和实验室角色。
+- M09 复用冻结表 `qms_lab_sample`、`qms_test_task`、`qms_test_result` 和 `qms_equipment`，不新增表、字段或物理外键；表统一保留 `qms_` 前缀、软删除和审计字段。
+- 样品、测试任务和结果通过 `sample_id`、`task_id` 逻辑关联；设备通过 `owner_id` 关联用户。服务端负责状态机、字段完整性和关联存在性校验。
+- 已有环境在 M08 迁移之后执行该迁移；脚本已在 MySQL 8.0.46 连续执行两次验证幂等性。
