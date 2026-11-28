@@ -34,4 +34,6 @@ M11 页面位于 `src/pages/npi/index.vue`，展示 EV/DV/PV/MP 阶段轨迹、�
 
 M12 页面位于 `src/pages/supplier-quality/index.vue`，包含绩效考核和整改闭环两个页签；展示加权总分、A/B/C/D 等级、低评级自动整改、截止预警、供应商回复和效果验证操作。
 
-M13 页面位于 `src/pages/quality-dashboard/index.vue`，支持日期、日/周/月周期和整体/产品/工序/供应商维度筛选；展示良率与不良率汇总、趋势柱图、KPI 预警、不良 Top 排名及统计快照新鲜度。报表导出按钮预留至 M14 异步导出契约。
+M13 页面位于 `src/pages/quality-dashboard/index.vue`，支持日期、日/周/月周期和整体/产品/工序/供应商维度筛选；展示良率与不良率汇总、趋势柱图、KPI 预警、不良 Top 排名及统计快照新鲜度。
+
+M14 页面位于 `src/pages/report/index.vue`，支持检验汇总报表与不良台账筛选、异步任务提交与状态轮询、XLSX 文件下载；品质数据看板顶部可直接进入报表中心。

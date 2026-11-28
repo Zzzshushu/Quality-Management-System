@@ -22,6 +22,7 @@ use app\controller\NpiController;
 use app\controller\PermissionController;
 use app\controller\QualityStatController;
 use app\controller\RoleController;
+use app\controller\ReportController;
 use app\controller\StandardController;
 use app\controller\SupplierQualityController;
 use app\controller\UserController;
@@ -143,6 +144,8 @@ Route::group('api', function () {
         Route::get('stat/trend', [QualityStatController::class, 'trend'])->middleware(PermissionMiddleware::class, 'stat:trend');
         Route::get('stat/dashboard', [QualityStatController::class, 'dashboard'])->middleware(PermissionMiddleware::class, 'stat:dashboard');
         Route::get('kpi/list', [QualityStatController::class, 'kpis'])->middleware(PermissionMiddleware::class, 'stat:kpi:list');
+
+        Route::post('report/export', [ReportController::class, 'export'])->middleware(PermissionMiddleware::class, 'report:export');
 
         Route::get('supplier/list', [BaseDataController::class, 'list'])->middleware(PermissionMiddleware::class, 'base:supplier:list');
         Route::get('supplier/detail', [BaseDataController::class, 'detail'])->middleware(PermissionMiddleware::class, 'base:supplier:detail');

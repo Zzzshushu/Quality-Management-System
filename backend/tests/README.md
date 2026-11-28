@@ -25,6 +25,7 @@ php tests/m10-document-audit.php
 php tests/m11-npi-project.php
 php tests/m12-supplier-quality.php
 php tests/m13-quality-dashboard.php
+php tests/m14-report-export.php
 php tests/data-scope.php
 ```
 
@@ -49,4 +50,6 @@ M11 集成测试覆盖 NPI 编码规则、EV 起始、逐级推进、跳级与�
 M12 集成测试覆盖加权总分与 A/B/C/D 边界、供应商/周期唯一性、D 级自动整改、ASSESS/IMPROVE 编码规则、整改回复、无效退回、有效关闭、逾期预警、手工来料整改和筛选校验；结束时软删除自身产生的供应商、考核和整改数据。
 
 M13 集成测试覆盖登录鉴权、良率汇总、不良明细聚合、趋势、看板组合、KPI 当前值与目标/阈值判定、状态筛选及非法周期/日期范围拦截；结束时软删除自身产生的统计快照、检验单和不良记录。
+
+M14 集成测试覆盖登录鉴权、检验汇总与不良台账异步任务、状态轮询、XLSX 包结构、`qms_file` 登记、非法报表类型、反向日期和不存在任务；结束时软删除自身产生的检验单、不良记录和附件，并删除临时导出文件。
 

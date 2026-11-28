@@ -112,6 +112,14 @@ M13 品质数据统计与看板：
 - 定时任务：`php think qms:quality-stat:build [YYYY-MM-DD]`，默认生成昨天并同步刷新所在周、月快照。
 - M13 复用冻结表 `qms_quality_stat`、`qms_kpi_target`，不新增表、字段或物理外键。
 
+M14 报表与异步导出：
+
+- `POST /api/report/export` 同时承载 `action=create` 创建任务和 `action=status` 查询进度，不增加第二条冻结路由。
+- 支持检验汇总报表与不良台账，按日期、检验类型、产品、工序和供应商筛选，单次范围最长 366 天、最多 100000 行。
+- 导出任务先登记到 `qms_file`，后台命令 `php think qms:report:export <task_id>` 生成原生 XLSX，文件通过 `/storage/export/*.xlsx` 访问。
+- 原生 `XlsxExporter` 使用 PHP `zip` 扩展生成标准 XLSX，不新增第三方 Excel 依赖；任务超时上限 900 秒。
+- M14 复用冻结表 `qms_file`，数据库仍为 41 张表，不增加字段、物理表或物理外键。
+
 完整接口见 `docs/api/openapi.yaml`。
 
 ## 启动
@@ -121,6 +129,7 @@ composer install
 php think qms:create-admin admin 系统管理员 --password "至少十位强密码"
 php think run -H 127.0.0.1 -p 8000
 php think qms:quality-stat:build 2026-11-28
+php think qms:report:export 123
 ```
 
 ## 检查

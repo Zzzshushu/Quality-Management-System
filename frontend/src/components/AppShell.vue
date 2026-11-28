@@ -27,6 +27,7 @@ const pageTitle = computed(() => {
   if (current?.route === 'pages/npi/index') return 'NPI 新产品导入'
   if (current?.route === 'pages/supplier-quality/index') return '供应商质量管理'
   if (current?.route === 'pages/quality-dashboard/index') return '品质数据看板'
+  if (current?.route === 'pages/report/index') return '报表导出'
   if (current?.route === 'pages/system/users/index') return '用户管理'
   if (current?.route === 'pages/system/roles/index') return '角色权限'
   if (current?.route === 'pages/system/depts/index') return '部门管理'

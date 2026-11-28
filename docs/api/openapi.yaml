@@ -1,8 +1,8 @@
 openapi: 3.0.3
 info:
   title: QMS API Contract
-  version: 1.12.0
-  description: M01-M13 QMS 已交付能力的完整路由契约，包含检验闭环、实验室与体系、NPI、供应商质量及品质数据看板
+  version: 1.13.0
+  description: M01-M14 QMS 已交付能力的完整路由契约，包含检验闭环、实验室与体系、NPI、供应商质量、品质数据看板及异步报表导出
 servers:
   - url: http://127.0.0.1:8000
 security:
@@ -2082,6 +2082,33 @@ paths:
         - { in: query, name: status, schema: { type: string, enum: ['OK', 'WARNING', 'ALERT', 'NO_DATA'] } }
         - { in: query, name: start_date, schema: { type: string, format: date } }
         - { in: query, name: end_date, schema: { type: string, format: date } }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/report/export:
+    post:
+      tags: [Reports]
+      summary: 创建异步报表导出任务或查询任务状态
+      description: action=create 时创建导出任务并立即返回 file_path；action=status 时按 task_id 查询进度。成功文件为 XLSX，超时上限 900 秒。
+      operationId: post_report_export
+      x-permission: report:export
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                action: { type: string, enum: [create, status], default: create }
+                task_id: { type: integer, description: action=status 时必填 }
+                report_type: { type: string, enum: [inspection_summary, defect_ledger], description: 检验汇总或不良台账 }
+                module: { type: string, description: '兼容字段：iqc/inspection -> inspection_summary；defect -> defect_ledger' }
+                date_from: { type: string, format: date, description: 开始日期，最长 366 天 }
+                date_to: { type: string, format: date, description: 结束日期 }
+                inspection_type: { type: string, enum: [IQC, IPQC, FQC, OQC, FAI, PATROL], nullable: true }
+                product_id: { type: integer, nullable: true }
+                process_id: { type: integer, nullable: true }
+                supplier_id: { type: integer, nullable: true }
       responses:
         '200':
           $ref: '#/components/responses/ApiResponse'
