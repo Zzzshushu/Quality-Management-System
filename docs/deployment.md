@@ -169,14 +169,24 @@ curl -fsS https://qms.example.com/api/health
 
 ## 8. 备份与恢复
 
-数据库每日全量备份，并启用 binlog：
+数据库全量备份使用内置命令，密码通过 `MYSQL_PWD` 交给 `mysqldump`，不会出现在进程参数中。先配置：
+
+```dotenv
+BACKUP_DIR=/backup/qms/database
+DB_BACKUP_RETENTION_DAYS=30
+MYSQLDUMP_BINARY=/usr/bin/mysqldump
+```
+
+执行备份：
 
 ```bash
-mysqldump --single-transaction --routines --triggers --events \
-  -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USER" -p qms \
-  | gzip > "/backup/qms/qms-$(date +%F).sql.gz"
-find /backup/qms -name 'qms-*.sql.gz' -mtime +30 -delete
+cd /var/www/qms/backend
+php think qms:database:backup
 ```
+
+命令生成 `qms-YYYYMMDD_HHMMSS.sql.gz`，并只清理备份目录内匹配该格式且超过保留期的文件。保留期低于 30 天时自动按 30 天执行。备份目录不得位于 Web 根目录。
+
+同时启用 binlog：
 
 MySQL 配置建议：
 
@@ -195,6 +205,12 @@ rsync -a --delete /var/www/qms/backend/storage/report-exports/ /backup/qms/expor
 
 至少每季度演练一次恢复：在隔离库导入全量备份，回放所需 binlog，核对 41 张表、管理员登录、关键单据附件和报表导出。备份文件应复制到异机或对象存储，不能只保存在应用服务器。
 
+定时备份示例：
+
+```cron
+10 2 * * * cd /var/www/qms/backend && /usr/bin/php think qms:database:backup >> /var/log/qms-database-backup.log 2>&1
+```
+
 ## 9. 日志与监控
 
 - 应用日志按天切割，文件配置保留 90 个日志文件；生产同时接入 Nginx access/error 日志轮转。
@@ -202,6 +218,17 @@ rsync -a --delete /var/www/qms/backend/storage/report-exports/ /backup/qms/expor
 - 监控 `/api/health` 状态、接口 5xx 比例、PHP-FPM 进程数、MySQL 慢查询、连接数、磁盘使用率、CPU/内存和报表导出失败日志。
 - 建议告警阈值：健康检查连续 2 次失败、接口错误率 5 分钟超过 2%、磁盘使用率超过 80%、慢查询持续增长、PHP-FPM 队列持续积压。
 - 告警通道接入企业微信或飞书，并记录告警接收人和升级路径。
+
+性能验收入口：
+
+```bash
+cd backend
+php tests/performance.php
+```
+
+默认验证 14 个常用查询的 P95 不超过 1000ms，并发送 50 个并发用户信息请求；可通过 `PERF_P95_MS`、`PERF_CONCURRENT` 和 `PERF_CONCURRENT_MAX_MS` 调整验收阈值。
+
+本地 `php think run` 是单进程开发服务器，不能代表生产并发能力；50 并发验收必须在 PHP-FPM + Nginx 的预发布环境执行并记录结果。
 
 ## 10. 发布与回滚
 
