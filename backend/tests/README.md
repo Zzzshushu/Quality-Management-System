@@ -19,6 +19,7 @@ php tests/m04-iqc.php
 php tests/m05-ipqc.php
 php tests/m06-fqc-oqc.php
 php tests/m07-ncr-mrb.php
+php tests/m08-complaint-8d-capa.php
 php tests/data-scope.php
 ```
 
@@ -31,4 +32,6 @@ M05 集成测试覆盖按工单/产线生成首件和巡检任务、SIP 明细�
 M06 集成测试覆盖 FQC 全检/抽检判定、失败自动 NCR、合格自动生成 OQC、OQC 来源追踪、OQC 合格放行、不合格拦截与 OQC NCR、重复判定拦截；结束时软删除自身产生的检验单、结果、缺陷和 NCR。
 
 M07 集成测试覆盖 NCR 列表与筛选、CAPA 只读关联、非法处置与责任人拦截、MRB 提交、处置执行、关闭、重复流转拦截和关闭日期；结束时软删除自身产生的 NCR 与 CAPA 测试记录。
+
+M08 集成测试覆盖客诉登记、需要 8D 时自动生成草稿、8D 关闭前禁止关闭客诉、D1-D7 提交审核校验、D8 关闭校验、CAPA 提交验证字段校验、无效验证退回和有效验证关闭；结束时软删除自身产生的客诉、8D、CAPA 和客户测试记录。
 
