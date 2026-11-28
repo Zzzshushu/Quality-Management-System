@@ -22,6 +22,7 @@ use app\controller\NpiController;
 use app\controller\PermissionController;
 use app\controller\RoleController;
 use app\controller\StandardController;
+use app\controller\SupplierQualityController;
 use app\controller\UserController;
 use app\middleware\AuditLogMiddleware;
 use app\middleware\AuthMiddleware;
@@ -130,6 +131,11 @@ Route::group('api', function () {
 
         Route::get('npi/list', [NpiController::class, 'list'])->middleware(PermissionMiddleware::class, 'npi:list');
         Route::post('npi/save', [NpiController::class, 'save'])->middleware(PermissionMiddleware::class, 'npi:save');
+
+        Route::get('supplierAssess/list', [SupplierQualityController::class, 'assessList'])->middleware(PermissionMiddleware::class, 'sup:assess:list');
+        Route::post('supplierAssess/save', [SupplierQualityController::class, 'assessSave'])->middleware(PermissionMiddleware::class, 'sup:assess:save');
+        Route::get('supplierImprove/list', [SupplierQualityController::class, 'improveList'])->middleware(PermissionMiddleware::class, 'sup:improve:list');
+        Route::post('supplierImprove/verify', [SupplierQualityController::class, 'improveVerify'])->middleware(PermissionMiddleware::class, 'sup:improve:verify');
 
         Route::get('supplier/list', [BaseDataController::class, 'list'])->middleware(PermissionMiddleware::class, 'base:supplier:list');
         Route::get('supplier/detail', [BaseDataController::class, 'detail'])->middleware(PermissionMiddleware::class, 'base:supplier:detail');

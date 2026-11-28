@@ -34,7 +34,7 @@ php backend/think qms:create-admin admin 系统管理员 --password "至少十�
 - InnoDB / utf8mb4_general_ci
 - 0 个物理外键
 - 0 个 FLOAT/DOUBLE 字段
-- 39 个页面菜单、80 个按钮/API 权限点
+- 40 个页面菜单、79 个按钮/API 权限点
 
 `qms_schema.sql` 冻结后不得直接修改已部署数据库；结构变更使用增量迁移脚本。
 
@@ -108,3 +108,10 @@ php backend/think qms:create-admin admin 系统管理员 --password "至少十�
 - `migrations/20261128_09_m11_npi_contract.sql`：新增 NPI 编码规则，将 NPI 列表设为 `pages/npi/index` 页面菜单，补齐 `npi:list`、`npi:save` 权限，并授权品质主管和 QE。
 - M11 复用冻结表 `qms_npi_project`，不新增表、字段或物理外键；阶段、SIP、负责人、产品和客户均通过逻辑关联与 Service 状态机校验。
 - 已有环境在 M10 迁移之后执行该迁移；脚本已在 MySQL 8.0.46 连续执行两次验证幂等性。
+
+## M12 供应商质量契约迁移
+
+- `migrations/20261128_10_m12_supplier_quality_contract.sql`：将供应商质量列表设为 `pages/supplier-quality/index` 页面菜单，补齐 `sup:assess:*`、`sup:improve:*` 操作权限，并授权品质主管、QE 和供应商品质角色。
+- M12 复用冻结表 `qms_supplier_assess`、`qms_supplier_improve`，不新增表、字段或物理外键；ASSESS 与 IMPROVE 编码规则分别生成考核单号和整改单号。
+- 考核和服务通过供应商、考核人、来源记录进行逻辑关联；服务端负责加权计算、等级映射、低评级自动整改、整改状态机和验证结果校验。
+- 已有环境在 M11 迁移之后执行该迁移；脚本已在 MySQL 8.0.46 连续执行两次验证幂等性，并恢复角色权限关联。

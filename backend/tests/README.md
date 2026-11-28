@@ -23,6 +23,7 @@ php tests/m08-complaint-8d-capa.php
 php tests/m09-lab-testing.php
 php tests/m10-document-audit.php
 php tests/m11-npi-project.php
+php tests/m12-supplier-quality.php
 php tests/data-scope.php
 ```
 
@@ -43,4 +44,6 @@ M09 集成测试覆盖样品列表与产品解析、未完成测试禁止承认�
 M10 集成测试覆盖 DOC/AUDIT 编码规则、文件草稿编辑、评审锁定、附件发布校验、生效和作废终态、稽核逾期提醒、计划/进行中/完成流转、实际日期和不符合项发现校验；结束时软删除自身产生的文件、稽核和测试附件。
 
 M11 集成测试覆盖 NPI 编码规则、EV 起始、逐级推进、跳级与回退拦截、完成字段校验、SIP 生效校验、完成终态锁定、产品/客户/SIP 解析及阶段进度；结束时软删除自身产生的 NPI、SIP、产品和客户。
+
+M12 集成测试覆盖加权总分与 A/B/C/D 边界、供应商/周期唯一性、D 级自动整改、ASSESS/IMPROVE 编码规则、整改回复、无效退回、有效关闭、逾期预警、手工来料整改和筛选校验；结束时软删除自身产生的供应商、考核和整改数据。
 

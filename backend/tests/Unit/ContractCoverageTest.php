@@ -14,7 +14,7 @@ class ContractCoverageTest extends TestCase
         preg_match_all("/Route::(?:get|post)\\('([^']+)'/", $routeText, $matches);
         $routes = $matches[1];
 
-        self::assertGreaterThanOrEqual(107, count($routes));
+        self::assertGreaterThanOrEqual(111, count($routes));
         foreach ($routes as $route) {
             self::assertStringContainsString('/api/' . $route . ':', $yaml, 'Missing OpenAPI path: ' . $route);
         }
