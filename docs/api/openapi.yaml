@@ -2566,7 +2566,7 @@ components:
       type: object
       required: [code,message,data,timestamp]
       properties:
-        code: { type: integer, enum: [0,401,403,422,4004,4009,500,5003] }
+        code: { type: integer, enum: [0,401,403,422,429,4004,4009,500,5003] }
         message: { type: string }
         data: { nullable: true }
         timestamp: { type: integer, format: int64 }

@@ -209,6 +209,15 @@ rsync -a --delete /var/www/qms/backend/storage/report-exports/ /backup/qms/expor
 
 ```cron
 10 2 * * * cd /var/www/qms/backend && /usr/bin/php think qms:database:backup >> /var/log/qms-database-backup.log 2>&1
+20 2 * * * cd /var/www/qms/backend && /usr/bin/php think qms:backup:attachments >> /var/log/qms-attachment-backup.log 2>&1
+```
+
+备份校验与附件备份：
+
+```bash
+cd /var/www/qms/backend
+php think qms:backup:verify /backup/qms/database/qms-20261128_020000.sql.gz
+php think qms:backup:attachments
 ```
 
 ## 9. 日志与监控
@@ -218,6 +227,16 @@ rsync -a --delete /var/www/qms/backend/storage/report-exports/ /backup/qms/expor
 - 监控 `/api/health` 状态、接口 5xx 比例、PHP-FPM 进程数、MySQL 慢查询、连接数、磁盘使用率、CPU/内存和报表导出失败日志。
 - 建议告警阈值：健康检查连续 2 次失败、接口错误率 5 分钟超过 2%、磁盘使用率超过 80%、慢查询持续增长、PHP-FPM 队列持续积压。
 - 告警通道接入企业微信或飞书，并记录告警接收人和升级路径。
+
+告警命令：
+
+```bash
+cd /var/www/qms/backend
+php think qms:alert:check --error-rate=2.5 --disk-usage=85 --slow-queries=2 --health-failures=2 --fpm-queue=1
+php think qms:alert:send "部署完成" "QMS 新版本已发布"
+```
+
+`ALERT_WEBHOOK` 必须为企业微信或飞书机器人 HTTPS 地址；未配置时命令只输出告警内容，不会伪装为发送成功。
 
 性能验收入口：
 
