@@ -7,6 +7,7 @@ use app\controller\DeptController;
 use app\controller\DictController;
 use app\controller\FileController;
 use app\controller\IqcController;
+use app\controller\IpqcController;
 use app\controller\LogController;
 use app\controller\PermissionController;
 use app\controller\RoleController;
@@ -76,6 +77,15 @@ Route::group('api', function () {
         Route::post('iqc/order/save', [IqcController::class, 'orderSave'])->middleware(PermissionMiddleware::class, 'iqc:order:save');
         Route::post('iqc/order/judge', [IqcController::class, 'judge'])->middleware(PermissionMiddleware::class, 'iqc:order:judge');
         Route::post('iqc/ncr/create', [IqcController::class, 'ncrCreate'])->middleware(PermissionMiddleware::class, 'iqc:order:judge');
+
+        Route::get('ipqc/order/list', [IpqcController::class, 'orderList'])->middleware(PermissionMiddleware::class, 'ipqc:order:list');
+        Route::get('ipqc/order/detail', [IpqcController::class, 'orderDetail'])->middleware(PermissionMiddleware::class, 'ipqc:order:list');
+        Route::post('ipqc/firstArticle/save', [IpqcController::class, 'firstArticleSave'])->middleware(PermissionMiddleware::class, 'ipqc:fai:save');
+        Route::post('ipqc/patrol/save', [IpqcController::class, 'patrolSave'])->middleware(PermissionMiddleware::class, 'ipqc:patrol:save');
+        Route::get('ipqc/lineStop/list', [IpqcController::class, 'lineStopList'])->middleware(PermissionMiddleware::class, 'ipqc:order:list');
+        Route::post('ipqc/lineStop/save', [IpqcController::class, 'lineStopSave'])->middleware(PermissionMiddleware::class, 'ipqc:stop:save');
+        Route::post('ipqc/lineStop/approve', [IpqcController::class, 'lineStopApprove'])->middleware(PermissionMiddleware::class, 'ipqc:stop:approve');
+        Route::post('ipqc/lineStop/resume', [IpqcController::class, 'lineStopResume'])->middleware(PermissionMiddleware::class, 'ipqc:stop:resume');
 
         Route::get('supplier/list', [BaseDataController::class, 'list'])->middleware(PermissionMiddleware::class, 'base:supplier:list');
         Route::get('supplier/detail', [BaseDataController::class, 'detail'])->middleware(PermissionMiddleware::class, 'base:supplier:detail');

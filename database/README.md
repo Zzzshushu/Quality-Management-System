@@ -64,3 +64,8 @@ php backend/think qms:create-admin admin 系统管理员 --password "至少十�
 
 - `migrations/20261128_02_m05_work_order_no.sql`：为 `qms_inspection_order` 增加可空字段 `work_order_no VARCHAR(64)` 和索引 `idx_work_order_no`，支持 IPQC 按工单或产线生成巡检任务。
 - 该迁移必须在 M04 基础表之后执行，脚本可重复执行，不增加物理外键。
+
+## M05 IPQC 契约迁移
+
+- `migrations/20261128_03_m05_ipqc_contract.sql`：将 IPQC 主权限调整为页面菜单，补齐首件、巡检和停线按钮权限，新增 `STOP` 停线单编码规则，并为 IPQC、品质主管和 QE 授予对应职责权限。
+- 已有环境在 M05 工单号扩展之后执行该迁移；脚本已在 MySQL 8.0.46 连续执行两次验证，可重复执行。
