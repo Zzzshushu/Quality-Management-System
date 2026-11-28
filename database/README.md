@@ -75,3 +75,9 @@ php backend/think qms:create-admin admin 系统管理员 --password "至少十�
 - `migrations/20261128_04_m06_fqc_oqc_contract.sql`：将 FQC/OQC 列表权限调整为页面菜单，补齐 FQC 判定和 OQC 放行按钮权限，并为 FQC/OQC 检验员、品质主管和 QE 授予对应权限。
 - M06 复用 `qms_inspection_order`、`qms_inspection_result`、`qms_defect_record` 和 `qms_nonconformance`，不新增出货主表或物理外键；OQC 通过 `inspection_type='OQC'` 区分，NCR 来源允许 `OQC`。
 - 已有环境在 M05 迁移之后执行该迁移；脚本已在 MySQL 8.0.46 连续执行并核对中文权限名称，可重复执行。
+
+## M07 NCR/MRB 契约迁移
+
+- `migrations/20261128_05_m07_ncr_mrb_contract.sql`：将 NCR 列表权限调整为页面菜单，补齐 MRB 评审和处置执行按钮权限，品质主管与 QE 获得完整操作权限，IQC、IPQC、FQC/OQC 获得只读列表权限。
+- M07 复用 `qms_nonconformance`、`qms_inspection_order`、`qms_defect_record` 和 `qms_capa`，不新增字段或物理外键；CAPA 的写入接口与表单仍由开发 B 负责，A 仅按 `source_type='NCR'`、`source_id` 只读关联。
+- 已有环境在 M06 迁移之后执行该迁移；脚本已在 MySQL 8.0.46 执行并核对中文权限名称，可重复执行。

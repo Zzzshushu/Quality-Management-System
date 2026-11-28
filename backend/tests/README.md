@@ -18,6 +18,7 @@ php tests/m03-sip.php
 php tests/m04-iqc.php
 php tests/m05-ipqc.php
 php tests/m06-fqc-oqc.php
+php tests/m07-ncr-mrb.php
 php tests/data-scope.php
 ```
 
@@ -28,4 +29,6 @@ M04 集成测试覆盖来料批次登记、生效 SIP 开单、抽样方案数�
 M05 集成测试覆盖按工单/产线生成首件和巡检任务、SIP 明细自动带出、服务端判定、停线发起、审批、提前恢复拦截、审批后恢复、驳回自动恢复和停线时长计算；结束时软删除自身产生的业务数据。
 
 M06 集成测试覆盖 FQC 全检/抽检判定、失败自动 NCR、合格自动生成 OQC、OQC 来源追踪、OQC 合格放行、不合格拦截与 OQC NCR、重复判定拦截；结束时软删除自身产生的检验单、结果、缺陷和 NCR。
+
+M07 集成测试覆盖 NCR 列表与筛选、CAPA 只读关联、非法处置与责任人拦截、MRB 提交、处置执行、关闭、重复流转拦截和关闭日期；结束时软删除自身产生的 NCR 与 CAPA 测试记录。
 

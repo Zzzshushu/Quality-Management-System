@@ -1,8 +1,8 @@
 openapi: 3.0.3
 info:
   title: QMS API Contract
-  version: 1.5.0
-  description: M01 至 M05 已交付能力及 M06 FQC/OQC 成品检验与出货放行的完整路由契约
+  version: 1.6.0
+  description: M01 至 M06 已交付能力及 M07 NCR/MRB 不合格处置闭环的完整路由契约
 servers:
   - url: http://127.0.0.1:8000
 security:
@@ -1197,6 +1197,90 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/ApiResponse'
+  /api/ncr/list:
+    get:
+      tags: [NCR/MRB]
+      summary: NCR 不合格单分页列表
+      operationId: get_ncr_list
+      x-permission: ncr:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: page_size
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: keyword
+          required: false
+          description: NCR单号、检验单号、工单号、不良描述或MRB结论
+          schema: { type: string }
+        - in: query
+          name: source_type
+          required: false
+          description: 来源 IQC/IPQC/FQC/OQC/客诉/其他
+          schema: { type: string }
+        - in: query
+          name: status
+          required: false
+          description: 1待处理 2评审中 3已处置 4已关闭
+          schema: { type: integer, enum: [1, 2, 3, 4] }
+        - in: query
+          name: disposition
+          required: false
+          description: 1退货 2让步 3返工 4挑选 5报废
+          schema: { type: integer, enum: [1, 2, 3, 4, 5] }
+        - in: query
+          name: owner_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: order_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: date_from
+          required: false
+          schema: { type: string, format: date }
+        - in: query
+          name: date_to
+          required: false
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/ncr/mrb:
+    post:
+      tags: [NCR/MRB]
+      summary: 提交 MRB 评审结论与处置方式
+      operationId: post_ncr_mrb
+      x-permission: ncr:mrb
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NcrMrbRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/ncr/dispose:
+    post:
+      tags: [NCR/MRB]
+      summary: 执行 NCR 处置；可选择处置后立即关闭
+      operationId: post_ncr_dispose
+      x-permission: ncr:dispose
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NcrDisposeRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
   /api/supplier/list:
     get:
       tags: [Base Supplier]
@@ -1828,4 +1912,23 @@ components:
           minItems: 1
           items:
             $ref: '#/components/schemas/FqcResultInput'
+        remark: { type: string, maxLength: 255, nullable: true }
+    NcrMrbRequest:
+      type: object
+      required: [id, disposition, mrb_result]
+      properties:
+        id: { type: integer, description: NCR不合格单ID }
+        disposition: { type: integer, enum: [1, 2, 3, 4, 5], description: 1退货 2让步 3返工 4挑选 5报废 }
+        mrb_result: { type: string, maxLength: 255, description: MRB评审依据与结论 }
+        owner_id: { type: integer, nullable: true, description: 省略时沿用原责任人，原责任人为空时使用当前用户 }
+        remark: { type: string, maxLength: 255, nullable: true }
+    NcrDisposeRequest:
+      type: object
+      required: [id]
+      properties:
+        id: { type: integer, description: NCR不合格单ID }
+        close: { type: boolean, default: false, description: 是否处置完成后立即关闭 }
+        disposition: { type: integer, enum: [1, 2, 3, 4, 5], nullable: true, description: 省略时沿用MRB评审处置方式 }
+        mrb_result: { type: string, maxLength: 255, nullable: true, description: 省略时沿用MRB评审结论 }
+        owner_id: { type: integer, nullable: true }
         remark: { type: string, maxLength: 255, nullable: true }
