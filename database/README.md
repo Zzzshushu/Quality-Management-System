@@ -34,7 +34,7 @@ php backend/think qms:create-admin admin 系统管理员 --password "至少十�
 - InnoDB / utf8mb4_general_ci
 - 0 个物理外键
 - 0 个 FLOAT/DOUBLE 字段
-- 14 个菜单、71 个 API 权限点
+- 34 个页面菜单、85 个按钮/API 权限点
 
 `qms_schema.sql` 冻结后不得直接修改已部署数据库；结构变更使用增量迁移脚本。
 
@@ -69,3 +69,9 @@ php backend/think qms:create-admin admin 系统管理员 --password "至少十�
 
 - `migrations/20261128_03_m05_ipqc_contract.sql`：将 IPQC 主权限调整为页面菜单，补齐首件、巡检和停线按钮权限，新增 `STOP` 停线单编码规则，并为 IPQC、品质主管和 QE 授予对应职责权限。
 - 已有环境在 M05 工单号扩展之后执行该迁移；脚本已在 MySQL 8.0.46 连续执行两次验证，可重复执行。
+
+## M06 FQC/OQC 契约迁移
+
+- `migrations/20261128_04_m06_fqc_oqc_contract.sql`：将 FQC/OQC 列表权限调整为页面菜单，补齐 FQC 判定和 OQC 放行按钮权限，并为 FQC/OQC 检验员、品质主管和 QE 授予对应权限。
+- M06 复用 `qms_inspection_order`、`qms_inspection_result`、`qms_defect_record` 和 `qms_nonconformance`，不新增出货主表或物理外键；OQC 通过 `inspection_type='OQC'` 区分，NCR 来源允许 `OQC`。
+- 已有环境在 M05 迁移之后执行该迁移；脚本已在 MySQL 8.0.46 连续执行并核对中文权限名称，可重复执行。

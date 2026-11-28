@@ -19,6 +19,7 @@ const pageTitle = computed(() => {
   if (current?.route === 'pages/std/sip/index') return 'SIP 检验标准'
   if (current?.route === 'pages/iqc/lots/index') return 'IQC 来料批次'
   if (current?.route === 'pages/iqc/orders/index') return 'IQC 检验单'
+  if (current?.route === 'pages/fqc/index') return 'FQC/OQC 成品检验'
   if (current?.route === 'pages/system/users/index') return '用户管理'
   if (current?.route === 'pages/system/roles/index') return '角色权限'
   if (current?.route === 'pages/system/depts/index') return '部门管理'

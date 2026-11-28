@@ -17,6 +17,7 @@ php tests/m01-m02-workflow.php
 php tests/m03-sip.php
 php tests/m04-iqc.php
 php tests/m05-ipqc.php
+php tests/m06-fqc-oqc.php
 php tests/data-scope.php
 ```
 
@@ -25,4 +26,6 @@ M03 集成测试要求本地后端运行在 `127.0.0.1:8000`，并使用远端 `
 M04 集成测试覆盖来料批次登记、生效 SIP 开单、抽样方案数量、合格放行、不合格自动 NCR、批次隔离和 NCR 幂等转办；结束时软删除自身产生的业务数据。
 
 M05 集成测试覆盖按工单/产线生成首件和巡检任务、SIP 明细自动带出、服务端判定、停线发起、审批、提前恢复拦截、审批后恢复、驳回自动恢复和停线时长计算；结束时软删除自身产生的业务数据。
+
+M06 集成测试覆盖 FQC 全检/抽检判定、失败自动 NCR、合格自动生成 OQC、OQC 来源追踪、OQC 合格放行、不合格拦截与 OQC NCR、重复判定拦截；结束时软删除自身产生的检验单、结果、缺陷和 NCR。
 

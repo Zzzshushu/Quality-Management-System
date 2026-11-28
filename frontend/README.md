@@ -4,7 +4,7 @@
 
 ## 目录
 
-- `src/pages`：登录、工作台、M01 系统管理、M02 基础数据、M03 检验标准、M04 IQC 来料检验和 M05 IPQC 制程巡检与停线。
+- `src/pages`：登录、工作台、M01 系统管理、M02 基础数据、M03 检验标准、M04 IQC、M05 IPQC 与 M06 FQC/OQC 成品检验放行。
 - `src/components`：应用布局等公共组件。
 - `src/api`：按模块拆分的接口封装。
 - `src/store`：Pinia 用户态、权限和动态菜单。
