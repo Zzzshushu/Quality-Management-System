@@ -18,6 +18,7 @@ use app\controller\LabController;
 use app\controller\IpqcController;
 use app\controller\LogController;
 use app\controller\NcrController;
+use app\controller\NpiController;
 use app\controller\PermissionController;
 use app\controller\RoleController;
 use app\controller\StandardController;
@@ -126,6 +127,9 @@ Route::group('api', function () {
         Route::post('document/save', [DocumentController::class, 'save'])->middleware(PermissionMiddleware::class, 'doc:save');
         Route::get('audit/list', [AuditController::class, 'list'])->middleware(PermissionMiddleware::class, 'audit:list');
         Route::post('audit/save', [AuditController::class, 'save'])->middleware(PermissionMiddleware::class, 'audit:save');
+
+        Route::get('npi/list', [NpiController::class, 'list'])->middleware(PermissionMiddleware::class, 'npi:list');
+        Route::post('npi/save', [NpiController::class, 'save'])->middleware(PermissionMiddleware::class, 'npi:save');
 
         Route::get('supplier/list', [BaseDataController::class, 'list'])->middleware(PermissionMiddleware::class, 'base:supplier:list');
         Route::get('supplier/detail', [BaseDataController::class, 'detail'])->middleware(PermissionMiddleware::class, 'base:supplier:detail');

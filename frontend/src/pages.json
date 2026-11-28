@@ -21,7 +21,8 @@
     { "path": "pages/ncr/index", "style": { "navigationStyle": "custom" } },
     { "path": "pages/complaint/index", "style": { "navigationStyle": "custom" } },
     { "path": "pages/lab/index", "style": { "navigationStyle": "custom" } },
-    { "path": "pages/document/index", "style": { "navigationStyle": "custom" } }
+    { "path": "pages/document/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/npi/index", "style": { "navigationStyle": "custom" } }
   ],
   "globalStyle": {
     "navigationBarTextStyle": "black",
