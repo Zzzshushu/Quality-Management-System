@@ -25,6 +25,7 @@ const pageTitle = computed(() => {
   if (current?.route === 'pages/lab/index') return '实验室测试与样品承认'
   if (current?.route === 'pages/document/index') return '体系文件与稽核'
   if (current?.route === 'pages/npi/index') return 'NPI 新产品导入'
+  if (current?.route === 'pages/supplier-quality/index') return '供应商质量管理'
   if (current?.route === 'pages/system/users/index') return '用户管理'
   if (current?.route === 'pages/system/roles/index') return '角色权限'
   if (current?.route === 'pages/system/depts/index') return '部门管理'

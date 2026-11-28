@@ -1,8 +1,8 @@
 openapi: 3.0.3
 info:
   title: QMS API Contract
-  version: 1.10.0
-  description: M01-M11 QMS 已交付能力的完整路由契约，包含改进闭环、实验室测试、体系文件稽核与 NPI 项目管理
+  version: 1.11.0
+  description: M01-M12 QMS 已交付能力的完整路由契约，包含改进闭环、实验室测试、体系文件稽核、NPI 项目与供应商质量管理
 servers:
   - url: http://127.0.0.1:8000
 security:
@@ -1902,6 +1902,108 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/ApiResponse'
+  /api/supplierAssess/list:
+    get:
+      tags: [Supplier Quality]
+      summary: 供应商绩效考核分页列表
+      operationId: get_supplier_assess_list
+      x-permission: sup:assess:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          schema: { type: integer, minimum: 1 }
+        - in: query
+          name: page_size
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100 }
+        - in: query
+          name: keyword
+          required: false
+          schema: { type: string }
+        - in: query
+          name: supplier_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: period
+          required: false
+          schema: { type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$' }
+        - in: query
+          name: grade
+          required: false
+          schema: { type: string, enum: [A, B, C, D] }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/supplierAssess/save:
+    post:
+      tags: [Supplier Quality]
+      summary: 新增或编辑供应商考核评分
+      operationId: post_supplier_assess_save
+      x-permission: sup:assess:save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplierAssessSaveRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/supplierImprove/list:
+    get:
+      tags: [Supplier Quality]
+      summary: 供应商整改分页列表
+      operationId: get_supplier_improve_list
+      x-permission: sup:improve:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          schema: { type: integer, minimum: 1 }
+        - in: query
+          name: page_size
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100 }
+        - in: query
+          name: keyword
+          required: false
+          schema: { type: string }
+        - in: query
+          name: supplier_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: source_type
+          required: false
+          schema: { type: string, enum: [INCOMING, COMPLAINT, ASSESS] }
+        - in: query
+          name: status
+          required: false
+          schema: { type: integer, enum: [1, 2, 3] }
+        - in: query
+          name: verify_result
+          required: false
+          schema: { type: integer, enum: [1, 2, 3] }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/supplierImprove/verify:
+    post:
+      tags: [Supplier Quality]
+      summary: 新建整改、提交供应商回复或执行效果验证
+      operationId: post_supplier_improve_verify
+      x-permission: sup:improve:verify
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplierImproveActionRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
   /api/supplier/list:
     get:
       tags: [Base Supplier]
@@ -2498,6 +2600,36 @@ components:
         sip_id: { type: integer, nullable: true, description: 完成前必须关联已生效 SIP }
         owner_id: { type: integer, nullable: true, description: 省略时默认为当前用户 }
         status: { type: integer, enum: [1, 2], description: 1进行中 2已完成 }
+    SupplierAssessSaveRequest:
+      type: object
+      required: [supplier_id, period, quality_score, deliver_score, service_score]
+      properties:
+        id: { type: integer, description: 编辑时传主键 }
+        assess_no: { type: string, maxLength: 64, nullable: true, description: 新建时省略则按 ASSESS 规则自动生成 }
+        supplier_id: { type: integer }
+        period: { type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$', example: '2026-11' }
+        quality_score: { type: number, minimum: 0, maximum: 100, description: 权重 50% }
+        deliver_score: { type: number, minimum: 0, maximum: 100, description: 权重 30% }
+        service_score: { type: number, minimum: 0, maximum: 100, description: 权重 20% }
+        assess_date: { type: string, format: date, nullable: true, description: 省略时使用当天 }
+        assessor_id: { type: integer, nullable: true, description: 省略时使用当前用户 }
+        remark: { type: string, maxLength: 255, nullable: true }
+      description: 总分由服务端按 50%/30%/20% 计算，A>=90、B>=80、C>=70、D<70；D 级自动生成整改单。
+    SupplierImproveActionRequest:
+      type: object
+      required: [action]
+      properties:
+        action: { type: string, enum: [create, reply, verify], description: create新增；reply提交回复；verify效果验证 }
+        id: { type: integer, description: reply和verify时必填 }
+        improve_no: { type: string, maxLength: 64, nullable: true, description: create时省略则按 IMPROVE 规则自动生成 }
+        supplier_id: { type: integer, description: create时必填 }
+        source_type: { type: string, enum: [INCOMING, COMPLAINT, ASSESS], description: create时必填 }
+        source_id: { type: integer, nullable: true, description: create时可选，来源表主键 }
+        problem: { type: string, maxLength: 500, nullable: true, description: create时必填 }
+        require_desc: { type: string, maxLength: 500, nullable: true, description: create时必填 }
+        deadline: { type: string, format: date, nullable: true }
+        reply_content: { type: string, nullable: true, description: reply时必填 }
+        verify_result: { type: integer, enum: [1, 2], description: verify时必填；1有效关闭，2无效退回待回复 }
     StandardItemInput:
       type: object
       required: [item_id, judge_type]
