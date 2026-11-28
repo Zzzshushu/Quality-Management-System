@@ -39,7 +39,8 @@ docs/             需求 Markdown 与接口契约
 - M01 用户、角色、权限、部门、字典、编码规则、日志和附件管理。
 - M02 供应商、物料、产品、客户、工序和不良代码 CRUD。
 - M03 检验项目、AQL 抽样方案和 SIP 版本发布/作废。
-- 65 条接口及 OpenAPI 契约。
+- M04 来料批次、IQC 开单、抽样录入、自动判定、批次隔离和 NCR 转办。
+- 71 条接口及 OpenAPI 1.3.0 契约。
 - uni-app H5 前端页面和权限菜单。
 
 详细说明见 `backend/README.md`、`frontend/README.md` 和 `database/README.md`。

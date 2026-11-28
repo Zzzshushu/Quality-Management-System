@@ -6,6 +6,7 @@ use app\controller\CodeRuleController;
 use app\controller\DeptController;
 use app\controller\DictController;
 use app\controller\FileController;
+use app\controller\IqcController;
 use app\controller\LogController;
 use app\controller\PermissionController;
 use app\controller\RoleController;
@@ -68,6 +69,13 @@ Route::group('api', function () {
         Route::get('standard/detail', [StandardController::class, 'detail'])->middleware(PermissionMiddleware::class, 'std:sip:list');
         Route::post('standard/save', [StandardController::class, 'save'])->middleware(PermissionMiddleware::class, 'std:sip:save');
         Route::post('standard/publish', [StandardController::class, 'publish'])->middleware(PermissionMiddleware::class, 'std:sip:publish');
+
+        Route::get('iqc/lot/list', [IqcController::class, 'lotList'])->middleware(PermissionMiddleware::class, 'iqc:lot:list');
+        Route::post('iqc/lot/save', [IqcController::class, 'lotSave'])->middleware(PermissionMiddleware::class, 'iqc:lot:save');
+        Route::get('iqc/order/list', [IqcController::class, 'orderList'])->middleware(PermissionMiddleware::class, 'iqc:order:list');
+        Route::post('iqc/order/save', [IqcController::class, 'orderSave'])->middleware(PermissionMiddleware::class, 'iqc:order:save');
+        Route::post('iqc/order/judge', [IqcController::class, 'judge'])->middleware(PermissionMiddleware::class, 'iqc:order:judge');
+        Route::post('iqc/ncr/create', [IqcController::class, 'ncrCreate'])->middleware(PermissionMiddleware::class, 'iqc:order:judge');
 
         Route::get('supplier/list', [BaseDataController::class, 'list'])->middleware(PermissionMiddleware::class, 'base:supplier:list');
         Route::get('supplier/detail', [BaseDataController::class, 'detail'])->middleware(PermissionMiddleware::class, 'base:supplier:detail');

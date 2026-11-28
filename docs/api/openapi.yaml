@@ -1,8 +1,8 @@
 openapi: 3.0.3
 info:
   title: QMS API Contract
-  version: 1.2.0
-  description: M01 系统管理、M02 基础数据与 M03 检验标准 SIP 的完整路由契约
+  version: 1.3.0
+  description: M01 系统管理、M02 基础数据、M03 检验标准 SIP 与 M04 IQC 来料检验的完整路由契约
 servers:
   - url: http://127.0.0.1:8000
 security:
@@ -733,6 +733,152 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/ApiResponse'
+  /api/iqc/lot/list:
+    get:
+      tags: [IQC Lots]
+      summary: 来料批次分页列表
+      operationId: get_iqc_lot_list
+      x-permission: iqc:lot:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          description: 页码
+          schema: { type: integer }
+        - in: query
+          name: page_size
+          required: false
+          description: 每页数量，最大100
+          schema: { type: integer }
+        - in: query
+          name: keyword
+          required: false
+          description: 批次号、采购单号或仓库
+          schema: { type: string }
+        - in: query
+          name: supplier_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: material_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: lot_status
+          required: false
+          description: 1待检 2检验中 3合格 4不合格 5特采
+          schema: { type: integer, enum: [1, 2, 3, 4, 5] }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/iqc/lot/save:
+    post:
+      tags: [IQC Lots]
+      summary: 登记或编辑待检来料批次
+      operationId: post_iqc_lot_save
+      x-permission: iqc:lot:save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IqcLotSaveRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/iqc/order/list:
+    get:
+      tags: [IQC Orders]
+      summary: IQC 检验单分页列表（含检验明细、不良记录与NCR号）
+      operationId: get_iqc_order_list
+      x-permission: iqc:order:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          description: 页码
+          schema: { type: integer }
+        - in: query
+          name: page_size
+          required: false
+          description: 每页数量，最大100
+          schema: { type: integer }
+        - in: query
+          name: keyword
+          required: false
+          description: 检验单号
+          schema: { type: string }
+        - in: query
+          name: id
+          required: false
+          description: 检验单主键，可按ID获取单条详情
+          schema: { type: integer }
+        - in: query
+          name: lot_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: material_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: status
+          required: false
+          description: 1待检 2检验中 3已完成 4已关闭
+          schema: { type: integer, enum: [1, 2, 3, 4] }
+        - in: query
+          name: result
+          required: false
+          description: 1合格 2不合格 3让步
+          schema: { type: integer, enum: [1, 2, 3] }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/iqc/order/save:
+    post:
+      tags: [IQC Orders]
+      summary: 按生效SIP和抽样方案开立或保存IQC检验单
+      operationId: post_iqc_order_save
+      x-permission: iqc:order:save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IqcOrderSaveRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/iqc/order/judge:
+    post:
+      tags: [IQC Orders]
+      summary: 录入实测值并由服务端自动判定，不合格时生成NCR并隔离批次
+      operationId: post_iqc_order_judge
+      x-permission: iqc:order:judge
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IqcJudgeRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/iqc/ncr/create:
+    post:
+      tags: [IQC Orders]
+      summary: 将不合格IQC检验单幂等转NCR
+      operationId: post_iqc_ncr_create
+      x-permission: iqc:order:judge
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IqcNcrCreateRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
   /api/supplier/list:
     get:
       tags: [Base Supplier]
@@ -1222,3 +1368,55 @@ components:
         id: { type: integer }
         status: { type: integer, enum: [2, 3], description: 2发布 3作废 }
         effective_date: { type: string, format: date, nullable: true, description: 发布时默认当天 }
+    IqcLotSaveRequest:
+      type: object
+      required: [lot_no, supplier_id, material_id, qty]
+      properties:
+        id: { type: integer, description: 新增时省略；编辑仅允许待检且未开单批次 }
+        lot_no: { type: string, maxLength: 64, pattern: '^[A-Za-z0-9_.-]+$' }
+        supplier_id: { type: integer }
+        material_id: { type: integer }
+        po_no: { type: string, maxLength: 64, nullable: true }
+        qty: { type: string, description: '来料数量，DECIMAL(18,4)，必须大于0', example: '100.0000' }
+        arrival_date: { type: string, format: date, nullable: true }
+        warehouse: { type: string, maxLength: 64, nullable: true }
+        remark: { type: string, maxLength: 255, nullable: true }
+    IqcOrderSaveRequest:
+      type: object
+      required: [lot_id]
+      properties:
+        id: { type: integer, description: 新增时省略；编辑仅允许待检检验单 }
+        lot_id: { type: integer, description: 待检来料批次ID }
+        order_no: { type: string, maxLength: 64, nullable: true, description: 省略时按IQC编码规则自动生成 }
+        inspector_id: { type: integer, nullable: true, description: 省略时默认为当前用户 }
+        inspect_date: { type: string, format: date, nullable: true, description: 省略时默认为当天 }
+        remark: { type: string, maxLength: 255, nullable: true }
+    IqcJudgeResultInput:
+      type: object
+      required: [standard_item_id, qty_inspected, qty_defect]
+      properties:
+        standard_item_id: { type: integer }
+        measured_value: { type: string, nullable: true, description: '计量型必填；最多14位整数、4位小数' }
+        qty_inspected: { type: string, description: '检验数量，DECIMAL(18,4)', example: '50' }
+        qty_defect: { type: string, description: '不良数量，DECIMAL(18,4)，不能大于检验数量', example: '0' }
+        remark: { type: string, maxLength: 255, nullable: true }
+    IqcJudgeRequest:
+      type: object
+      required: [order_id, results]
+      properties:
+        order_id: { type: integer }
+        results:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/IqcJudgeResultInput'
+        remark: { type: string, maxLength: 255, nullable: true }
+    IqcNcrCreateRequest:
+      type: object
+      required: [order_id]
+      properties:
+        order_id: { type: integer }
+        defect_desc: { type: string, maxLength: 500, nullable: true }
+        disposition: { type: integer, enum: [1, 2, 3, 4, 5], nullable: true, description: 1退货 2让步 3返工 4挑选 5报废 }
+        owner_id: { type: integer, nullable: true, description: 省略时默认为当前用户 }
+        remark: { type: string, maxLength: 255, nullable: true }

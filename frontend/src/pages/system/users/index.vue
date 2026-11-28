@@ -82,6 +82,10 @@ function toggleRole(id) {
 
 async function save() {
   try {
+    if (!form.role_ids.length) {
+      uni.showToast({ title: '请至少分配一个角色', icon: 'none' })
+      return
+    }
     const payload = { ...form, dept_id: form.dept_id || null }
     if (payload.id) delete payload.password
     await userApi.save(payload)

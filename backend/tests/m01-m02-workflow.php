@@ -98,6 +98,17 @@ try {
     $limited = api('POST', '/api/login', ['username' => 'auto_' . $suffix, 'password' => 'TestUserA123']);
     ok(($limited['code'] ?? -1) === 0, 'limited user login');
     $limitedToken = $limited['data']['token'];
+    $limitedProfile = $limited['data']['user'];
+    $limitedMenuCodes = array_column(flatten($limitedProfile['menus'] ?? []), 'perm_code');
+    ok(in_array('system:user:list', $limitedMenuCodes, true), 'login profile returns authorized user menu');
+    ok(in_array('base:supplier:list', $limitedMenuCodes, true), 'login profile returns authorized supplier menu');
+    ok(!in_array('system:perm:list', $limitedProfile['permissions'] ?? [], true), 'limited user has no permission-admin access');
+
+    $profile = api('GET', '/api/user/info', null, $limitedToken);
+    ok(($profile['code'] ?? -1) === 0 && count(flatten($profile['data']['menus'] ?? [])) >= 2, 'profile returns authorized menus');
+
+    $permissionTreeDenied = api('GET', '/api/permission/tree', null, $limitedToken);
+    ok(($permissionTreeDenied['code'] ?? -1) === 403, 'permission administration tree remains protected');
 
     $users = api('GET', '/api/user/list?page=1&page_size=20', null, $limitedToken);
     ok(($users['code'] ?? -1) === 0 && (int) $users['data']['total'] === 1 && $users['data']['list'][0]['id'] === $userId, 'self data scope');
