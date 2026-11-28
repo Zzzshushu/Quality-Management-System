@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: QMS API Contract
-  version: 1.8.0
+  version: 1.9.0
   description: M01-M09 QMS 已交付能力的完整路由契约，包含改进闭环与实验室测试管理
 servers:
   - url: http://127.0.0.1:8000
@@ -1732,6 +1732,118 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/ApiResponse'
+  /api/document/list:
+    get:
+      tags: [Document Control]
+      summary: 体系文件分页列表
+      operationId: get_document_list
+      x-permission: doc:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          schema: { type: integer, minimum: 1 }
+        - in: query
+          name: page_size
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100 }
+        - in: query
+          name: keyword
+          required: false
+          description: 文件编号、名称、版本或备注
+          schema: { type: string }
+        - in: query
+          name: doc_type
+          required: false
+          schema: { type: string, enum: [SIP, PFMEA, 控制计划, 程序文件, 记录] }
+        - in: query
+          name: status
+          required: false
+          schema: { type: integer, enum: [1, 2, 3, 4] }
+        - in: query
+          name: owner_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: date_from
+          required: false
+          schema: { type: string, format: date }
+        - in: query
+          name: date_to
+          required: false
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/document/save:
+    post:
+      tags: [Document Control]
+      summary: 新增、编辑、提交评审、发布生效或作废体系文件
+      operationId: post_document_save
+      x-permission: doc:save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentSaveRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/audit/list:
+    get:
+      tags: [Document Control]
+      summary: 稽核记录分页列表
+      operationId: get_audit_list
+      x-permission: audit:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          schema: { type: integer, minimum: 1 }
+        - in: query
+          name: page_size
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100 }
+        - in: query
+          name: keyword
+          required: false
+          description: 稽核单号、范围、稽核员或发现
+          schema: { type: string }
+        - in: query
+          name: audit_type
+          required: false
+          schema: { type: string, enum: [内部, 客户, 第三方] }
+        - in: query
+          name: status
+          required: false
+          schema: { type: integer, enum: [1, 2, 3] }
+        - in: query
+          name: date_from
+          required: false
+          schema: { type: string, format: date }
+        - in: query
+          name: date_to
+          required: false
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/audit/save:
+    post:
+      tags: [Document Control]
+      summary: 新增、编辑、开始或完成稽核记录
+      operationId: post_audit_save
+      x-permission: audit:save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuditSaveRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
   /api/supplier/list:
     get:
       tags: [Base Supplier]
@@ -2283,6 +2395,35 @@ components:
         id: { type: integer, description: 设备/量具 ID }
         calibrate_date: { type: string, format: date, nullable: true, description: 省略时使用当天 }
         calibrate_cycle: { type: integer, minimum: 1, maximum: 3650, nullable: true, description: 省略时沿用台账周期 }
+    DocumentSaveRequest:
+      type: object
+      required: [doc_name]
+      properties:
+        id: { type: integer, description: 编辑时传主键 }
+        doc_no: { type: string, maxLength: 64, nullable: true, description: 新建时省略则按 DOC 规则自动生成 }
+        doc_name: { type: string, maxLength: 128 }
+        doc_type: { type: string, enum: [SIP, PFMEA, 控制计划, 程序文件, 记录], nullable: true }
+        version: { type: string, maxLength: 32, default: V1.0 }
+        effective_date: { type: string, format: date, nullable: true }
+        owner_id: { type: integer, nullable: true, description: 省略时默认为当前用户 }
+        file_id: { type: integer, nullable: true, description: 发布生效前必须关联有效附件 }
+        status: { type: integer, enum: [1, 2, 3, 4], description: 1草稿 2评审 3生效 4作废 }
+        remark: { type: string, maxLength: 255, nullable: true }
+    AuditSaveRequest:
+      type: object
+      required: [audit_type, plan_date, scope, auditor]
+      properties:
+        id: { type: integer, description: 编辑或流转时传主键 }
+        audit_no: { type: string, maxLength: 64, nullable: true, description: 新建时省略则按 AUDIT 规则自动生成 }
+        audit_type: { type: string, enum: [内部, 客户, 第三方] }
+        plan_date: { type: string, format: date }
+        audit_date: { type: string, format: date, nullable: true, description: 完成稽核时必填 }
+        scope: { type: string, maxLength: 255 }
+        auditor: { type: string, maxLength: 64 }
+        finding: { type: string, nullable: true, description: 存在不符合项时必填 }
+        nc_count: { type: integer, minimum: 0, maximum: 9999, default: 0 }
+        status: { type: integer, enum: [1, 2, 3], description: 1计划 2进行中 3已完成 }
+        report_file_id: { type: integer, nullable: true }
     StandardItemInput:
       type: object
       required: [item_id, judge_type]

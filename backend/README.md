@@ -79,6 +79,14 @@ M09 实验室测试与样品承认：
 - 设备列表返回 `days_remaining` 和 `due_status`（OVERDUE/DUE_SOON/NORMAL/UNSCHEDULED/DISABLED），供前端显示校准预警。
 - M09 复用冻结表 `qms_lab_sample`、`qms_test_task`、`qms_test_result`、`qms_equipment`，不新增表或物理外键。
 
+M10 体系文件与稽核管理：
+
+- 体系文件按草稿、评审、生效、作废流转；草稿可编辑，评审后锁定内容，发布生效前必须关联有效附件。
+- 文件编号支持 DOC 编码规则自动生成，列表解析编制人、附件、状态和下一步动作。
+- 稽核记录按计划、进行中、已完成流转；完成时强制填写实际日期，存在不符合项时必须记录稽核发现。
+- 稽核单号支持 AUDIT 编码规则自动生成，列表返回逾期状态、不符合项数量、报告附件和下一步动作。
+- M10 复用冻结表 `qms_document`、`qms_audit_record`，不新增表、字段或物理外键。
+
 完整接口见 `docs/api/openapi.yaml`。
 
 ## 启动
