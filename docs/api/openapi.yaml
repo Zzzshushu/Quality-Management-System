@@ -1,13 +1,22 @@
 openapi: 3.0.3
 info:
   title: QMS API Contract
-  version: 1.2.0
-  description: M01 系统管理、M02 基础数据与 M03 检验标准 SIP 的完整路由契约
+  version: 1.15.0
+  description: M01-M14 QMS 已交付能力的完整路由契约，包含鉴权附件下载、检验闭环、实验室与体系、NPI、供应商质量、品质数据看板、异步报表导出、健康检查与发布运维能力
 servers:
   - url: http://127.0.0.1:8000
 security:
   - bearerAuth: []
 paths:
+  /api/health:
+    get:
+      tags: [Operations]
+      summary: Service health check
+      operationId: get_health
+      security: []
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
   /api/login:
     post:
       tags: [Public]
@@ -583,6 +592,28 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/ApiResponse'
+  /api/file/download:
+    get:
+      tags: [System Files]
+      summary: 鉴权下载附件
+      operationId: get_file_download
+      parameters:
+        - in: query
+          name: id
+          required: true
+          description: 附件主键ID
+          schema: { type: integer }
+        - in: query
+          name: token
+          required: false
+          description: Bearer Token 兼容参数；优先使用 Authorization 请求头
+          schema: { type: string }
+      responses:
+        '200':
+          description: Attachment binary stream
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
   /api/inspectionItem/list:
     get:
       tags: [Standard Inspection Item]
@@ -730,6 +761,1385 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/StandardPublishRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/iqc/lot/list:
+    get:
+      tags: [IQC Lots]
+      summary: 来料批次分页列表
+      operationId: get_iqc_lot_list
+      x-permission: iqc:lot:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          description: 页码
+          schema: { type: integer }
+        - in: query
+          name: page_size
+          required: false
+          description: 每页数量，最大100
+          schema: { type: integer }
+        - in: query
+          name: keyword
+          required: false
+          description: 批次号、采购单号或仓库
+          schema: { type: string }
+        - in: query
+          name: supplier_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: material_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: lot_status
+          required: false
+          description: 1待检 2检验中 3合格 4不合格 5特采
+          schema: { type: integer, enum: [1, 2, 3, 4, 5] }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/iqc/lot/save:
+    post:
+      tags: [IQC Lots]
+      summary: 登记或编辑待检来料批次
+      operationId: post_iqc_lot_save
+      x-permission: iqc:lot:save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IqcLotSaveRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/iqc/order/list:
+    get:
+      tags: [IQC Orders]
+      summary: IQC 检验单分页列表（含检验明细、不良记录与NCR号）
+      operationId: get_iqc_order_list
+      x-permission: iqc:order:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          description: 页码
+          schema: { type: integer }
+        - in: query
+          name: page_size
+          required: false
+          description: 每页数量，最大100
+          schema: { type: integer }
+        - in: query
+          name: keyword
+          required: false
+          description: 检验单号
+          schema: { type: string }
+        - in: query
+          name: id
+          required: false
+          description: 检验单主键，可按ID获取单条详情
+          schema: { type: integer }
+        - in: query
+          name: lot_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: material_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: status
+          required: false
+          description: 1待检 2检验中 3已完成 4已关闭
+          schema: { type: integer, enum: [1, 2, 3, 4] }
+        - in: query
+          name: result
+          required: false
+          description: 1合格 2不合格 3让步
+          schema: { type: integer, enum: [1, 2, 3] }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/iqc/order/save:
+    post:
+      tags: [IQC Orders]
+      summary: 按生效SIP和抽样方案开立或保存IQC检验单
+      operationId: post_iqc_order_save
+      x-permission: iqc:order:save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IqcOrderSaveRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/iqc/order/judge:
+    post:
+      tags: [IQC Orders]
+      summary: 录入实测值并由服务端自动判定，不合格时生成NCR并隔离批次
+      operationId: post_iqc_order_judge
+      x-permission: iqc:order:judge
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IqcJudgeRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/iqc/ncr/create:
+    post:
+      tags: [IQC Orders]
+      summary: 将不合格IQC检验单幂等转NCR
+      operationId: post_iqc_ncr_create
+      x-permission: iqc:order:judge
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IqcNcrCreateRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/ipqc/order/list:
+    get:
+      tags: [IPQC Orders]
+      summary: 首件与过程巡检任务分页列表
+      operationId: get_ipqc_order_list
+      x-permission: ipqc:order:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          description: 页码
+          schema: { type: integer }
+        - in: query
+          name: page_size
+          required: false
+          description: 每页数量，最大100
+          schema: { type: integer }
+        - in: query
+          name: keyword
+          required: false
+          description: 检验单号、工单号或产线关键字
+          schema: { type: string }
+        - in: query
+          name: inspection_type
+          required: false
+          description: FAI首件 PATROL巡检
+          schema: { type: string, enum: [FAI, PATROL] }
+        - in: query
+          name: product_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: process_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: workshop
+          required: false
+          schema: { type: string }
+        - in: query
+          name: status
+          required: false
+          description: 1待检 2检验中 3已完成 4已关闭
+          schema: { type: integer, enum: [1, 2, 3, 4] }
+        - in: query
+          name: result
+          required: false
+          description: 1合格 2不合格 3让步
+          schema: { type: integer, enum: [1, 2, 3] }
+        - in: query
+          name: date_from
+          required: false
+          schema: { type: string, format: date }
+        - in: query
+          name: date_to
+          required: false
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/ipqc/order/detail:
+    get:
+      tags: [IPQC Orders]
+      summary: 首件或巡检任务详情（含检验明细与不良记录）
+      operationId: get_ipqc_order_detail
+      x-permission: ipqc:order:list
+      parameters:
+        - in: query
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/ipqc/firstArticle/save:
+    post:
+      tags: [IPQC Orders]
+      summary: 按工单/产线生成或保存首件确认任务，传入结果时由服务端判定
+      operationId: post_ipqc_first_article_save
+      x-permission: ipqc:fai:save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IpqcInspectionSaveRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/ipqc/patrol/save:
+    post:
+      tags: [IPQC Orders]
+      summary: 按工单/产线生成或保存过程巡检任务，传入结果时由服务端判定
+      operationId: post_ipqc_patrol_save
+      x-permission: ipqc:patrol:save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IpqcInspectionSaveRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/ipqc/lineStop/list:
+    get:
+      tags: [IPQC Line Stop]
+      summary: 停线记录分页列表
+      operationId: get_ipqc_line_stop_list
+      x-permission: ipqc:order:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: page_size
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: keyword
+          required: false
+          description: 停线单号、产线或原因关键字
+          schema: { type: string }
+        - in: query
+          name: product_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: process_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: approve_status
+          required: false
+          description: 1待审 2通过 3驳回
+          schema: { type: integer, enum: [1, 2, 3] }
+        - in: query
+          name: status
+          required: false
+          description: 1停线中 2已恢复
+          schema: { type: integer, enum: [1, 2] }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/ipqc/lineStop/save:
+    post:
+      tags: [IPQC Line Stop]
+      summary: 发起停线并生成STOP停线单号
+      operationId: post_ipqc_line_stop_save
+      x-permission: ipqc:stop:save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LineStopSaveRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/ipqc/lineStop/approve:
+    post:
+      tags: [IPQC Line Stop]
+      summary: 审批停线申请；驳回后自动恢复并记录停线时长
+      operationId: post_ipqc_line_stop_approve
+      x-permission: ipqc:stop:approve
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LineStopApproveRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/ipqc/lineStop/resume:
+    post:
+      tags: [IPQC Line Stop]
+      summary: 审批通过后恢复生产并计算停线时长
+      operationId: post_ipqc_line_stop_resume
+      x-permission: ipqc:stop:resume
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LineStopResumeRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/fqc/order/list:
+    get:
+      tags: [FQC/OQC Inspection]
+      summary: FQC 成品检验单分页列表
+      operationId: get_fqc_order_list
+      x-permission: fqc:order:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: page_size
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: keyword
+          required: false
+          description: 检验单号、工单号或产线关键字
+          schema: { type: string }
+        - in: query
+          name: product_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: process_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: status
+          required: false
+          description: 1待检 2检验中 3已完成 4已关闭
+          schema: { type: integer, enum: [1, 2, 3, 4] }
+        - in: query
+          name: result
+          required: false
+          description: 1合格 2不合格 3让步
+          schema: { type: integer, enum: [1, 2, 3] }
+        - in: query
+          name: date_from
+          required: false
+          schema: { type: string, format: date }
+        - in: query
+          name: date_to
+          required: false
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/fqc/order/judge:
+    post:
+      tags: [FQC/OQC Inspection]
+      summary: 创建并判定 FQC；合格后自动生成 OQC，不合格自动转 NCR
+      operationId: post_fqc_order_judge
+      x-permission: fqc:order:judge
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FqcJudgeRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/oqc/shipment/list:
+    get:
+      tags: [FQC/OQC Inspection]
+      summary: OQC 出货检验与放行列表
+      operationId: get_oqc_shipment_list
+      x-permission: oqc:ship:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: page_size
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: keyword
+          required: false
+          description: OQC单号、FQC工单号或产线关键字
+          schema: { type: string }
+        - in: query
+          name: product_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: process_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: status
+          required: false
+          description: 1待检 2检验中 3已完成 4已关闭
+          schema: { type: integer, enum: [1, 2, 3, 4] }
+        - in: query
+          name: result
+          required: false
+          description: 1合格并放行 2不合格并拦截 3让步
+          schema: { type: integer, enum: [1, 2, 3] }
+        - in: query
+          name: date_from
+          required: false
+          schema: { type: string, format: date }
+        - in: query
+          name: date_to
+          required: false
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/oqc/shipment/judge:
+    post:
+      tags: [FQC/OQC Inspection]
+      summary: 执行 OQC 出货判定；仅合格返回允许放行，不合格自动转 NCR
+      operationId: post_oqc_shipment_judge
+      x-permission: oqc:ship:judge
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OqcJudgeRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/ncr/list:
+    get:
+      tags: [NCR/MRB]
+      summary: NCR 不合格单分页列表
+      operationId: get_ncr_list
+      x-permission: ncr:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: page_size
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: keyword
+          required: false
+          description: NCR单号、检验单号、工单号、不良描述或MRB结论
+          schema: { type: string }
+        - in: query
+          name: source_type
+          required: false
+          description: 来源 IQC/IPQC/FQC/OQC/客诉/其他
+          schema: { type: string }
+        - in: query
+          name: status
+          required: false
+          description: 1待处理 2评审中 3已处置 4已关闭
+          schema: { type: integer, enum: [1, 2, 3, 4] }
+        - in: query
+          name: disposition
+          required: false
+          description: 1退货 2让步 3返工 4挑选 5报废
+          schema: { type: integer, enum: [1, 2, 3, 4, 5] }
+        - in: query
+          name: owner_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: order_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: date_from
+          required: false
+          schema: { type: string, format: date }
+        - in: query
+          name: date_to
+          required: false
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/ncr/mrb:
+    post:
+      tags: [NCR/MRB]
+      summary: 提交 MRB 评审结论与处置方式
+      operationId: post_ncr_mrb
+      x-permission: ncr:mrb
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NcrMrbRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/ncr/dispose:
+    post:
+      tags: [NCR/MRB]
+      summary: 执行 NCR 处置；可选择处置后立即关闭
+      operationId: post_ncr_dispose
+      x-permission: ncr:dispose
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NcrDisposeRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/complaint/list:
+    get:
+      tags: [Complaint 8D CAPA]
+      summary: 客诉分页列表
+      operationId: get_complaint_list
+      x-permission: cmp:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          schema: { type: integer, minimum: 1 }
+        - in: query
+          name: page_size
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100 }
+        - in: query
+          name: keyword
+          required: false
+          description: 客诉单号、投诉内容或回复/备注
+          schema: { type: string }
+        - in: query
+          name: customer_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: product_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: level
+          required: false
+          schema: { type: integer, enum: [1, 2, 3] }
+        - in: query
+          name: need_8d
+          required: false
+          schema: { type: integer, enum: [0, 1] }
+        - in: query
+          name: status
+          required: false
+          schema: { type: integer, enum: [1, 2, 3, 4] }
+        - in: query
+          name: handler_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: date_from
+          required: false
+          schema: { type: string, format: date }
+        - in: query
+          name: date_to
+          required: false
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/complaint/save:
+    post:
+      tags: [Complaint 8D CAPA]
+      summary: 登记或编辑客诉；需要 8D 时自动生成 8D 草稿
+      operationId: post_complaint_save
+      x-permission: cmp:save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ComplaintSaveRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/complaint/reply:
+    post:
+      tags: [Complaint 8D CAPA]
+      summary: 回复客诉，可选择回复后关闭
+      operationId: post_complaint_reply
+      x-permission: cmp:reply
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ComplaintReplyRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/8d/list:
+    get:
+      tags: [Complaint 8D CAPA]
+      summary: 8D 报告分页列表
+      operationId: get_8d_list
+      x-permission: d8:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          schema: { type: integer, minimum: 1 }
+        - in: query
+          name: page_size
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100 }
+        - in: query
+          name: keyword
+          required: false
+          description: 8D 编号、D1、D2、D4 或 D5
+          schema: { type: string }
+        - in: query
+          name: id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: complaint_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: owner_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: status
+          required: false
+          schema: { type: integer, enum: [1, 2, 3] }
+        - in: query
+          name: date_from
+          required: false
+          schema: { type: string, format: date }
+        - in: query
+          name: date_to
+          required: false
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/8d/save:
+    post:
+      tags: [Complaint 8D CAPA]
+      summary: 保存 8D 报告 D1-D8 内容
+      operationId: post_8d_save
+      x-permission: d8:save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EightDSaveRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/8d/submit:
+    post:
+      tags: [Complaint 8D CAPA]
+      summary: 提交 8D 审核或关闭 8D
+      operationId: post_8d_submit
+      x-permission: d8:submit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EightDSubmitRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/capa/list:
+    get:
+      tags: [Complaint 8D CAPA]
+      summary: CAPA 分页列表
+      operationId: get_capa_list
+      x-permission: capa:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          schema: { type: integer, minimum: 1 }
+        - in: query
+          name: page_size
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100 }
+        - in: query
+          name: keyword
+          required: false
+          description: CAPA 编号、问题、根因或措施
+          schema: { type: string }
+        - in: query
+          name: id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: source_type
+          required: false
+          schema: { type: string, enum: [NCR, COMPLAINT, 8D, AUDIT, OTHER] }
+        - in: query
+          name: source_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: action_type
+          required: false
+          schema: { type: integer, enum: [1, 2] }
+        - in: query
+          name: owner_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: dept_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: status
+          required: false
+          schema: { type: integer, enum: [1, 2, 3] }
+        - in: query
+          name: verify_result
+          required: false
+          schema: { type: integer, enum: [1, 2, 3] }
+        - in: query
+          name: date_from
+          required: false
+          schema: { type: string, format: date }
+        - in: query
+          name: date_to
+          required: false
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/capa/save:
+    post:
+      tags: [Complaint 8D CAPA]
+      summary: 保存 CAPA 或提交效果验证
+      operationId: post_capa_save
+      x-permission: capa:save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CapaSaveRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/capa/verify:
+    post:
+      tags: [Complaint 8D CAPA]
+      summary: 执行 CAPA 效果验证
+      operationId: post_capa_verify
+      x-permission: capa:verify
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CapaVerifyRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/lab/sample/list:
+    get:
+      tags: [Laboratory]
+      summary: 实验室样品分页列表
+      operationId: get_lab_sample_list
+      x-permission: lab:sample:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          schema: { type: integer, minimum: 1 }
+        - in: query
+          name: page_size
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100 }
+        - in: query
+          name: keyword
+          required: false
+          description: 样品编号、名称或备注
+          schema: { type: string }
+        - in: query
+          name: id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: source_type
+          required: false
+          description: INCOMING/PROCESS/COMPLAINT/NPI/SUBMISSION
+          schema: { type: string }
+        - in: query
+          name: source_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: product_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: sample_type
+          required: false
+          schema: { type: integer, enum: [1, 2] }
+        - in: query
+          name: status
+          required: false
+          schema: { type: integer, enum: [1, 2, 3, 4] }
+        - in: query
+          name: date_from
+          required: false
+          schema: { type: string, format: date }
+        - in: query
+          name: date_to
+          required: false
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/lab/sample/admit:
+    post:
+      tags: [Laboratory]
+      summary: 承认测试已完成的承认类样品
+      operationId: post_lab_sample_admit
+      x-permission: lab:sample:admit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LabSampleAdmitRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/lab/task/list:
+    get:
+      tags: [Laboratory]
+      summary: 测试任务分页列表
+      operationId: get_lab_task_list
+      x-permission: lab:task:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          schema: { type: integer, minimum: 1 }
+        - in: query
+          name: page_size
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100 }
+        - in: query
+          name: keyword
+          required: false
+          description: 任务号、标准、条件或结论
+          schema: { type: string }
+        - in: query
+          name: id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: sample_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: test_type
+          required: false
+          description: 可靠性/功能/尺寸/材料
+          schema: { type: string }
+        - in: query
+          name: tester_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: status
+          required: false
+          schema: { type: integer, enum: [1, 2, 3] }
+        - in: query
+          name: date_from
+          required: false
+          schema: { type: string, format: date }
+        - in: query
+          name: date_to
+          required: false
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/lab/task/finish:
+    post:
+      tags: [Laboratory]
+      summary: 完成测试任务并写入结果与报告信息
+      operationId: post_lab_task_finish
+      x-permission: lab:task:finish
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LabTaskFinishRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/equipment/list:
+    get:
+      tags: [Laboratory]
+      summary: 设备与量具台账分页及校准提醒
+      operationId: get_equipment_list
+      x-permission: lab:equip:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          schema: { type: integer, minimum: 1 }
+        - in: query
+          name: page_size
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100 }
+        - in: query
+          name: keyword
+          required: false
+          description: 设备编号、名称、型号或位置
+          schema: { type: string }
+        - in: query
+          name: id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: status
+          required: false
+          schema: { type: integer, enum: [1, 2, 3] }
+        - in: query
+          name: owner_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: date_from
+          required: false
+          schema: { type: string, format: date }
+        - in: query
+          name: date_to
+          required: false
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/equipment/calibrate:
+    post:
+      tags: [Laboratory]
+      summary: 登记设备/量具校准并重算下次校准日期
+      operationId: post_equipment_calibrate
+      x-permission: lab:equip:calibrate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EquipmentCalibrateRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/document/list:
+    get:
+      tags: [Document Control]
+      summary: 体系文件分页列表
+      operationId: get_document_list
+      x-permission: doc:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          schema: { type: integer, minimum: 1 }
+        - in: query
+          name: page_size
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100 }
+        - in: query
+          name: keyword
+          required: false
+          description: 文件编号、名称、版本或备注
+          schema: { type: string }
+        - in: query
+          name: doc_type
+          required: false
+          schema: { type: string, enum: [SIP, PFMEA, 控制计划, 程序文件, 记录] }
+        - in: query
+          name: status
+          required: false
+          schema: { type: integer, enum: [1, 2, 3, 4] }
+        - in: query
+          name: owner_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: date_from
+          required: false
+          schema: { type: string, format: date }
+        - in: query
+          name: date_to
+          required: false
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/document/save:
+    post:
+      tags: [Document Control]
+      summary: 新增、编辑、提交评审、发布生效或作废体系文件
+      operationId: post_document_save
+      x-permission: doc:save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentSaveRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/audit/list:
+    get:
+      tags: [Document Control]
+      summary: 稽核记录分页列表
+      operationId: get_audit_list
+      x-permission: audit:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          schema: { type: integer, minimum: 1 }
+        - in: query
+          name: page_size
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100 }
+        - in: query
+          name: keyword
+          required: false
+          description: 稽核单号、范围、稽核员或发现
+          schema: { type: string }
+        - in: query
+          name: audit_type
+          required: false
+          schema: { type: string, enum: [内部, 客户, 第三方] }
+        - in: query
+          name: status
+          required: false
+          schema: { type: integer, enum: [1, 2, 3] }
+        - in: query
+          name: date_from
+          required: false
+          schema: { type: string, format: date }
+        - in: query
+          name: date_to
+          required: false
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/audit/save:
+    post:
+      tags: [Document Control]
+      summary: 新增、编辑、开始或完成稽核记录
+      operationId: post_audit_save
+      x-permission: audit:save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuditSaveRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/npi/list:
+    get:
+      tags: [NPI]
+      summary: NPI 项目分页列表
+      operationId: get_npi_list
+      x-permission: npi:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          schema: { type: integer, minimum: 1 }
+        - in: query
+          name: page_size
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100 }
+        - in: query
+          name: keyword
+          required: false
+          description: NPI 编号、项目名称、样品评估、风险或试产跟进
+          schema: { type: string }
+        - in: query
+          name: stage
+          required: false
+          schema: { type: string, enum: [EV, DV, PV, MP] }
+        - in: query
+          name: status
+          required: false
+          schema: { type: integer, enum: [1, 2] }
+        - in: query
+          name: product_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: customer_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: owner_id
+          required: false
+          schema: { type: integer }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/npi/save:
+    post:
+      tags: [NPI]
+      summary: 新增、编辑、推进阶段或完成 NPI 项目
+      operationId: post_npi_save
+      x-permission: npi:save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NpiSaveRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/supplierAssess/list:
+    get:
+      tags: [Supplier Quality]
+      summary: 供应商绩效考核分页列表
+      operationId: get_supplier_assess_list
+      x-permission: sup:assess:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          schema: { type: integer, minimum: 1 }
+        - in: query
+          name: page_size
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100 }
+        - in: query
+          name: keyword
+          required: false
+          schema: { type: string }
+        - in: query
+          name: supplier_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: period
+          required: false
+          schema: { type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$' }
+        - in: query
+          name: grade
+          required: false
+          schema: { type: string, enum: [A, B, C, D] }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/supplierAssess/save:
+    post:
+      tags: [Supplier Quality]
+      summary: 新增或编辑供应商考核评分
+      operationId: post_supplier_assess_save
+      x-permission: sup:assess:save
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplierAssessSaveRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/supplierImprove/list:
+    get:
+      tags: [Supplier Quality]
+      summary: 供应商整改分页列表
+      operationId: get_supplier_improve_list
+      x-permission: sup:improve:list
+      parameters:
+        - in: query
+          name: page
+          required: false
+          schema: { type: integer, minimum: 1 }
+        - in: query
+          name: page_size
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100 }
+        - in: query
+          name: keyword
+          required: false
+          schema: { type: string }
+        - in: query
+          name: supplier_id
+          required: false
+          schema: { type: integer }
+        - in: query
+          name: source_type
+          required: false
+          schema: { type: string, enum: [INCOMING, COMPLAINT, ASSESS] }
+        - in: query
+          name: status
+          required: false
+          schema: { type: integer, enum: [1, 2, 3] }
+        - in: query
+          name: verify_result
+          required: false
+          schema: { type: integer, enum: [1, 2, 3] }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/supplierImprove/verify:
+    post:
+      tags: [Supplier Quality]
+      summary: 新建整改、提交供应商回复或执行效果验证
+      operationId: post_supplier_improve_verify
+      x-permission: sup:improve:verify
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplierImproveActionRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/stat/yield:
+    get:
+      tags: [Quality Statistics]
+      summary: 良率统计
+      description: 读取 qms_quality_stat 日/周/月预计算快照，返回汇总与明细。
+      operationId: get_stat_yield
+      x-permission: stat:yield
+      parameters:
+        - { in: query, name: start_date, schema: { type: string, format: date }, description: 开始日期，默认结束日期前29天 }
+        - { in: query, name: end_date, schema: { type: string, format: date }, description: 结束日期，默认当天 }
+        - { in: query, name: stat_type, schema: { type: integer, enum: [1, 2, 3], default: 1 }, description: 1日 2周 3月 }
+        - { in: query, name: dim_type, schema: { type: integer, enum: [1, 2, 3, 4], default: 1 }, description: 1整体 2产品 3工序 4供应商 }
+        - { in: query, name: dim_id, schema: { type: integer }, description: 维度对象ID；省略时返回该维度全部对象 }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/stat/defect:
+    get:
+      tags: [Quality Statistics]
+      summary: 不良统计
+      description: 按不良代码与描述聚合 qms_defect_record，并与同范围质量汇总组合。
+      operationId: get_stat_defect
+      x-permission: stat:defect
+      parameters:
+        - { in: query, name: start_date, schema: { type: string, format: date } }
+        - { in: query, name: end_date, schema: { type: string, format: date } }
+        - { in: query, name: stat_type, schema: { type: integer, enum: [1, 2, 3], default: 1 } }
+        - { in: query, name: dim_type, schema: { type: integer, enum: [1, 2, 3, 4], default: 1 } }
+        - { in: query, name: dim_id, schema: { type: integer } }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/stat/trend:
+    get:
+      tags: [Quality Statistics]
+      summary: 品质趋势数据
+      operationId: get_stat_trend
+      x-permission: stat:trend
+      parameters:
+        - { in: query, name: start_date, schema: { type: string, format: date } }
+        - { in: query, name: end_date, schema: { type: string, format: date } }
+        - { in: query, name: stat_type, schema: { type: integer, enum: [1, 2, 3], default: 1 } }
+        - { in: query, name: dim_type, schema: { type: integer, enum: [1, 2, 3, 4], default: 1 } }
+        - { in: query, name: dim_id, schema: { type: integer } }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/stat/dashboard:
+    get:
+      tags: [Quality Statistics]
+      summary: 管理看板汇总
+      description: 返回质量汇总、14日趋势、KPI、预警和不良Top排名。
+      operationId: get_stat_dashboard
+      x-permission: stat:dashboard
+      parameters:
+        - { in: query, name: start_date, schema: { type: string, format: date } }
+        - { in: query, name: end_date, schema: { type: string, format: date } }
+        - { in: query, name: stat_type, schema: { type: integer, enum: [1, 2, 3], default: 1 } }
+        - { in: query, name: dim_type, schema: { type: integer, enum: [1, 2, 3, 4], default: 1 } }
+        - { in: query, name: dim_id, schema: { type: integer } }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/kpi/list:
+    get:
+      tags: [Quality Statistics]
+      summary: KPI 目标与当前值列表
+      operationId: get_kpi_list
+      x-permission: stat:kpi:list
+      parameters:
+        - { in: query, name: page, schema: { type: integer, default: 1 } }
+        - { in: query, name: page_size, schema: { type: integer, default: 20, maximum: 100 } }
+        - { in: query, name: keyword, schema: { type: string } }
+        - { in: query, name: dim_type, schema: { type: integer, enum: [1, 2, 3, 4] } }
+        - { in: query, name: period, schema: { type: string, example: month } }
+        - { in: query, name: status, schema: { type: string, enum: ['OK', 'WARNING', 'ALERT', 'NO_DATA'] } }
+        - { in: query, name: start_date, schema: { type: string, format: date } }
+        - { in: query, name: end_date, schema: { type: string, format: date } }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/report/export:
+    post:
+      tags: [Reports]
+      summary: 创建异步报表导出任务或查询任务状态
+      description: action=create 时创建导出任务并立即返回 file_path；action=status 时按 task_id 查询进度。成功文件为 XLSX，超时上限 900 秒。
+      operationId: post_report_export
+      x-permission: report:export
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                action: { type: string, enum: [create, status], default: create }
+                task_id: { type: integer, description: action=status 时必填 }
+                report_type: { type: string, enum: [inspection_summary, defect_ledger], description: 检验汇总或不良台账 }
+                module: { type: string, description: '兼容字段：iqc/inspection -> inspection_summary；defect -> defect_ledger' }
+                date_from: { type: string, format: date, description: 开始日期，最长 366 天 }
+                date_to: { type: string, format: date, description: 结束日期 }
+                inspection_type: { type: string, enum: [IQC, IPQC, FQC, OQC, FAI, PATROL], nullable: true }
+                product_id: { type: integer, nullable: true }
+                process_id: { type: integer, nullable: true }
+                supplier_id: { type: integer, nullable: true }
       responses:
         '200':
           $ref: '#/components/responses/ApiResponse'
@@ -1166,7 +2576,7 @@ components:
       bearerFormat: JWT
   responses:
     ApiResponse:
-      description: 统一业务响应，HTTP 状态恒为 200
+      description: 统一业务响应，HTTP 状态恒为 200；健康检查降级时业务 code 为 503
       content:
         application/json:
           schema:
@@ -1176,7 +2586,7 @@ components:
       type: object
       required: [code,message,data,timestamp]
       properties:
-        code: { type: integer, enum: [0,401,403,422,4004,4009,500,5003] }
+        code: { type: integer, enum: [0,401,403,422,429,503,4004,4009,500,5003] }
         message: { type: string }
         data: { nullable: true }
         timestamp: { type: integer, format: int64 }
@@ -1184,6 +2594,181 @@ components:
       type: object
       additionalProperties: true
       description: 具体字段按 M01/M02 数据表字段白名单校验；禁止写入 password（重置密码接口除外）及审计字段。
+    ComplaintSaveRequest:
+      type: object
+      required: [customer_id, complaint_date]
+      properties:
+        id: { type: integer, description: 新增时省略；编辑时传主键 }
+        customer_id: { type: integer, description: 有效客户 ID }
+        product_id: { type: integer, nullable: true }
+        complaint_date: { type: string, format: date }
+        level: { type: integer, enum: [1, 2, 3], default: 1, description: 1 一般 2 重要 3 重大 }
+        source: { type: string, maxLength: 32, nullable: true, description: 邮件/电话/门户等 }
+        description: { type: string, maxLength: 1000, nullable: true }
+        qty_affected: { type: string, nullable: true, description: DECIMAL(18,4), example: '0.0000' }
+        need_8d: { type: boolean, default: false, description: 为 true 时自动生成 8D 草稿 }
+        handler_id: { type: integer, nullable: true, description: 省略时默认为当前用户 }
+        remark: { type: string, maxLength: 255, nullable: true }
+    ComplaintReplyRequest:
+      type: object
+      required: [id, reply]
+      properties:
+        id: { type: integer, description: 客诉 ID }
+        reply: { type: string, maxLength: 255, description: 客户回复内容 }
+        close: { type: boolean, default: false, description: 需要 8D 的客诉须在 8D 关闭后才能关闭 }
+    EightDSaveRequest:
+      type: object
+      properties:
+        id: { type: integer, description: 新增时省略；编辑时传主键 }
+        complaint_id: { type: integer, nullable: true }
+        d1_team: { type: string, maxLength: 500, nullable: true }
+        d2_problem: { type: string, maxLength: 20000, nullable: true }
+        d3_containment: { type: string, maxLength: 20000, nullable: true }
+        d4_root_cause: { type: string, maxLength: 20000, nullable: true }
+        d5_corrective: { type: string, maxLength: 20000, nullable: true }
+        d6_implement: { type: string, maxLength: 20000, nullable: true }
+        d7_prevent: { type: string, maxLength: 20000, nullable: true }
+        d8_close: { type: string, maxLength: 20000, nullable: true, description: 关闭 8D 前必填 }
+        owner_id: { type: integer, nullable: true, description: 省略时默认为当前用户 }
+        due_date: { type: string, format: date, nullable: true }
+    EightDSubmitRequest:
+      type: object
+      required: [id, target_status]
+      properties:
+        id: { type: integer, description: 8D 报告 ID }
+        target_status: { type: integer, enum: [2, 3], description: 2 提交审核 3 关闭 }
+    CapaSaveRequest:
+      type: object
+      required: [source_type, problem_desc]
+      properties:
+        id: { type: integer, description: 新增时省略；编辑时传主键 }
+        source_type: { type: string, enum: [NCR, COMPLAINT, 8D, AUDIT, OTHER] }
+        source_id: { type: integer, nullable: true }
+        problem_desc: { type: string, maxLength: 500 }
+        root_cause: { type: string, maxLength: 500, nullable: true, description: 提交验证前必填 }
+        action: { type: string, maxLength: 1000, nullable: true, description: 提交验证前必填 }
+        action_type: { type: integer, enum: [1, 2], default: 1, description: 1 纠正 2 预防 }
+        owner_id: { type: integer, nullable: true, description: 省略时默认为当前用户 }
+        dept_id: { type: integer, nullable: true }
+        due_date: { type: string, format: date, nullable: true }
+        complete_date: { type: string, format: date, nullable: true, description: 提交验证前必填 }
+        status: { type: integer, enum: [1, 2], default: 1, description: 1 进行中 2 提交验证 }
+    CapaVerifyRequest:
+      type: object
+      required: [id, verify_result]
+      properties:
+        id: { type: integer, description: 待验证 CAPA ID }
+        verify_result: { type: integer, enum: [1, 2], description: 1 有效并关闭 2 无效并退回进行中 }
+    LabSampleAdmitRequest:
+      type: object
+      required: [id]
+      properties:
+        id: { type: integer, description: 样品 ID }
+        remark: { type: string, maxLength: 255, nullable: true, description: 承认备注 }
+    LabTestResultInput:
+      type: object
+      required: [item_name, judge]
+      properties:
+        item_name: { type: string, maxLength: 128 }
+        method: { type: string, maxLength: 255, nullable: true }
+        measured: { type: string, maxLength: 64, nullable: true }
+        requirement: { type: string, maxLength: 128, nullable: true }
+        judge: { type: integer, enum: [1, 2], description: 1 合格 2 不合格 }
+        remark: { type: string, maxLength: 255, nullable: true }
+    LabTaskFinishRequest:
+      type: object
+      required: [id, conclusion, results]
+      properties:
+        id: { type: integer, description: 测试任务 ID }
+        conclusion: { type: string, maxLength: 255 }
+        report_file_id: { type: integer, nullable: true, description: 已上传报告附件 ID }
+        results:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/LabTestResultInput'
+    EquipmentCalibrateRequest:
+      type: object
+      required: [id]
+      properties:
+        id: { type: integer, description: 设备/量具 ID }
+        calibrate_date: { type: string, format: date, nullable: true, description: 省略时使用当天 }
+        calibrate_cycle: { type: integer, minimum: 1, maximum: 3650, nullable: true, description: 省略时沿用台账周期 }
+    DocumentSaveRequest:
+      type: object
+      required: [doc_name]
+      properties:
+        id: { type: integer, description: 编辑时传主键 }
+        doc_no: { type: string, maxLength: 64, nullable: true, description: 新建时省略则按 DOC 规则自动生成 }
+        doc_name: { type: string, maxLength: 128 }
+        doc_type: { type: string, enum: [SIP, PFMEA, 控制计划, 程序文件, 记录], nullable: true }
+        version: { type: string, maxLength: 32, default: V1.0 }
+        effective_date: { type: string, format: date, nullable: true }
+        owner_id: { type: integer, nullable: true, description: 省略时默认为当前用户 }
+        file_id: { type: integer, nullable: true, description: 发布生效前必须关联有效附件 }
+        status: { type: integer, enum: [1, 2, 3, 4], description: 1草稿 2评审 3生效 4作废 }
+        remark: { type: string, maxLength: 255, nullable: true }
+    AuditSaveRequest:
+      type: object
+      required: [audit_type, plan_date, scope, auditor]
+      properties:
+        id: { type: integer, description: 编辑或流转时传主键 }
+        audit_no: { type: string, maxLength: 64, nullable: true, description: 新建时省略则按 AUDIT 规则自动生成 }
+        audit_type: { type: string, enum: [内部, 客户, 第三方] }
+        plan_date: { type: string, format: date }
+        audit_date: { type: string, format: date, nullable: true, description: 完成稽核时必填 }
+        scope: { type: string, maxLength: 255 }
+        auditor: { type: string, maxLength: 64 }
+        finding: { type: string, nullable: true, description: 存在不符合项时必填 }
+        nc_count: { type: integer, minimum: 0, maximum: 9999, default: 0 }
+        status: { type: integer, enum: [1, 2, 3], description: 1计划 2进行中 3已完成 }
+        report_file_id: { type: integer, nullable: true }
+    NpiSaveRequest:
+      type: object
+      required: [project_name]
+      properties:
+        id: { type: integer, description: 编辑、推进阶段或完成时传主键 }
+        npi_no: { type: string, maxLength: 64, nullable: true, description: 新建时省略则按 NPI 规则自动生成 }
+        project_name: { type: string, maxLength: 128 }
+        product_id: { type: integer, nullable: true }
+        customer_id: { type: integer, nullable: true }
+        stage: { type: string, enum: [EV, DV, PV, MP], description: 新建必须为 EV，之后只能保持或前进一个阶段 }
+        sample_eval: { type: string, nullable: true, description: 完成前必填 }
+        risk_desc: { type: string, nullable: true, description: 完成前必填 }
+        trial_status: { type: string, maxLength: 64, nullable: true, description: 完成前必填 }
+        sip_id: { type: integer, nullable: true, description: 完成前必须关联已生效 SIP }
+        owner_id: { type: integer, nullable: true, description: 省略时默认为当前用户 }
+        status: { type: integer, enum: [1, 2], description: 1进行中 2已完成 }
+    SupplierAssessSaveRequest:
+      type: object
+      required: [supplier_id, period, quality_score, deliver_score, service_score]
+      properties:
+        id: { type: integer, description: 编辑时传主键 }
+        assess_no: { type: string, maxLength: 64, nullable: true, description: 新建时省略则按 ASSESS 规则自动生成 }
+        supplier_id: { type: integer }
+        period: { type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$', example: '2026-11' }
+        quality_score: { type: number, minimum: 0, maximum: 100, description: 权重 50% }
+        deliver_score: { type: number, minimum: 0, maximum: 100, description: 权重 30% }
+        service_score: { type: number, minimum: 0, maximum: 100, description: 权重 20% }
+        assess_date: { type: string, format: date, nullable: true, description: 省略时使用当天 }
+        assessor_id: { type: integer, nullable: true, description: 省略时使用当前用户 }
+        remark: { type: string, maxLength: 255, nullable: true }
+      description: 总分由服务端按 50%/30%/20% 计算，A>=90、B>=80、C>=70、D<70；D 级自动生成整改单。
+    SupplierImproveActionRequest:
+      type: object
+      required: [action]
+      properties:
+        action: { type: string, enum: [create, reply, verify], description: create新增；reply提交回复；verify效果验证 }
+        id: { type: integer, description: reply和verify时必填 }
+        improve_no: { type: string, maxLength: 64, nullable: true, description: create时省略则按 IMPROVE 规则自动生成 }
+        supplier_id: { type: integer, description: create时必填 }
+        source_type: { type: string, enum: [INCOMING, COMPLAINT, ASSESS], description: create时必填 }
+        source_id: { type: integer, nullable: true, description: create时可选，来源表主键 }
+        problem: { type: string, maxLength: 500, nullable: true, description: create时必填 }
+        require_desc: { type: string, maxLength: 500, nullable: true, description: create时必填 }
+        deadline: { type: string, format: date, nullable: true }
+        reply_content: { type: string, nullable: true, description: reply时必填 }
+        verify_result: { type: integer, enum: [1, 2], description: verify时必填；1有效关闭，2无效退回待回复 }
     StandardItemInput:
       type: object
       required: [item_id, judge_type]
@@ -1222,3 +2807,165 @@ components:
         id: { type: integer }
         status: { type: integer, enum: [2, 3], description: 2发布 3作废 }
         effective_date: { type: string, format: date, nullable: true, description: 发布时默认当天 }
+    IqcLotSaveRequest:
+      type: object
+      required: [lot_no, supplier_id, material_id, qty]
+      properties:
+        id: { type: integer, description: 新增时省略；编辑仅允许待检且未开单批次 }
+        lot_no: { type: string, maxLength: 64, pattern: '^[A-Za-z0-9_.-]+$' }
+        supplier_id: { type: integer }
+        material_id: { type: integer }
+        po_no: { type: string, maxLength: 64, nullable: true }
+        qty: { type: string, description: '来料数量，DECIMAL(18,4)，必须大于0', example: '100.0000' }
+        arrival_date: { type: string, format: date, nullable: true }
+        warehouse: { type: string, maxLength: 64, nullable: true }
+        remark: { type: string, maxLength: 255, nullable: true }
+    IqcOrderSaveRequest:
+      type: object
+      required: [lot_id]
+      properties:
+        id: { type: integer, description: 新增时省略；编辑仅允许待检检验单 }
+        lot_id: { type: integer, description: 待检来料批次ID }
+        order_no: { type: string, maxLength: 64, nullable: true, description: 省略时按IQC编码规则自动生成 }
+        inspector_id: { type: integer, nullable: true, description: 省略时默认为当前用户 }
+        inspect_date: { type: string, format: date, nullable: true, description: 省略时默认为当天 }
+        remark: { type: string, maxLength: 255, nullable: true }
+    IqcJudgeResultInput:
+      type: object
+      required: [standard_item_id, qty_inspected, qty_defect]
+      properties:
+        standard_item_id: { type: integer }
+        measured_value: { type: string, nullable: true, description: '计量型必填；最多14位整数、4位小数' }
+        qty_inspected: { type: string, description: '检验数量，DECIMAL(18,4)', example: '50' }
+        qty_defect: { type: string, description: '不良数量，DECIMAL(18,4)，不能大于检验数量', example: '0' }
+        remark: { type: string, maxLength: 255, nullable: true }
+    IqcJudgeRequest:
+      type: object
+      required: [order_id, results]
+      properties:
+        order_id: { type: integer }
+        results:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/IqcJudgeResultInput'
+        remark: { type: string, maxLength: 255, nullable: true }
+    IqcNcrCreateRequest:
+      type: object
+      required: [order_id]
+      properties:
+        order_id: { type: integer }
+        defect_desc: { type: string, maxLength: 500, nullable: true }
+        disposition: { type: integer, enum: [1, 2, 3, 4, 5], nullable: true, description: 1退货 2让步 3返工 4挑选 5报废 }
+        owner_id: { type: integer, nullable: true, description: 省略时默认为当前用户 }
+        remark: { type: string, maxLength: 255, nullable: true }
+    IpqcResultInput:
+      type: object
+      required: [standard_item_id]
+      properties:
+        standard_item_id: { type: integer }
+        measured_value: { type: string, nullable: true, description: 计量型必填，最多14位整数、4位小数 }
+        qty_inspected: { type: string, nullable: true, description: 检验数量，必须等于SIP抽样方案样本量 }
+        qty_defect: { type: string, description: 不良数量，不能大于检验数量, example: '0' }
+        remark: { type: string, maxLength: 255, nullable: true }
+    IpqcInspectionSaveRequest:
+      type: object
+      required: [work_order_no, product_id, workshop, order_qty]
+      properties:
+        id: { type: integer, description: 首次生成任务时省略；录检时传任务主键 }
+        order_no: { type: string, maxLength: 64, nullable: true, description: 省略时按IPQC编码规则生成 }
+        work_order_no: { type: string, maxLength: 64, pattern: '^[A-Za-z0-9_.-]+$' }
+        product_id: { type: integer }
+        process_id: { type: integer, nullable: true }
+        workshop: { type: string, maxLength: 64, description: 未传时使用工序所属车间 }
+        standard_id: { type: integer, nullable: true, description: 省略时首件优先匹配产品SIP，巡检优先匹配工序SIP }
+        order_qty: { type: string, description: 生产/送检数量，DECIMAL(18,4)，必须大于0, example: '100' }
+        inspector_id: { type: integer, nullable: true, description: 省略时默认为当前用户 }
+        inspect_date: { type: string, format: date, nullable: true }
+        remark: { type: string, maxLength: 255, nullable: true }
+        results:
+          type: array
+          description: 省略时生成待检任务；传入全部SIP明细时完成检验并由服务端判定
+          items:
+            $ref: '#/components/schemas/IpqcResultInput'
+    LineStopSaveRequest:
+      type: object
+      required: [workshop, reason]
+      properties:
+        workshop: { type: string, maxLength: 64 }
+        product_id: { type: integer, nullable: true }
+        process_id: { type: integer, nullable: true }
+        reason: { type: string, maxLength: 255 }
+        start_time: { type: string, format: date-time, nullable: true, description: 省略时使用当前时间 }
+        handle_measure: { type: string, maxLength: 500, nullable: true }
+    LineStopApproveRequest:
+      type: object
+      required: [id, approve_status]
+      properties:
+        id: { type: integer }
+        approve_status: { type: integer, enum: [2, 3], description: 2通过 3驳回 }
+        handle_measure: { type: string, maxLength: 500, nullable: true }
+    LineStopResumeRequest:
+      type: object
+      required: [id]
+      properties:
+        id: { type: integer }
+        resume_time: { type: string, format: date-time, nullable: true, description: 省略时使用当前时间 }
+    FqcResultInput:
+      type: object
+      required: [standard_item_id]
+      properties:
+        standard_item_id: { type: integer, description: 生效SIP明细ID }
+        measured_value: { type: string, nullable: true, description: 计量型必填，最多14位整数、4位小数 }
+        qty_inspected: { type: string, nullable: true, description: 必须等于SIP抽样方案样本量 }
+        qty_defect: { type: string, description: 不良数量，不能大于检验数量, example: '0' }
+        remark: { type: string, maxLength: 255, nullable: true }
+    FqcJudgeRequest:
+      type: object
+      required: [results]
+      properties:
+        order_id: { type: integer, nullable: true, description: 判定既有FQC时传入；新建并判定时省略 }
+        work_order_no: { type: string, maxLength: 64, pattern: '^[A-Za-z0-9_.-]+$', nullable: true, description: 新建FQC时必填 }
+        product_id: { type: integer, nullable: true, description: 新建FQC时必填 }
+        process_id: { type: integer, nullable: true }
+        workshop: { type: string, maxLength: 64, nullable: true, description: 未传时使用工序所属车间 }
+        standard_id: { type: integer, nullable: true, description: 省略时优先匹配产品SIP，其次匹配工序SIP }
+        order_qty: { type: string, nullable: true, description: '新建FQC时必填，DECIMAL(18,4)', example: '100.0000' }
+        inspector_id: { type: integer, nullable: true }
+        inspect_date: { type: string, format: date, nullable: true }
+        results:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/FqcResultInput'
+        remark: { type: string, maxLength: 255, nullable: true }
+    OqcJudgeRequest:
+      type: object
+      required: [order_id, results]
+      properties:
+        order_id: { type: integer, description: FQC合格后自动生成的OQC检验单ID }
+        results:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/FqcResultInput'
+        remark: { type: string, maxLength: 255, nullable: true }
+    NcrMrbRequest:
+      type: object
+      required: [id, disposition, mrb_result]
+      properties:
+        id: { type: integer, description: NCR不合格单ID }
+        disposition: { type: integer, enum: [1, 2, 3, 4, 5], description: 1退货 2让步 3返工 4挑选 5报废 }
+        mrb_result: { type: string, maxLength: 255, description: MRB评审依据与结论 }
+        owner_id: { type: integer, nullable: true, description: 省略时沿用原责任人，原责任人为空时使用当前用户 }
+        remark: { type: string, maxLength: 255, nullable: true }
+    NcrDisposeRequest:
+      type: object
+      required: [id]
+      properties:
+        id: { type: integer, description: NCR不合格单ID }
+        close: { type: boolean, default: false, description: 是否处置完成后立即关闭 }
+        disposition: { type: integer, enum: [1, 2, 3, 4, 5], nullable: true, description: 省略时沿用MRB评审处置方式 }
+        mrb_result: { type: string, maxLength: 255, nullable: true, description: 省略时沿用MRB评审结论 }
+        owner_id: { type: integer, nullable: true }
+        remark: { type: string, maxLength: 255, nullable: true }

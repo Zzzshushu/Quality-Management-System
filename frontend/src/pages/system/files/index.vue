@@ -2,12 +2,11 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import AppShell from '../../../components/AppShell.vue'
 import { fileApi } from '../../../api/system'
-import { API_BASE_URL } from '../../../config'
 const list=ref([]),total=ref(0),page=ref(1),pageSize=ref(20),error=ref('')
 const filters=reactive({keyword:'',biz_type:''})
 const totalPages=computed(()=>Math.max(1,Math.ceil(total.value/pageSize.value)))
 async function load(){try{const r=await fileApi.list({page:page.value,page_size:pageSize.value,...filters});list.value=r.list||[];total.value=r.total||0}catch(e){error.value=e.message}}
-function openFile(row){const url=`${API_BASE_URL}${row.file_path}`;if(typeof window!=='undefined')window.open(url,'_blank');else uni.setClipboardData({data:url})}
+function openFile(row){fileApi.download(row.id).then((buffer)=>{const blob=new Blob([buffer]);const url=URL.createObjectURL(blob);if(typeof window!=='undefined')window.open(url,'_blank');else uni.setClipboardData({data:url})}).catch((e)=>{error.value=e.message})}
 onMounted(load)
 </script>
 <template><AppShell><view class="page-card"><view class="toolbar"><input v-model="filters.keyword" class="input" placeholder="文件名" /><input v-model="filters.biz_type" class="input" placeholder="业务类型" /><button class="secondary" @click="page=1;load()">查询</button><view class="muted">共 {{total}} 个附件</view></view><view v-if="error" class="error">{{error}}</view><view class="table-wrap"><table class="table"><thead><tr><th>文件名</th><th>业务类型</th><th>大小</th><th>类型</th><th>上传人</th><th>上传时间</th><th>操作</th></tr></thead><tbody><tr v-for="row in list" :key="row.id"><td><strong>{{row.file_name}}</strong><view class="muted">{{row.file_path}}</view></td><td>{{row.biz_type}}</td><td>{{(row.file_size/1024).toFixed(1)}} KB</td><td>{{row.mime_type}}</td><td>{{row.real_name||row.username||'-'}}</td><td class="muted">{{row.created_at}}</td><td><button class="small secondary" @click="openFile(row)">查看/下载</button></td></tr><tr v-if="!list.length"><td colspan="7" class="muted">暂无附件</td></tr></tbody></table></view><view class="pager"><button class="secondary" :disabled="page<=1" @click="page--;load()">上一页</button><text>{{page}} / {{totalPages}}</text><button class="secondary" :disabled="page>=totalPages" @click="page++;load()">下一页</button></view></view></AppShell></template>

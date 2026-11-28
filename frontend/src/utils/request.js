@@ -73,3 +73,40 @@ export function uploadFile(path, filePath, formData = {}) {
     })
   })
 }
+
+export function downloadFile(path, params = {}) {
+  return new Promise((resolve, reject) => {
+    const token = uni.getStorageSync(TOKEN_KEY)
+    const query = Object.entries(params)
+      .filter(([, value]) => value !== undefined && value !== null && value !== '')
+      .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
+      .join('&')
+    const separator = query && token ? '&' : '?'
+    const authQuery = token ? `token=${encodeURIComponent(token)}` : ''
+    const suffix = [query, authQuery].filter(Boolean).join(separator)
+    const url = `${API_BASE_URL}${path}${suffix ? `?${suffix}` : ''}`
+    uni.request({
+      url,
+      method: 'GET',
+      responseType: 'arraybuffer',
+      timeout: 30000,
+      header: token ? { Authorization: `Bearer ${token}` } : {},
+      success(response) {
+        if (response.statusCode === 401) {
+          uni.removeStorageSync(TOKEN_KEY)
+          uni.reLaunch({ url: '/pages/login/index' })
+          reject(new Error('登录已失效'))
+          return
+        }
+        if (response.statusCode !== 200) {
+          reject(new Error(`下载失败：HTTP ${response.statusCode}`))
+          return
+        }
+        resolve(response.data)
+      },
+      fail(error) {
+        reject(new Error(error.errMsg || '下载失败'))
+      }
+    })
+  })
+}

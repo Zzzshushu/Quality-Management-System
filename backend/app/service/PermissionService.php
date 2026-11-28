@@ -47,5 +47,58 @@ class PermissionService
             throw new BusinessException(403, '无权限');
         }
     }
+
+    public function menuTreeForUser(int $userId): array
+    {
+        $allowedCodes = array_flip($this->codesForUser($userId));
+        $allRows = Db::name('permission')
+            ->where('status', 1)
+            ->whereNull('deleted_at')
+            ->order('sort')
+            ->order('id')
+            ->select()
+            ->toArray();
+
+        $byId = [];
+        foreach ($allRows as $row) {
+            $byId[(int) $row['id']] = $row;
+        }
+
+        $allowedIds = [];
+        foreach ($allRows as $row) {
+            if (!isset($allowedCodes[$row['perm_code']])) {
+                continue;
+            }
+            $nodeId = (int) $row['id'];
+            $guard = [];
+            while ($nodeId > 0 && !isset($guard[$nodeId])) {
+                $guard[$nodeId] = true;
+                $allowedIds[$nodeId] = true;
+                $nodeId = isset($byId[$nodeId]) ? (int) $byId[$nodeId]['parent_id'] : 0;
+            }
+        }
+
+        $rows = array_values(array_filter(
+            $allRows,
+            static fn (array $row): bool => isset($allowedIds[(int) $row['id']])
+        ));
+        return $this->buildTree($rows, 0);
+    }
+
+    private function buildTree(array $rows, int $parentId): array
+    {
+        $tree = [];
+        foreach ($rows as $row) {
+            if ((int) $row['parent_id'] !== $parentId) {
+                continue;
+            }
+            $children = $this->buildTree($rows, (int) $row['id']);
+            if ($children !== []) {
+                $row['children'] = $children;
+            }
+            $tree[] = $row;
+        }
+        return $tree;
+    }
 }
 

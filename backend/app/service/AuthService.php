@@ -64,6 +64,7 @@ class AuthService
                 ->select()
                 ->toArray();
 
+        $permissionService = new PermissionService();
         return [
             'id' => (int) $user->id,
             'username' => (string) $user->username,
@@ -71,7 +72,8 @@ class AuthService
             'dept_id' => $user->dept_id === null ? null : (int) $user->dept_id,
             'avatar' => $user->avatar,
             'roles' => $roles,
-            'permissions' => (new PermissionService())->codesForUser($userId),
+            'permissions' => $permissionService->codesForUser($userId),
+            'menus' => $permissionService->menuTreeForUser($userId),
         ];
     }
 }

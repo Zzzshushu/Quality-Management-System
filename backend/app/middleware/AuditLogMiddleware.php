@@ -2,6 +2,7 @@
 
 namespace app\middleware;
 
+use app\common\AuditSanitizer;
 use app\common\AuthContext;
 use think\facade\Db;
 use think\facade\Log;
@@ -23,10 +24,7 @@ class AuditLogMiddleware
             $module = $segments[1] ?? ($segments[0] ?? 'unknown');
             $action = $segments === [] ? 'unknown' : end($segments);
 
-            $params = $request->param();
-            foreach (['password', 'token', 'authorization'] as $sensitiveKey) {
-                unset($params[$sensitiveKey]);
-            }
+            $params = AuditSanitizer::sanitize($request->param());
 
             $body = json_decode((string) $response->getContent(), true);
             Db::name('operation_log')->insert([

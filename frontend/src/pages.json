@@ -13,7 +13,19 @@
     { "path": "pages/base/master-data/index", "style": { "navigationStyle": "custom" } },
     { "path": "pages/std/inspection-items/index", "style": { "navigationStyle": "custom" } },
     { "path": "pages/std/sampling-plans/index", "style": { "navigationStyle": "custom" } },
-    { "path": "pages/std/sip/index", "style": { "navigationStyle": "custom" } }
+    { "path": "pages/std/sip/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/iqc/lots/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/iqc/orders/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/ipqc/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/fqc/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/ncr/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/complaint/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/lab/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/document/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/npi/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/supplier-quality/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/quality-dashboard/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/report/index", "style": { "navigationStyle": "custom" } }
   ],
   "globalStyle": {
     "navigationBarTextStyle": "black",

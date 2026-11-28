@@ -108,6 +108,17 @@ INSERT INTO `qms_permission` (`parent_id`,`perm_type`,`perm_name`,`perm_code`,`p
 
 INSERT INTO `qms_role_permission` (`role_id`,`permission_id`) SELECT r.`id`,p.`id` FROM `qms_role` r CROSS JOIN `qms_permission` p WHERE r.`role_code`='admin' AND r.`deleted_at` IS NULL AND p.`deleted_at` IS NULL ON DUPLICATE KEY UPDATE `role_id`=VALUES(`role_id`);
 
+-- M13 quality dashboard menu normalization
+SET @m13 = (SELECT `id` FROM `qms_permission` WHERE `perm_code`='stat:menu:view' LIMIT 1);
+UPDATE `qms_permission` SET `parent_id`=0,`perm_type`=1,`perm_name`='品质数据',`path`='/stat',`component`='pages/quality-dashboard/index',`icon`='chart',`sort`=130,`status`=1 WHERE `perm_code`='stat:menu:view';
+UPDATE `qms_permission` SET `parent_id`=@m13,`perm_type`=1,`perm_name`='品质数据看板',`path`='/stat',`component`='pages/quality-dashboard/index',`sort`=10,`status`=1 WHERE `perm_code`='stat:yield';
+SET @m13_page = (SELECT `id` FROM `qms_permission` WHERE `perm_code`='stat:yield' LIMIT 1);
+UPDATE `qms_permission` SET `parent_id`=@m13_page,`perm_type`=2,`perm_name`='不良统计',`path`='/api/stat/defect',`component`=NULL,`sort`=11,`status`=1 WHERE `perm_code`='stat:defect';
+UPDATE `qms_permission` SET `parent_id`=@m13_page,`perm_type`=2,`perm_name`='趋势数据',`path`='/api/stat/trend',`component`=NULL,`sort`=12,`status`=1 WHERE `perm_code`='stat:trend';
+UPDATE `qms_permission` SET `parent_id`=@m13_page,`perm_type`=2,`perm_name`='看板汇总',`path`='/api/stat/dashboard',`component`=NULL,`sort`=13,`status`=1 WHERE `perm_code`='stat:dashboard';
+UPDATE `qms_permission` SET `parent_id`=@m13_page,`perm_type`=2,`perm_name`='KPI 目标列表',`path`='/api/kpi/list',`component`=NULL,`sort`=14,`status`=1 WHERE `perm_code`='stat:kpi:list';
+INSERT INTO `qms_role_permission` (`role_id`,`permission_id`) SELECT r.`id`,p.`id` FROM `qms_role` r JOIN `qms_permission` p ON p.`deleted_at` IS NULL AND p.`status`=1 WHERE r.`deleted_at` IS NULL AND r.`status`=1 AND r.`role_code` IN ('admin','quality_manager','qe') AND p.`perm_code` IN ('stat:yield','stat:defect','stat:trend','stat:dashboard','stat:kpi:list') ON DUPLICATE KEY UPDATE `deleted_at`=NULL;
+
 -- 2026-11-27 M01/M02 完整接口契约与菜单权限
 SET NAMES utf8mb4;
 USE `qms`;
@@ -201,6 +212,15 @@ INSERT INTO qms_role_permission (role_id,permission_id)
 SELECT r.id,p.id FROM qms_role r CROSS JOIN qms_permission p
 WHERE r.role_code='admin' AND r.deleted_at IS NULL AND p.deleted_at IS NULL
 ON DUPLICATE KEY UPDATE role_id=VALUES(role_id);
+
+-- M12 supplier quality page menu normalization
+UPDATE qms_permission SET parent_id=0,perm_type=1,perm_name='供应商质量',path='/supplier',component='pages/supplier-quality/index',icon='factory',sort=120,status=1 WHERE perm_code='sup:menu:view';
+SET @m12_root = (SELECT id FROM qms_permission WHERE perm_code='sup:menu:view' LIMIT 1);
+UPDATE qms_permission SET parent_id=@m12_root,perm_type=1,perm_name='供应商质量管理',path='/supplier',component='pages/supplier-quality/index',sort=10,status=1 WHERE perm_code='sup:assess:list';
+SET @m12_page = (SELECT id FROM qms_permission WHERE perm_code='sup:assess:list' LIMIT 1);
+UPDATE qms_permission SET parent_id=@m12_page,perm_type=2,perm_name='考核评分保存',path='/api/supplierAssess/save',component=NULL,sort=11,status=1 WHERE perm_code='sup:assess:save';
+UPDATE qms_permission SET parent_id=@m12_page,perm_type=2,perm_name='供应商整改列表',path='/api/supplierImprove/list',component=NULL,sort=12,status=1 WHERE perm_code='sup:improve:list';
+UPDATE qms_permission SET parent_id=@m12_page,perm_type=2,perm_name='整改新增/回复/验证',path='/api/supplierImprove/verify',component=NULL,sort=13,status=1 WHERE perm_code='sup:improve:verify';
 
 -- M03 SIP 页面菜单与按钮权限
 SET @m03 = (SELECT id FROM qms_permission WHERE perm_code='std:menu:view' LIMIT 1);

@@ -42,7 +42,7 @@ const fields = computed(() => {
     {key:'spec',label:'规格'},{key:'unit',label:'单位'},{key:'category',label:'类别'},
     {key:'key_flag',label:'关键件',options:[{value:0,label:'否'},{value:1,label:'是'}]},
     {key:'supplier_id',label:'默认供应商',options:suppliers.value.map(item=>({value:item.id,label:`${item.supplier_code} ${item.supplier_name}`}))},
-    {key:'risk_level',label:'风险等级',inputType:'number'},{key:'status',label:'状态',options:commonStatus}
+    {key:'risk_level',label:'风险等级',inputType:'number',defaultValue:1},{key:'status',label:'状态',options:commonStatus}
   ]
   if (type.value === 'product') return [
     {key:'product_code',label:'产品编码',required:true},{key:'product_name',label:'产品名称',required:true},
@@ -56,7 +56,7 @@ const fields = computed(() => {
   ]
   if (type.value === 'process') return [
     {key:'process_code',label:'工序编码',required:true},{key:'process_name',label:'工序名称',required:true},
-    {key:'workshop',label:'所属车间'},{key:'seq',label:'工序顺序',inputType:'number'},
+    {key:'workshop',label:'所属车间'},{key:'seq',label:'工序顺序',inputType:'number',defaultValue:0},
     {key:'special_flag',label:'特殊过程',options:[{value:0,label:'否'},{value:1,label:'是'}]},{key:'status',label:'状态',options:commonStatus}
   ]
   const defectOptions = flattenTree(currentTree.value).filter(item => item.id !== form.id).map(item => ({ value:item.id,label:`${'　'.repeat(item.level)}${item.defect_code} ${item.defect_name}` }))
@@ -116,7 +116,7 @@ async function load() {
 
 function resetForm() {
   for (const key of Object.keys(form)) delete form[key]
-  for (const field of fields.value) form[field.key] = field.options?.length ? field.options[0].value : ''
+  for (const field of fields.value) form[field.key] = field.options?.length ? field.options[0].value : (field.defaultValue ?? '')
   form.id = 0
 }
 function openCreate() { resetForm(); modal.value = true }

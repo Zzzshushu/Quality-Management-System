@@ -8,6 +8,7 @@
     "ext-json": "*",
     "ext-mbstring": "*",
     "ext-pdo": "*",
+    "ext-zip": "*",
     "firebase/php-jwt": "^7.0",
     "topthink/framework": "^8.0",
     "topthink/think-orm": "^3.0"
