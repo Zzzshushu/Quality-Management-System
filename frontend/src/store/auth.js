@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { TOKEN_KEY } from '../config'
-import { changePassword, getMenuTree, getProfile, login as loginRequest, logout as logoutRequest } from '../api/auth'
+import { changePassword, getProfile, login as loginRequest, logout as logoutRequest } from '../api/auth'
 
 export const useAuthStore = defineStore('auth', () => {
   const token = ref(uni.getStorageSync(TOKEN_KEY) || '')
@@ -21,25 +21,21 @@ export const useAuthStore = defineStore('auth', () => {
     token.value = data.token
     user.value = data.user
     permissions.value = data.user?.permissions || []
+    menuTree.value = data.user?.menus || []
     uni.setStorageSync(TOKEN_KEY, data.token)
-  }
-
-  async function loadMenus() {
-    menuTree.value = await getMenuTree()
   }
 
   async function loadProfile() {
     const profile = await getProfile()
     user.value = profile
     permissions.value = profile.permissions || []
-    await loadMenus()
+    menuTree.value = profile.menus || []
     return profile
   }
 
   async function login(username, password) {
     const data = await loginRequest(username, password)
     setSession(data)
-    await loadMenus()
     return data
   }
 
@@ -72,7 +68,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   return {
     token, user, permissions, menuTree, menuItems, displayName,
-    hasPermission, login, loadProfile, loadMenus, refreshSession,
+    hasPermission, login, loadProfile, refreshSession,
     changeCurrentPassword, logout, clearSession
   }
 })

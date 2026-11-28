@@ -54,3 +54,8 @@ php backend/think qms:create-admin admin 系统管理员 --password "至少十�
 - `migrations/20261127_03_m04_iqc_contract.sql`：将 M04 主菜单下的来料批次和 IQC 检验单转换为页面菜单，并补齐登记、开单、判定按钮权限。
 - M04 使用 `qms_incoming_lot`、`qms_inspection_order`、`qms_inspection_result`、`qms_defect_record`、`qms_nonconformance` 五张冻结表，不新增字段、不增加物理外键。
 - 已有环境执行该迁移；新环境先执行 `qms_schema.sql`、`seed.sql`、`seed_m03.sql`，再执行该迁移。
+
+## 员工角色基础权限迁移
+
+- `migrations/20261128_01_employee_role_baseline_permissions.sql`：为品质主管、IQC、IPQC、FQC/OQC、QE、实验室和供应商品质补齐当前已交付 M02～M04 功能的基础权限。
+- 必须在 M04 IQC 迁移之后执行；脚本可重复执行，并会恢复被软删除的角色权限关联。
