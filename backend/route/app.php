@@ -6,6 +6,7 @@ use app\controller\CodeRuleController;
 use app\controller\DeptController;
 use app\controller\DictController;
 use app\controller\FileController;
+use app\controller\FqcOqcController;
 use app\controller\IqcController;
 use app\controller\IpqcController;
 use app\controller\LogController;
@@ -86,6 +87,11 @@ Route::group('api', function () {
         Route::post('ipqc/lineStop/save', [IpqcController::class, 'lineStopSave'])->middleware(PermissionMiddleware::class, 'ipqc:stop:save');
         Route::post('ipqc/lineStop/approve', [IpqcController::class, 'lineStopApprove'])->middleware(PermissionMiddleware::class, 'ipqc:stop:approve');
         Route::post('ipqc/lineStop/resume', [IpqcController::class, 'lineStopResume'])->middleware(PermissionMiddleware::class, 'ipqc:stop:resume');
+
+        Route::get('fqc/order/list', [FqcOqcController::class, 'fqcList'])->middleware(PermissionMiddleware::class, 'fqc:order:list');
+        Route::post('fqc/order/judge', [FqcOqcController::class, 'fqcJudge'])->middleware(PermissionMiddleware::class, 'fqc:order:judge');
+        Route::get('oqc/shipment/list', [FqcOqcController::class, 'oqcList'])->middleware(PermissionMiddleware::class, 'oqc:ship:list');
+        Route::post('oqc/shipment/judge', [FqcOqcController::class, 'oqcJudge'])->middleware(PermissionMiddleware::class, 'oqc:ship:judge');
 
         Route::get('supplier/list', [BaseDataController::class, 'list'])->middleware(PermissionMiddleware::class, 'base:supplier:list');
         Route::get('supplier/detail', [BaseDataController::class, 'detail'])->middleware(PermissionMiddleware::class, 'base:supplier:detail');
