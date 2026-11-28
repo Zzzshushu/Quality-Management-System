@@ -103,6 +103,8 @@ VALUES
   ('COMPLAINT', 'CMP', 'Ymd', 3, 0, 1, '客诉单号'),
   ('8D', '8D', 'Ymd', 3, 0, 1, '8D 报告编号'),
   ('CAPA', 'CAPA', 'Ymd', 3, 0, 1, 'CAPA 单号'),
+  ('SAMPLE', 'SAMPLE', 'Ymd', 3, 0, 1, '实验室样品编号'),
+  ('TEST', 'TEST', 'Ymd', 3, 0, 1, '实验室测试任务号'),
   ('IMPROVE', 'SI', 'Ymd', 3, 0, 1, '供应商整改单号'),
   ('ASSESS', 'SA', 'Ym', 3, 0, 2, '供应商考核单号')
 ON DUPLICATE KEY UPDATE

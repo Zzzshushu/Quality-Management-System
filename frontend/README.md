@@ -4,7 +4,7 @@
 
 ## 目录
 
-- `src/pages`：登录、工作台、M01 系统管理、M02 基础数据、M03 检验标准、M04 IQC、M05 IPQC、M06 FQC/OQC 成品检验放行、M07 NCR/MRB 处置与 M08 客诉/8D/CAPA 闭环。
+- `src/pages`：登录、工作台、M01 系统管理、M02 基础数据、M03 检验标准、M04 IQC、M05 IPQC、M06 FQC/OQC 成品检验放行、M07 NCR/MRB 处置、M08 客诉/8D/CAPA 闭环与 M09 实验室测试/样品承认/设备校准。
 - `src/components`：应用布局等公共组件。
 - `src/api`：按模块拆分的接口封装。
 - `src/store`：Pinia 用户态、权限和动态菜单。
@@ -25,3 +25,5 @@ npm run build:h5
 ```
 
 默认 API 地址为 `http://127.0.0.1:8000`，可通过 `.env.local` 中的 `VITE_API_BASE_URL` 覆盖。
+
+M09 页面位于 `src/pages/lab/index.vue`，按 `lab:sample:*`、`lab:task:*`、`lab:equip:*` 权限显示样品承认、测试结果录入和设备校准操作。
