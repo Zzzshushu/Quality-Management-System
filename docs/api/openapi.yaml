@@ -1,8 +1,8 @@
 openapi: 3.0.3
 info:
   title: QMS API Contract
-  version: 1.14.0
-  description: M01-M14 QMS 已交付能力的完整路由契约，包含检验闭环、实验室与体系、NPI、供应商质量、品质数据看板、异步报表导出、健康检查与发布运维能力
+  version: 1.15.0
+  description: M01-M14 QMS 已交付能力的完整路由契约，包含鉴权附件下载、检验闭环、实验室与体系、NPI、供应商质量、品质数据看板、异步报表导出、健康检查与发布运维能力
 servers:
   - url: http://127.0.0.1:8000
 security:
@@ -17,8 +17,6 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/ApiResponse'
-        '503':
-          description: Database or application dependency is unavailable
   /api/login:
     post:
       tags: [Public]
@@ -594,6 +592,28 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/ApiResponse'
+  /api/file/download:
+    get:
+      tags: [System Files]
+      summary: 鉴权下载附件
+      operationId: get_file_download
+      parameters:
+        - in: query
+          name: id
+          required: true
+          description: 附件主键ID
+          schema: { type: integer }
+        - in: query
+          name: token
+          required: false
+          description: Bearer Token 兼容参数；优先使用 Authorization 请求头
+          schema: { type: string }
+      responses:
+        '200':
+          description: Attachment binary stream
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
   /api/inspectionItem/list:
     get:
       tags: [Standard Inspection Item]
@@ -2556,7 +2576,7 @@ components:
       bearerFormat: JWT
   responses:
     ApiResponse:
-      description: 统一业务响应，HTTP 状态恒为 200
+      description: 统一业务响应，HTTP 状态恒为 200；健康检查降级时业务 code 为 503
       content:
         application/json:
           schema:
@@ -2566,7 +2586,7 @@ components:
       type: object
       required: [code,message,data,timestamp]
       properties:
-        code: { type: integer, enum: [0,401,403,422,429,4004,4009,500,5003] }
+        code: { type: integer, enum: [0,401,403,422,429,503,4004,4009,500,5003] }
         message: { type: string }
         data: { nullable: true }
         timestamp: { type: integer, format: int64 }

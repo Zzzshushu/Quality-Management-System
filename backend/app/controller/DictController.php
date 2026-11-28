@@ -6,23 +6,15 @@ use app\common\ApiResponse;
 use app\common\PageRequest;
 use app\exception\BusinessException;
 use app\service\DictAdminService;
-use think\facade\Db;
 use think\Response;
 
 class DictController extends BaseController
 {
     public function items(): Response
     {
-        $dictCode = trim((string) $this->request->get('dict_code', ''));
-        if ($dictCode === '') {
-            throw new BusinessException(422, 'dict_code 不能为空');
-        }
-        $type = Db::name('dict_type')->where('dict_code', $dictCode)->where('status', 1)->whereNull('deleted_at')->find();
-        if (!$type) {
-            throw new BusinessException(4004, '字典不存在');
-        }
-        $items = Db::name('dict_item')->where('dict_code', $dictCode)->where('status', 1)->whereNull('deleted_at')->order('sort')->field('item_value,item_label,sort')->select()->toArray();
-        return ApiResponse::success($items);
+        return ApiResponse::success(
+            (new DictAdminService())->publicItems((string) $this->request->get('dict_code', ''))
+        );
     }
 
     public function types(): Response

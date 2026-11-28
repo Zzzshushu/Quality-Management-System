@@ -15,9 +15,13 @@ class AuthMiddleware
     {
         $authorization = (string) $request->header('authorization', '');
         $token = (string) $request->header('token', '');
+        $queryToken = (string) $request->get('token', '');
 
         if (str_starts_with($authorization, 'Bearer ')) {
             $token = substr($authorization, 7);
+        }
+        if ($token === '') {
+            $token = $queryToken;
         }
 
         if ($token === '') {

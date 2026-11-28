@@ -155,7 +155,7 @@ nginx -t
 curl -fsS https://qms.example.com/api/health
 ```
 
-健康检查成功时返回 HTTP 200 和 `data.status=ok`；数据库不可用时返回 HTTP 503。该接口不返回表名、连接参数或其他敏感信息，并已加入限流豁免。
+健康检查成功时返回 HTTP 200、`code=0` 和 `data.status=ok`；数据库不可用时仍返回 HTTP 200，但业务 `code=503`、`data.status=degraded`。该接口不返回表名、连接参数或其他敏感信息，并已加入限流豁免。
 
 ## 7. 定时任务
 

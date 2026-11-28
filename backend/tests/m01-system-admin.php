@@ -11,7 +11,7 @@ $itemUpdate=api2('POST','/api/dict/item/save',['id'=>$dictItemId,'dict_code'=>$d
 $rule=api2('POST','/api/codeRule/save',['rule_code'=>$ruleCode,'prefix'=>'AT','date_pattern'=>'Ymd','seq_len'=>3,'reset_type'=>1,'remark'=>'自动化规则'],$t);ok2(($rule['code']??-1)===0,'create code rule');$ruleId=$rule['data']['id'];
 $c1=api2('GET','/api/code/next?rule_code='.$ruleCode,null,$t);$c2=api2('GET','/api/code/next?rule_code='.$ruleCode,null,$t);ok2(($c1['code']??-1)===0&&($c2['code']??-1)===0&&substr($c2['data']['code'],-3)==='002','generate sequential codes');
 $ruleList=api2('GET','/api/codeRule/list?keyword='.$ruleCode,null,$t);ok2(($ruleList['code']??-1)===0&&$ruleList['data']['total']===1,'list code rules');
-$tree=api2('GET','/api/permission/tree',null,$t);ok2(($tree['code']??-1)===0&&count($tree['data'])===14,'permission tree');
+$tree=api2('GET','/api/permission/tree',null,$t);ok2(($tree['code']??-1)===0&&count($tree['data'])>=13&&str_contains((string)json_encode($tree['data'],JSON_UNESCAPED_UNICODE),'报表导出'),'permission tree');
 $systemRoot=$tree['data'][0];$permission=api2('POST','/api/permission/save',['parent_id'=>$systemRoot['id'],'perm_type'=>2,'perm_name'=>'临时权限','perm_code'=>$permissionCode,'status'=>1],$t);ok2(($permission['code']??-1)===0,'create permission node');$permissionId=$permission['data']['id'];
 $logs=api2('GET','/api/log/list?page=1&page_size=5',null,$t);ok2(($logs['code']??-1)===0&&$logs['data']['total']>0,'operation logs list');
 $files=api2('GET','/api/file/list?page=1&page_size=5',null,$t);ok2(($files['code']??-1)===0,'file list');

@@ -78,6 +78,7 @@ Route::group('api', function () {
         Route::get('log/list', [LogController::class, 'list'])->middleware(PermissionMiddleware::class, 'system:log:list');
         Route::get('file/list', [FileController::class, 'list'])->middleware(PermissionMiddleware::class, 'system:file:list');
         Route::post('file/upload', [FileController::class, 'upload']);
+        Route::get('file/download', [FileController::class, 'download']);
 
         Route::get('inspectionItem/list', [StandardController::class, 'items'])->middleware(PermissionMiddleware::class, 'std:item:list');
         Route::get('samplingPlan/list', [StandardController::class, 'samplingPlans'])->middleware(PermissionMiddleware::class, 'std:plan:list');

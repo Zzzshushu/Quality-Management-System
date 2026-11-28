@@ -1,4 +1,4 @@
-import { http } from '../utils/request'
+import { downloadFile, http } from '../utils/request'
 
 export const userApi = {
   list: (params) => http.get('/api/user/list', params),
@@ -35,4 +35,7 @@ export const codeRuleApi = {
   remove: (id) => http.post('/api/codeRule/delete', { id })
 }
 export const logApi = { list: (params) => http.get('/api/log/list', params) }
-export const fileApi = { list: (params) => http.get('/api/file/list', params) }
+export const fileApi = {
+  list: (params) => http.get('/api/file/list', params),
+  download: (id) => downloadFile('/api/file/download', { id })
+}

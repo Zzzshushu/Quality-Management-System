@@ -95,11 +95,28 @@ class DictAdminService
         }
         return Db::name('dict_item')
             ->where('dict_code', $dictCode)
+            ->where('status', 1)
             ->whereNull('deleted_at')
             ->order('sort')
             ->order('id')
             ->select()
             ->toArray();
+    }
+
+    public function publicItems(string $dictCode): array
+    {
+        $code = trim($dictCode);
+        if ($code === '') {
+            throw new BusinessException(422, 'dict_code 不能为空');
+        }
+        $type = Db::name('dict_type')->where('dict_code', $code)
+            ->where('status', 1)->whereNull('deleted_at')->find();
+        if (!$type) {
+            throw new BusinessException(4004, '字典不存在');
+        }
+        return Db::name('dict_item')->where('dict_code', $code)
+            ->where('status', 1)->whereNull('deleted_at')
+            ->field('item_value,item_label,sort')->order('sort')->select()->toArray();
     }
 
     public function saveItem(array $data, int $operatorId): array
