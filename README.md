@@ -42,7 +42,8 @@ docs/             需求 Markdown 与接口契约
 - M04 来料批次、IQC 开单、抽样录入、自动判定、批次隔离和 NCR 转办。
 - M05 首件确认、过程巡检、工单/产线任务、停线审批和恢复生产。
 - M06 FQC 成品最终检验、OQC 出货检验、放行拦截和自动转 NCR。
-- 83 条接口及 OpenAPI 1.5.0 契约。
+- M07 NCR 列表、MRB 评审、五类处置执行、关闭闭环及 CAPA 只读关联。
+- 86 条接口及 OpenAPI 1.6.0 契约。
 - uni-app H5 前端页面和权限菜单。
 
 详细说明见 `backend/README.md`、`frontend/README.md` 和 `database/README.md`。

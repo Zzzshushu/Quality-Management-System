@@ -10,6 +10,7 @@ use app\controller\FqcOqcController;
 use app\controller\IqcController;
 use app\controller\IpqcController;
 use app\controller\LogController;
+use app\controller\NcrController;
 use app\controller\PermissionController;
 use app\controller\RoleController;
 use app\controller\StandardController;
@@ -92,6 +93,10 @@ Route::group('api', function () {
         Route::post('fqc/order/judge', [FqcOqcController::class, 'fqcJudge'])->middleware(PermissionMiddleware::class, 'fqc:order:judge');
         Route::get('oqc/shipment/list', [FqcOqcController::class, 'oqcList'])->middleware(PermissionMiddleware::class, 'oqc:ship:list');
         Route::post('oqc/shipment/judge', [FqcOqcController::class, 'oqcJudge'])->middleware(PermissionMiddleware::class, 'oqc:ship:judge');
+
+        Route::get('ncr/list', [NcrController::class, 'list'])->middleware(PermissionMiddleware::class, 'ncr:list');
+        Route::post('ncr/mrb', [NcrController::class, 'mrb'])->middleware(PermissionMiddleware::class, 'ncr:mrb');
+        Route::post('ncr/dispose', [NcrController::class, 'dispose'])->middleware(PermissionMiddleware::class, 'ncr:dispose');
 
         Route::get('supplier/list', [BaseDataController::class, 'list'])->middleware(PermissionMiddleware::class, 'base:supplier:list');
         Route::get('supplier/detail', [BaseDataController::class, 'detail'])->middleware(PermissionMiddleware::class, 'base:supplier:detail');
