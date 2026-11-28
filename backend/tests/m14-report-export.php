@@ -150,7 +150,7 @@ try {
     $invalidRange = api14('POST', '/api/report/export', ['report_type' => 'inspection_summary', 'date_from' => '2036-04-11', 'date_to' => $date], $token);
     ok14(($invalidRange['code'] ?? -1) === 422, 'reversed report range is rejected');
     $missingTask = api14('POST', '/api/report/export', ['action' => 'status', 'task_id' => 999999999], $token);
-    ok14(($missingTask['code'] ?? -1) === 404, 'unknown export task is rejected');
+    ok14(($missingTask['code'] ?? -1) === 4004, 'unknown export task is rejected');
 } catch (Throwable $exception) {
     $failure = $exception;
 } finally {

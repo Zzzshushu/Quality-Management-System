@@ -69,7 +69,7 @@ class ReportExportService
         }
         $task = $this->readTask($fileId);
         if ($task === null || (int) ($task['requested_by'] ?? 0) !== $userId) {
-            throw new BusinessException(404, '导出任务不存在');
+            throw new BusinessException(4004, '导出任务不存在');
         }
 
         $elapsed = max(0, time() - (int) ($task['created_at'] ?? time()));
@@ -367,7 +367,7 @@ class ReportExportService
     {
         $task = $this->readTask($fileId);
         if ($task === null) {
-            throw new BusinessException(404, '导出任务不存在');
+            throw new BusinessException(4004, '导出任务不存在');
         }
         $task = array_merge($task, $changes, ['updated_at' => time()]);
         $this->storeTask($fileId, $task);
