@@ -1,8 +1,8 @@
 openapi: 3.0.3
 info:
   title: QMS API Contract
-  version: 1.11.0
-  description: M01-M12 QMS 已交付能力的完整路由契约，包含改进闭环、实验室测试、体系文件稽核、NPI 项目与供应商质量管理
+  version: 1.12.0
+  description: M01-M13 QMS 已交付能力的完整路由契约，包含检验闭环、实验室与体系、NPI、供应商质量及品质数据看板
 servers:
   - url: http://127.0.0.1:8000
 security:
@@ -2001,6 +2001,87 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/SupplierImproveActionRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/stat/yield:
+    get:
+      tags: [Quality Statistics]
+      summary: 良率统计
+      description: 读取 qms_quality_stat 日/周/月预计算快照，返回汇总与明细。
+      operationId: get_stat_yield
+      x-permission: stat:yield
+      parameters:
+        - { in: query, name: start_date, schema: { type: string, format: date }, description: 开始日期，默认结束日期前29天 }
+        - { in: query, name: end_date, schema: { type: string, format: date }, description: 结束日期，默认当天 }
+        - { in: query, name: stat_type, schema: { type: integer, enum: [1, 2, 3], default: 1 }, description: 1日 2周 3月 }
+        - { in: query, name: dim_type, schema: { type: integer, enum: [1, 2, 3, 4], default: 1 }, description: 1整体 2产品 3工序 4供应商 }
+        - { in: query, name: dim_id, schema: { type: integer }, description: 维度对象ID；省略时返回该维度全部对象 }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/stat/defect:
+    get:
+      tags: [Quality Statistics]
+      summary: 不良统计
+      description: 按不良代码与描述聚合 qms_defect_record，并与同范围质量汇总组合。
+      operationId: get_stat_defect
+      x-permission: stat:defect
+      parameters:
+        - { in: query, name: start_date, schema: { type: string, format: date } }
+        - { in: query, name: end_date, schema: { type: string, format: date } }
+        - { in: query, name: stat_type, schema: { type: integer, enum: [1, 2, 3], default: 1 } }
+        - { in: query, name: dim_type, schema: { type: integer, enum: [1, 2, 3, 4], default: 1 } }
+        - { in: query, name: dim_id, schema: { type: integer } }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/stat/trend:
+    get:
+      tags: [Quality Statistics]
+      summary: 品质趋势数据
+      operationId: get_stat_trend
+      x-permission: stat:trend
+      parameters:
+        - { in: query, name: start_date, schema: { type: string, format: date } }
+        - { in: query, name: end_date, schema: { type: string, format: date } }
+        - { in: query, name: stat_type, schema: { type: integer, enum: [1, 2, 3], default: 1 } }
+        - { in: query, name: dim_type, schema: { type: integer, enum: [1, 2, 3, 4], default: 1 } }
+        - { in: query, name: dim_id, schema: { type: integer } }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/stat/dashboard:
+    get:
+      tags: [Quality Statistics]
+      summary: 管理看板汇总
+      description: 返回质量汇总、14日趋势、KPI、预警和不良Top排名。
+      operationId: get_stat_dashboard
+      x-permission: stat:dashboard
+      parameters:
+        - { in: query, name: start_date, schema: { type: string, format: date } }
+        - { in: query, name: end_date, schema: { type: string, format: date } }
+        - { in: query, name: stat_type, schema: { type: integer, enum: [1, 2, 3], default: 1 } }
+        - { in: query, name: dim_type, schema: { type: integer, enum: [1, 2, 3, 4], default: 1 } }
+        - { in: query, name: dim_id, schema: { type: integer } }
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiResponse'
+  /api/kpi/list:
+    get:
+      tags: [Quality Statistics]
+      summary: KPI 目标与当前值列表
+      operationId: get_kpi_list
+      x-permission: stat:kpi:list
+      parameters:
+        - { in: query, name: page, schema: { type: integer, default: 1 } }
+        - { in: query, name: page_size, schema: { type: integer, default: 20, maximum: 100 } }
+        - { in: query, name: keyword, schema: { type: string } }
+        - { in: query, name: dim_type, schema: { type: integer, enum: [1, 2, 3, 4] } }
+        - { in: query, name: period, schema: { type: string, example: month } }
+        - { in: query, name: status, schema: { type: string, enum: ['OK', 'WARNING', 'ALERT', 'NO_DATA'] } }
+        - { in: query, name: start_date, schema: { type: string, format: date } }
+        - { in: query, name: end_date, schema: { type: string, format: date } }
       responses:
         '200':
           $ref: '#/components/responses/ApiResponse'

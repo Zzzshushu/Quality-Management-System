@@ -48,7 +48,8 @@ docs/             需求 Markdown 与接口契约
 - M10 体系文件版本发布/作废、文件附件控制与稽核计划/记录闭环。
 - M11 NPI 项目建档、EV/DV/PV/MP 阶段推进、样品评估、风险识别、试产跟进与生效 SIP 准入闭环。
 - M12 供应商绩效加权评级、D 级整改预警、供应商回复与效果验证闭环。
-- 111 条接口及 OpenAPI 1.11.0 契约。
+- M13 日/周/月及整体/产品/工序/供应商多维品质统计、趋势、KPI 预警与管理看板。
+- 116 条接口及 OpenAPI 1.12.0 契约。
 - uni-app H5 前端页面和权限菜单。
 
 详细说明见 `backend/README.md`、`frontend/README.md` 和 `database/README.md`。

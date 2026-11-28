@@ -20,6 +20,7 @@ use app\controller\LogController;
 use app\controller\NcrController;
 use app\controller\NpiController;
 use app\controller\PermissionController;
+use app\controller\QualityStatController;
 use app\controller\RoleController;
 use app\controller\StandardController;
 use app\controller\SupplierQualityController;
@@ -136,6 +137,12 @@ Route::group('api', function () {
         Route::post('supplierAssess/save', [SupplierQualityController::class, 'assessSave'])->middleware(PermissionMiddleware::class, 'sup:assess:save');
         Route::get('supplierImprove/list', [SupplierQualityController::class, 'improveList'])->middleware(PermissionMiddleware::class, 'sup:improve:list');
         Route::post('supplierImprove/verify', [SupplierQualityController::class, 'improveVerify'])->middleware(PermissionMiddleware::class, 'sup:improve:verify');
+
+        Route::get('stat/yield', [QualityStatController::class, 'yield'])->middleware(PermissionMiddleware::class, 'stat:yield');
+        Route::get('stat/defect', [QualityStatController::class, 'defect'])->middleware(PermissionMiddleware::class, 'stat:defect');
+        Route::get('stat/trend', [QualityStatController::class, 'trend'])->middleware(PermissionMiddleware::class, 'stat:trend');
+        Route::get('stat/dashboard', [QualityStatController::class, 'dashboard'])->middleware(PermissionMiddleware::class, 'stat:dashboard');
+        Route::get('kpi/list', [QualityStatController::class, 'kpis'])->middleware(PermissionMiddleware::class, 'stat:kpi:list');
 
         Route::get('supplier/list', [BaseDataController::class, 'list'])->middleware(PermissionMiddleware::class, 'base:supplier:list');
         Route::get('supplier/detail', [BaseDataController::class, 'detail'])->middleware(PermissionMiddleware::class, 'base:supplier:detail');
