@@ -465,7 +465,7 @@ onMounted(() => {
             <label class="form-field"><text>来源</text><input v-model="complaintForm.source" maxlength="32" placeholder="邮件 / 电话 / 门户" /></label>
             <label class="form-field"><text>影响数量</text><input v-model="complaintForm.qty_affected" placeholder="DECIMAL 18,4" /></label>
             <label class="form-field"><text>处理人 ID</text><input v-model="complaintForm.handler_id" type="number" placeholder="默认当前用户" /></label>
-            <label class="check-field"><input v-model="complaintForm.need_8d" type="checkbox" /><text>需要 8D 改进</text></label>
+            <label class="check-field"><switch :checked="complaintForm.need_8d" @change="complaintForm.need_8d = $event.detail.value" /><text>需要 8D 改进</text></label>
             <label class="form-field full"><text>投诉内容</text><textarea v-model="complaintForm.description" maxlength="1000" placeholder="客户反馈、批次、不良现象和影响范围" /></label>
             <label class="form-field full"><text>备注</text><textarea v-model="complaintForm.remark" maxlength="255" placeholder="内部备注" /></label>
           </template>
