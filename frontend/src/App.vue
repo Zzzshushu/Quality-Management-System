@@ -248,6 +248,11 @@ uni-page-body :is(.uni-input-placeholder, .uni-textarea-placeholder) {
   font-size: 10pt;
 }
 
+uni-page-body :is(input, textarea, .uni-input-placeholder, .uni-textarea-placeholder),
+uni-page-body :is(input, textarea)::placeholder {
+  color: var(--qms-text);
+}
+
 /* uni-app renders its H5 button component as uni-button. */
 .workspace :is(uni-button, button):is(.primary, .secondary, .danger, .success, .create-button, .primary-button, .patrol-button, .danger-solid, .approve, .reject, .small) {
   display: inline-flex;
