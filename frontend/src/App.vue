@@ -332,4 +332,53 @@ button.secondary:hover {
   }
 }
 /* #endif */
+
+.quality-detail .catalog-heading {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 12px;
+  color: var(--qms-heading);
+}
+.quality-detail .toolbar .muted {
+  margin-inline-start: auto;
+}
+.quality-detail .catalog-status {
+  border-radius: 999px;
+  padding: 3px 8px;
+  color: var(--qms-text-secondary);
+  background: #edf1f6;
+  white-space: nowrap;
+}
+.item-catalog .catalog-status[data-status="1"],
+.sip-catalog .catalog-status[data-status="2"] {
+  color: var(--qms-success);
+  background: var(--qms-success-soft);
+}
+.sip-catalog .catalog-status[data-status="1"] {
+  color: #895100;
+  background: var(--qms-warning-soft);
+}
+.quality-detail :is(.field, .form-field) {
+  min-width: 0;
+  color: var(--qms-text-secondary);
+}
+.quality-detail :is(.field, .form-field) :is(input, select, textarea) {
+  max-width: 100%;
+}
+.quality-detail .toolbar :is(.input, .select) {
+  min-width: 0;
+  max-width: 100%;
+}
+.quality-detail .workspace-list th,
+.quality-detail .workspace-list td {
+  padding: 10px 12px;
+}
+@media (max-width: 540px) {
+  .quality-detail .toolbar .input {
+    flex: 1 0 100%;
+  }
+  .quality-detail .toolbar .select {
+    flex: 1 1 120px;
+  }
+}
 </style>

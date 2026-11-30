@@ -382,7 +382,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <AppShell>
+  <AppShell class="document-workspace quality-detail">
     <view class="module-head">
       <view>
         <view class="eyebrow">DOCUMENT CONTROL</view>
@@ -1133,4 +1133,8 @@ button:disabled {
     overflow-x: auto;
   }
 }
+.document-workspace .document-table { min-width: 920px; }
+.document-workspace .audit-table { min-width: 1110px; }
+.document-workspace .upload-row { flex-wrap: wrap; align-items: center; }
+.document-workspace .data-table td:first-child { min-width: 160px; overflow-wrap: anywhere; }
 </style>

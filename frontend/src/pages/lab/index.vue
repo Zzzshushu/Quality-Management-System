@@ -328,7 +328,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <AppShell>
+  <AppShell class="lab-workspace quality-detail">
     <view class="module-head">
       <view>
         <view class="eyebrow">LAB QUALIFICATION</view>
@@ -1124,4 +1124,9 @@ button:disabled {
     overflow-x: auto;
   }
 }
+.lab-workspace .sample-table { min-width: 950px; }
+.lab-workspace .task-table { min-width: 1080px; }
+.lab-workspace .equipment-table { min-width: 1000px; }
+.lab-workspace .result-card { border-inline-start: 3px solid var(--qms-primary); }
+.lab-workspace .result-heading { flex-wrap: wrap; gap: 8px; }
 </style>

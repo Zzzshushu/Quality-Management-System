@@ -180,7 +180,7 @@ onMounted(loadList);
 </script>
 
 <template>
-  <AppShell>
+  <AppShell class="ncr-workspace quality-detail">
     <view class="module-head">
       <view>
         <view class="eyebrow">NONCONFORMANCE · MRB</view>
@@ -732,4 +732,8 @@ button:disabled {
     grid-column: auto;
   }
 }
+.ncr-workspace .ncr-table { min-width: 1120px; }
+.ncr-workspace .ncr-table td { overflow-wrap: anywhere; }
+.ncr-workspace .ncr-table td:last-child { min-width: 132px; }
+.ncr-workspace .section-head { padding-bottom: 10px; border-bottom: 1px solid var(--qms-border); }
 </style>

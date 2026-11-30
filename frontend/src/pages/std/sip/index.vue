@@ -221,9 +221,10 @@ function planLabel(option) {
 }
 </script>
 <template>
-  <AppShell
+  <AppShell class="sip-catalog quality-detail"
     ><view class="page-card"
-      ><view class="toolbar"
+      >
+      <view class="catalog-heading">SIP 检验标准</view><view class="toolbar"
         ><input v-model="filters.keyword" class="input" placeholder="SIP 编号或名称" /><select
           v-model="filters.std_type"
           class="select"
@@ -268,7 +269,7 @@ function planLabel(option) {
               <td>{{ typeText(row.std_type) }}</td>
               <td>{{ row.target_name || '-' }}</td>
               <td>{{ row.version }}</td>
-              <td>{{ statusText(row.status) }}</td>
+              <td><span class="catalog-status" :data-status="row.status">{{ statusText(row.status) }}</span></td>
               <td>{{ row.owner_name || '-' }}</td>
               <td>
                 <view class="actions"
@@ -492,4 +493,8 @@ function planLabel(option) {
     grid-template-columns: 1fr 1fr;
   }
 }
+.sip-catalog .table td:nth-child(2) { min-width: 160px; overflow-wrap: anywhere; }
+.sip-catalog .item-table td:first-child { min-width: 180px; }
+.sip-catalog .workspace-dialog .section-head { border-top: 1px solid var(--qms-border); padding-top: 12px; }
+.sip-catalog .workspace-dialog .workspace-list { max-height: none; }
 </style>

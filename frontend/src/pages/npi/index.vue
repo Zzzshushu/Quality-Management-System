@@ -298,7 +298,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <AppShell>
+  <AppShell class="npi-workspace quality-detail">
     <view class="npi-page">
       <view class="module-head">
         <view class="head-copy">
@@ -968,4 +968,8 @@ button:disabled {
     flex-wrap: wrap;
   }
 }
+.npi-workspace .npi-table { min-width: 1130px; }
+.npi-workspace .stage-flow { flex-wrap: wrap; gap: 10px; }
+.npi-workspace .mini-stage-track { flex-wrap: wrap; }
+.npi-workspace .npi-table td:first-child { min-width: 150px; overflow-wrap: anywhere; }
 </style>

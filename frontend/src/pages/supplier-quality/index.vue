@@ -303,7 +303,7 @@ onMounted(loadAll);
 </script>
 
 <template>
-  <AppShell>
+  <AppShell class="supplier-workspace quality-detail">
     <view class="supplier-page">
       <view class="module-head">
         <view>
@@ -1155,4 +1155,9 @@ button:disabled {
     flex-wrap: wrap;
   }
 }
+.supplier-workspace .assess-table { min-width: 1080px; }
+.supplier-workspace .improve-table { min-width: 1160px; }
+.supplier-workspace .score-block { font-variant-numeric: tabular-nums; }
+.supplier-workspace .form-grid > label { min-width: 0; }
+.supplier-workspace .record-count { white-space: nowrap; }
 </style>
