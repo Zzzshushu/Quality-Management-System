@@ -13,7 +13,9 @@ function api3(string $method, string $path, ?array $body = null, ?string $token 
     $headers = ['Accept: application/json'];
     $curl = curl_init($base . $path);
     curl_setopt_array($curl, [CURLOPT_CUSTOMREQUEST => $method, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 30]);
-    if ($token) $headers[] = 'Authorization: Bearer ' . $token;
+    if ($token) {
+        $headers[] = 'Authorization: Bearer ' . $token;
+    }
     if ($body !== null) {
         $headers[] = 'Content-Type: application/json';
         curl_setopt($curl, CURLOPT_POSTFIELDS, json_encode($body, JSON_UNESCAPED_UNICODE));
@@ -22,9 +24,13 @@ function api3(string $method, string $path, ?array $body = null, ?string $token 
     $raw = curl_exec($curl);
     $error = curl_error($curl);
     curl_close($curl);
-    if ($raw === false || $error !== '') throw new RuntimeException($error ?: 'HTTP failed');
+    if ($raw === false || $error !== '') {
+        throw new RuntimeException($error ?: 'HTTP failed');
+    }
     $decoded = json_decode($raw, true);
-    if (!is_array($decoded)) throw new RuntimeException('Invalid JSON: ' . $raw);
+    if (!is_array($decoded)) {
+        throw new RuntimeException('Invalid JSON: ' . $raw);
+    }
     return $decoded;
 }
 
@@ -32,7 +38,9 @@ function ok3(bool $condition, string $message): void
 {
     global $assertions;
     $assertions++;
-    if (!$condition) throw new RuntimeException($message);
+    if (!$condition) {
+        throw new RuntimeException($message);
+    }
     fwrite(STDOUT, 'PASS ' . $message . PHP_EOL);
 }
 

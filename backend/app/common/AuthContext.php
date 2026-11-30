@@ -37,4 +37,3 @@ final class AuthContext
         self::$token = '';
     }
 }
-

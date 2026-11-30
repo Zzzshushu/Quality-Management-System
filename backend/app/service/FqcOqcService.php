@@ -460,8 +460,10 @@ class FqcOqcService
                 if (!$plan) {
                     throw new BusinessException(4009, 'SIP 明细引用的抽样方案不存在');
                 }
-                if (bccomp($orderQty, (string) (int) $plan['lot_min'], 4) < 0
-                    || ((int) $plan['lot_max'] > 0 && bccomp($orderQty, (string) (int) $plan['lot_max'], 4) > 0)) {
+                if (
+                    bccomp($orderQty, (string) (int) $plan['lot_min'], 4) < 0
+                    || ((int) $plan['lot_max'] > 0 && bccomp($orderQty, (string) (int) $plan['lot_max'], 4) > 0)
+                ) {
                     throw new BusinessException(4009, '抽样方案不适用于当前成品批量');
                 }
                 if ((int) $plan['sample_size'] > 0 && bccomp((string) (int) $plan['sample_size'], $orderQty, 4) < 0) {

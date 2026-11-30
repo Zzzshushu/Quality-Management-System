@@ -1,4 +1,4 @@
-import { http } from '../utils/request'
+import { http } from '../utils/request';
 
 export const standardApi = {
   inspectionItems: (params = {}) => http.get('/api/inspectionItem/list', params),
@@ -7,4 +7,4 @@ export const standardApi = {
   detail: (id) => http.get('/api/standard/detail', { id }),
   save: (data) => http.post('/api/standard/save', data),
   publish: (data) => http.post('/api/standard/publish', data)
-}
+};

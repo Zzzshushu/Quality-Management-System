@@ -57,4 +57,3 @@ class CreateAdmin extends Command
         return 0;
     }
 }
-

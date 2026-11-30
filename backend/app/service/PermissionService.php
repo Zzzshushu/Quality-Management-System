@@ -101,4 +101,3 @@ class PermissionService
         return $tree;
     }
 }
-

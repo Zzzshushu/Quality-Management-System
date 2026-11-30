@@ -34,4 +34,3 @@ abstract class BaseController
         (new PermissionService())->assert($permissionCode);
     }
 }
-

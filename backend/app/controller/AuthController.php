@@ -47,4 +47,3 @@ class AuthController extends BaseController
         return ApiResponse::success((new AuthService())->profile($this->userId()));
     }
 }
-

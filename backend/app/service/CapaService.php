@@ -94,9 +94,11 @@ class CapaService
         if (!in_array($requestedStatus, [CapaState::IN_PROGRESS, CapaState::PENDING_VERIFY], true)) {
             throw new BusinessException(422, 'CAPA 保存状态只能为进行中或待验证');
         }
-        if ($requestedStatus === CapaState::IN_PROGRESS
+        if (
+            $requestedStatus === CapaState::IN_PROGRESS
             && $existing !== null
-            && (int) $existing['status'] === CapaState::PENDING_VERIFY) {
+            && (int) $existing['status'] === CapaState::PENDING_VERIFY
+        ) {
             throw new BusinessException(4009, '待验证 CAPA 不能直接退回进行中');
         }
         if ($requestedStatus === CapaState::PENDING_VERIFY) {
@@ -193,26 +195,34 @@ class CapaService
         }
         $sourceMap = [];
         if ($ncrIds !== []) {
-            foreach (Db::name('nonconformance')->whereIn('id', $ncrIds)->whereNull('deleted_at')
-                ->field('id,ncr_no,defect_desc,status')->select()->toArray() as $source) {
+            foreach (
+                Db::name('nonconformance')->whereIn('id', $ncrIds)->whereNull('deleted_at')
+                ->field('id,ncr_no,defect_desc,status')->select()->toArray() as $source
+            ) {
                 $sourceMap['NCR:' . $source['id']] = ['no' => $source['ncr_no'], 'problem' => $source['defect_desc'], 'status' => $source['status']];
             }
         }
         if ($complaintIds !== []) {
-            foreach (Db::name('complaint')->whereIn('id', $complaintIds)->whereNull('deleted_at')
-                ->field('id,complaint_no,description,status')->select()->toArray() as $source) {
+            foreach (
+                Db::name('complaint')->whereIn('id', $complaintIds)->whereNull('deleted_at')
+                ->field('id,complaint_no,description,status')->select()->toArray() as $source
+            ) {
                 $sourceMap['COMPLAINT:' . $source['id']] = ['no' => $source['complaint_no'], 'problem' => $source['description'], 'status' => $source['status']];
             }
         }
         if ($reportIds !== []) {
-            foreach (Db::name('8d_report')->whereIn('id', $reportIds)->whereNull('deleted_at')
-                ->field('id,report_no,d2_problem,status')->select()->toArray() as $source) {
+            foreach (
+                Db::name('8d_report')->whereIn('id', $reportIds)->whereNull('deleted_at')
+                ->field('id,report_no,d2_problem,status')->select()->toArray() as $source
+            ) {
                 $sourceMap['8D:' . $source['id']] = ['no' => $source['report_no'], 'problem' => $source['d2_problem'], 'status' => $source['status']];
             }
         }
         if ($auditIds !== []) {
-            foreach (Db::name('audit_record')->whereIn('id', $auditIds)->whereNull('deleted_at')
-                ->field('id,audit_no')->select()->toArray() as $source) {
+            foreach (
+                Db::name('audit_record')->whereIn('id', $auditIds)->whereNull('deleted_at')
+                ->field('id,audit_no')->select()->toArray() as $source
+            ) {
                 $sourceMap['AUDIT:' . $source['id']] = ['no' => $source['audit_no']];
             }
         }

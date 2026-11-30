@@ -13,4 +13,3 @@ return [
         'qms:alert:check' => \app\command\CheckAlerts::class,
     ],
 ];
-

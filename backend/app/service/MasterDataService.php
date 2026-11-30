@@ -208,8 +208,10 @@ class MasterDataService
         if ($resource === 'supplier' && !empty($fields['grade']) && !in_array($fields['grade'], ['A', 'B', 'C', 'D'], true)) {
             throw new BusinessException(422, '供应商等级只能为 A/B/C/D');
         }
-        if ($resource === 'material' && !empty($fields['supplier_id'])
-            && !Db::name('supplier')->where('id', (int) $fields['supplier_id'])->whereNull('deleted_at')->find()) {
+        if (
+            $resource === 'material' && !empty($fields['supplier_id'])
+            && !Db::name('supplier')->where('id', (int) $fields['supplier_id'])->whereNull('deleted_at')->find()
+        ) {
             throw new BusinessException(422, '默认供应商不存在');
         }
         if ($resource === 'material') {
@@ -220,8 +222,10 @@ class MasterDataService
                 throw new BusinessException(422, '物料风险等级只能为 1、2 或 3');
             }
         }
-        if ($resource === 'product' && !empty($fields['customer_id'])
-            && !Db::name('customer')->where('id', (int) $fields['customer_id'])->whereNull('deleted_at')->find()) {
+        if (
+            $resource === 'product' && !empty($fields['customer_id'])
+            && !Db::name('customer')->where('id', (int) $fields['customer_id'])->whereNull('deleted_at')->find()
+        ) {
             throw new BusinessException(422, '客户不存在');
         }
         if ($resource === 'process') {

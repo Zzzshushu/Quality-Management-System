@@ -234,11 +234,21 @@ class NpiService
             $row['can_advance'] = $status === NpiState::IN_PROGRESS && $row['next_stage'] !== null;
             $completionMissing = [];
             if ($status === NpiState::IN_PROGRESS) {
-                if ($stage !== 'MP') $completionMissing[] = 'MP_STAGE';
-                if (empty($row['sample_eval'])) $completionMissing[] = 'SAMPLE_EVAL';
-                if (empty($row['risk_desc'])) $completionMissing[] = 'RISK_DESC';
-                if (empty($row['trial_status'])) $completionMissing[] = 'TRIAL_STATUS';
-                if (empty($row['sip_id']) || (int) ($row['sip_status'] ?? 0) !== 2) $completionMissing[] = 'EFFECTIVE_SIP';
+                if ($stage !== 'MP') {
+                    $completionMissing[] = 'MP_STAGE';
+                }
+                if (empty($row['sample_eval'])) {
+                    $completionMissing[] = 'SAMPLE_EVAL';
+                }
+                if (empty($row['risk_desc'])) {
+                    $completionMissing[] = 'RISK_DESC';
+                }
+                if (empty($row['trial_status'])) {
+                    $completionMissing[] = 'TRIAL_STATUS';
+                }
+                if (empty($row['sip_id']) || (int) ($row['sip_status'] ?? 0) !== 2) {
+                    $completionMissing[] = 'EFFECTIVE_SIP';
+                }
             }
             $row['completion_missing'] = $completionMissing;
             $row['can_complete'] = $status === NpiState::IN_PROGRESS && $completionMissing === [];

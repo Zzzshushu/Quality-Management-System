@@ -58,8 +58,10 @@ class FileService
         $mimeType = (string) $file->getMime();
         $fileSize = (int) $file->getSize();
         $maxSize = (int) env('UPLOAD_MAX_SIZE', 20971520);
-        if (!in_array($extension, self::ALLOWED_EXTENSIONS, true)
-            || !in_array($mimeType, self::ALLOWED_MIME_TYPES, true)) {
+        if (
+            !in_array($extension, self::ALLOWED_EXTENSIONS, true)
+            || !in_array($mimeType, self::ALLOWED_MIME_TYPES, true)
+        ) {
             throw new \app\exception\BusinessException(422, '文件类型或 MIME 类型不允许');
         }
         if ($fileSize > $maxSize) {
@@ -113,8 +115,10 @@ class FileService
         $path = rtrim($rootPath, '\\/') . DIRECTORY_SEPARATOR . 'public' . DIRECTORY_SEPARATOR . $relative;
         $realPath = realpath($path);
         $publicRoot = realpath(rtrim($rootPath, '\\/') . DIRECTORY_SEPARATOR . 'public' . DIRECTORY_SEPARATOR . 'storage');
-        if ($realPath === false || $publicRoot === false || !str_starts_with($realPath, $publicRoot)
-            || !is_file($realPath)) {
+        if (
+            $realPath === false || $publicRoot === false || !str_starts_with($realPath, $publicRoot)
+            || !is_file($realPath)
+        ) {
             throw new \app\exception\BusinessException(4004, '附件文件不存在');
         }
 

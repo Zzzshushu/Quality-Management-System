@@ -73,8 +73,10 @@ class ReportExportService
         }
 
         $elapsed = max(0, time() - (int) ($task['created_at'] ?? time()));
-        if (in_array($task['status'], [ReportExportState::STATUS_PENDING, ReportExportState::STATUS_RUNNING], true)
-            && $elapsed > ReportExportState::MAX_TIMEOUT_SECONDS) {
+        if (
+            in_array($task['status'], [ReportExportState::STATUS_PENDING, ReportExportState::STATUS_RUNNING], true)
+            && $elapsed > ReportExportState::MAX_TIMEOUT_SECONDS
+        ) {
             $task = $this->updateTask($fileId, [
                 'status' => ReportExportState::STATUS_FAILED,
                 'error_message' => '导出任务超过 900 秒未完成',
