@@ -32,6 +32,11 @@ class VerifyBackup extends Command
             $output->writeln(sprintf('<%s>[%s] %s</%s>', $tag, $ok ? 'PASS' : 'FAIL', $name, $tag));
         }
         $output->writeln(sprintf('<info>表数：%d；物理外键：%d</info>', $result['tables'], $result['foreign_keys']));
+        $output->writeln(sprintf(
+            '<info>binlog 位点：%s:%d</info>',
+            $result['binlog_file'] ?? '-',
+            $result['binlog_position'] ?? 0
+        ));
 
         if (!$result['ok']) {
             return 1;

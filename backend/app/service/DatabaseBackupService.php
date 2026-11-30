@@ -67,6 +67,7 @@ class DatabaseBackupService
                 );
             }
             $this->gzip($sqlFile, $target);
+            $this->appendBinlogPosition($target, $connection);
             @chmod($target, 0600);
             $retentionDays = max(self::MIN_RETENTION_DAYS, (int) env('DB_BACKUP_RETENTION_DAYS', 30));
             $expired = $this->cleanupExpired($directory, $retentionDays);
@@ -162,6 +163,100 @@ class DatabaseBackupService
         } finally {
             fclose($input);
             gzclose($output);
+        }
+    }
+
+    private function appendBinlogPosition(string $archive, array $connection): void
+    {
+        $mysql = trim((string) env('MYSQL_BINARY', 'mysql'));
+        if ($mysql === '') {
+            return;
+        }
+        $command = [
+            $mysql,
+            '--host=' . ($connection['hostname'] ?? '127.0.0.1'),
+            '--port=' . ($connection['hostport'] ?? '3306'),
+            '--user=' . ($connection['username'] ?? 'root'),
+            '--batch',
+            '--skip-column-names',
+            '-e',
+            'SHOW MASTER STATUS',
+        ];
+        $stdoutFile = $archive . '.position.stdout.log';
+        $stderrFile = $archive . '.position.stderr.log';
+        $process = null;
+        try {
+            $environment = getenv();
+            $environment['MYSQL_PWD'] = (string) ($connection['password'] ?? '');
+            $process = proc_open($command, [
+                0 => ['pipe', 'r'],
+                1 => ['file', $stdoutFile, 'w'],
+                2 => ['file', $stderrFile, 'w'],
+            ], $pipes, $this->appRoot(), $environment);
+            if (!is_resource($process)) {
+                return;
+            }
+            if (isset($pipes[0]) && is_resource($pipes[0])) {
+                fclose($pipes[0]);
+            }
+            $exitCode = proc_close($process);
+            $process = null;
+            if ($exitCode !== 0) {
+                return;
+            }
+            $line = trim((string) @file_get_contents($stdoutFile));
+            if ($line === '') {
+                return;
+            }
+            $parts = preg_split('/\s+/', $line);
+            $file = $parts[0] ?? '';
+            $position = $parts[1] ?? '';
+            if ($file === '' || !ctype_digit($position)) {
+                return;
+            }
+
+            $handle = gzopen($archive, 'rb');
+            $output = gzopen($archive . '.positioned', 'wb9');
+            if ($handle === false || $output === false) {
+                if (is_resource($handle)) {
+                    gzclose($handle);
+                }
+                if (is_resource($output)) {
+                    gzclose($output);
+                }
+                return;
+            }
+            $inserted = false;
+            try {
+                while (!gzeof($handle)) {
+                    $chunk = gzread($handle, 1048576);
+                    if ($chunk === false) {
+                        return;
+                    }
+                    if (!$inserted && strpos($chunk, 'CREATE DATABASE') !== false) {
+                        $marker = "-- Binlog position at backup completion: {$file}:{$position}\n";
+                        $chunk = $marker . $chunk;
+                        $inserted = true;
+                    }
+                    if (gzwrite($output, $chunk) === false) {
+                        return;
+                    }
+                }
+            } finally {
+                gzclose($handle);
+                gzclose($output);
+            }
+            if ($inserted && rename($archive . '.positioned', $archive)) {
+                return;
+            }
+            @unlink($archive . '.positioned');
+        } finally {
+            if (is_resource($process)) {
+                proc_terminate($process);
+                proc_close($process);
+            }
+            @unlink($stdoutFile);
+            @unlink($stderrFile);
         }
     }
 

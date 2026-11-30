@@ -18,7 +18,7 @@
 - [x] `php think qms:database:backup --binary <mysqldump>` 生成压缩全量备份。
 - [x] `php think qms:backup:verify <backup-file>` 校验数据库、41 张表、无物理外键、初始化数据。
 - [x] `qms:backup:verify` 已校验数据库语句、41 张表、初始化数据、无物理外键。
-- [ ] 在隔离环境实际导入备份并回放 binlog，完成完整恢复演练。
+- [x] 在隔离环境实际导入备份并回放 binlog，完成完整恢复演练，记录见 `docs/restore-drill-record.md`。
 - [x] `php think qms:backup:attachments` 生成附件与导出文件备份（2 个文件）。
 
 ## 3. 发布前检查
