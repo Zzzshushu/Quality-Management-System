@@ -242,6 +242,12 @@ button.secondary:hover {
   }
 }
 /* #ifdef H5 */
+/* Keep native fields and the inner controls rendered by uni-app aligned. */
+uni-page-body :is(input, select, textarea),
+uni-page-body :is(.uni-input-placeholder, .uni-textarea-placeholder) {
+  font-size: 10pt;
+}
+
 /* uni-app renders its H5 button component as uni-button. */
 .workspace :is(uni-button, button):is(.primary, .secondary, .danger, .success, .create-button, .primary-button, .patrol-button, .danger-solid, .approve, .reject, .small) {
   display: inline-flex;
