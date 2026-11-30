@@ -163,12 +163,13 @@ onBeforeUnmount(stopPolling);
             ></view
           >
           <view class="report-options">
-            <view
+            <button
               v-for="item in reportOptions"
               :key="item.value"
               class="report-option"
               :class="{ active: form.report_type === item.value }"
               @click="form.report_type = item.value"
+              :aria-pressed="form.report_type === item.value"
             >
               <view class="option-top"
                 ><view class="option-radio"><view v-if="form.report_type === item.value" /></view
@@ -176,7 +177,7 @@ onBeforeUnmount(stopPolling);
                 ><text class="option-tag">{{ item.tag }}</text></view
               >
               <view class="option-desc">{{ item.desc }}</view>
-            </view>
+            </button>
           </view>
 
           <view class="filter-grid">
@@ -213,7 +214,7 @@ onBeforeUnmount(stopPolling);
           <view class="panel task-panel">
             <view class="panel-head"
               ><view
-                ><view class="panel-title">导出任务</view><view class="panel-sub">POST /api/report/export</view></view
+                ><view class="panel-title">导出任务</view><view class="panel-sub">查看生成进度并下载文件</view></view
               ><view class="status-pill" :class="`status-${(task?.status || 'IDLE').toLowerCase()}`">{{
                 statusText
               }}</view></view
@@ -234,24 +235,8 @@ onBeforeUnmount(stopPolling);
               >
             </view>
             <view v-else class="empty-task"
-              ><view class="empty-icon">XL</view><view>提交报表后会在这里显示生成进度与 file_path。</view></view
+              ><view class="empty-icon">XL</view><view>生成 Excel 后，这里会显示进度和下载入口。</view></view
             >
-          </view>
-
-          <view class="panel pipeline-panel">
-            <view class="panel-title">处理链路</view>
-            <view class="pipeline-row"
-              ><text>1</text><view><strong>创建任务</strong><span>qms_file 登记 file_path 与申请人</span></view></view
-            >
-            <view class="pipeline-row"
-              ><text>2</text
-              ><view><strong>后台执行</strong><span>php think qms:report:export &lt;task_id&gt;</span></view></view
-            >
-            <view class="pipeline-row"
-              ><text>3</text
-              ><view><strong>下载文件</strong><span>生成 /storage/export/*.xlsx 并回写大小</span></view></view
-            >
-            <view class="pipeline-foot">数据库仍为 41 张表，无新增物理外键。</view>
           </view>
         </view>
       </view>
@@ -562,48 +547,6 @@ onBeforeUnmount(stopPolling);
   font-size: 13px;
   font-weight: 800;
 }
-.pipeline-panel .panel-title {
-  margin-bottom: 15px;
-}
-.pipeline-row {
-  display: flex;
-  gap: 11px;
-  padding: 10px 0;
-  border-bottom: 1px solid #f0f3f8;
-}
-.pipeline-row > text {
-  width: 22px;
-  height: 22px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  border-radius: 7px;
-  color: #2f70cc;
-  background: #edf4ff;
-  font-size: 10px;
-  font-weight: 800;
-}
-.pipeline-row view {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.pipeline-row strong {
-  color: #3b4d68;
-  font-size: 11px;
-}
-.pipeline-row span {
-  color: var(--qms-text-secondary);
-  font-size: 9px;
-  line-height: 1.5;
-  word-break: break-all;
-}
-.pipeline-foot {
-  margin-top: 13px;
-  color: var(--qms-text-secondary);
-  font-size: 9px;
-}
 @keyframes pulse {
   0%,
   100% {
@@ -644,5 +587,14 @@ onBeforeUnmount(stopPolling);
   .panel {
     padding: 16px;
   }
+}
+.report-option { width: 100%; margin: 0; text-align: left; line-height: 1.45; }
+.report-option::after { border: 0; }
+.form-panel .actions { align-items: center; gap: 10px; }
+.form-panel .actions .primary { margin-inline-start: auto; }
+.task-file, .task-path { overflow-wrap: anywhere; }
+@media (max-width: 540px) {
+  .report-page .filter-grid { grid-template-columns: minmax(0, 1fr); }
+  .form-panel .actions .primary { width: 100%; margin: 0; }
 }
 </style>

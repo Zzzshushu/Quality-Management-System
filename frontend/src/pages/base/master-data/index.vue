@@ -441,4 +441,6 @@ onLoad(async (options) => {
   color: #c93333;
   margin-left: 3px;
 }
+.table td:nth-child(2) { min-width: 150px; white-space: normal; overflow-wrap: anywhere; }
+.workspace-dialog .form-item { min-width: 0; }
 </style>

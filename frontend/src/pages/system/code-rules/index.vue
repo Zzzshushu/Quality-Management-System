@@ -173,4 +173,6 @@ onMounted(load);
   gap: 10px;
   margin-top: 22px;
 }
+.table :is(th, td):nth-child(4), .table :is(th, td):nth-child(5) { text-align: right; font-variant-numeric: tabular-nums; }
+.table td:nth-child(2) { font-family: ui-monospace, monospace; }
 </style>

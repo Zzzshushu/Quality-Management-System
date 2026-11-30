@@ -321,4 +321,7 @@ onMounted(load);
 .permission-item > view:nth-child(2) {
   flex: 1;
 }
+.grant-modal .workspace-dialog-body { background: var(--qms-surface-muted); }
+.grant-modal .workspace-dialog-body > view + view { margin-top: 10px; }
+.table td:nth-child(5) { font-variant-numeric: tabular-nums; }
 </style>

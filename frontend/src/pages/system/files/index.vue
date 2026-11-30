@@ -92,4 +92,6 @@ onMounted(load);
   padding: 5px 9px;
   font-size: 12px;
 }
+.table td:first-child { min-width: 180px; max-width: 340px; white-space: normal; overflow-wrap: anywhere; }
+.table :is(th, td):nth-child(3) { text-align: right; font-variant-numeric: tabular-nums; }
 </style>

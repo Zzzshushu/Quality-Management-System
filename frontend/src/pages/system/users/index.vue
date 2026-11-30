@@ -386,4 +386,7 @@ onMounted(async () => {
   display: flex;
   align-items: center;
 }
+.table td:nth-child(5) { max-width: 200px; white-space: normal; overflow-wrap: anywhere; }
+.roles { padding: 12px; border: 1px solid var(--qms-border); border-radius: 8px; }
+.role-option:focus-visible { outline: 2px solid var(--qms-primary); }
 </style>

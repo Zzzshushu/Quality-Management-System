@@ -309,4 +309,7 @@ onMounted(loadTypes);
     grid-template-columns: 1fr;
   }
 }
+.dict-layout > view { min-width: 0; }
+.item-panel .table td:nth-child(2) { min-width: 120px; white-space: normal; overflow-wrap: anywhere; }
+.type-panel .toolbar { align-items: flex-start; }
 </style>

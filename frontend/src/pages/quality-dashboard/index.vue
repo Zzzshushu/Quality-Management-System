@@ -801,4 +801,13 @@ button {
     padding: 15px;
   }
 }
+.summary-grid, .main-grid, .lower-grid { min-width: 0; }
+.summary-card, .panel, .filter-field { min-width: 0; }
+.summary-card, .kpi-metric { font-variant-numeric: tabular-nums; }
+.filter-panel { align-items: end; }
+@media (max-width: 540px) {
+  .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .filter-panel { grid-template-columns: minmax(0, 1fr); }
+  .filter-actions { flex-wrap: wrap; }
+}
 </style>

@@ -100,4 +100,6 @@ onMounted(load);
   color: #a52f2f;
   background: #fff0f0;
 }
+.table td:nth-child(7) { min-width: 175px; max-width: 320px; white-space: normal; overflow-wrap: anywhere; font-family: ui-monospace, monospace; }
+.table :is(th, td):nth-child(9) { text-align: right; font-variant-numeric: tabular-nums; }
 </style>

@@ -110,4 +110,7 @@ async function submit() {
   color: var(--qms-text-secondary);
   font-size: 12px;
 }
+.login-panel { padding: clamp(20px, 6vw, 36px); }
+.form .error { padding: 9px 11px; border-radius: 7px; background: var(--qms-danger-soft); }
+.login-button:focus-visible { outline: 2px solid var(--qms-heading); outline-offset: 3px; }
 </style>

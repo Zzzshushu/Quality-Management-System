@@ -204,4 +204,6 @@ onMounted(load);
   gap: 10px;
   margin-top: 22px;
 }
+.table td:first-child { min-width: 150px; }
+.table td:nth-child(2) { color: var(--qms-text-secondary); }
 </style>
