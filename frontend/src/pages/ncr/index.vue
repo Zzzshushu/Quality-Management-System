@@ -71,6 +71,10 @@ function capaStatus(value) {
   return { 1: '进行中', 2: '待验证', 3: '已关闭' }[Number(value)] || '-';
 }
 
+function capaVerification(value) {
+  return { 1: '验证有效', 2: '验证无效', 3: '待验证' }[Number(value)] || '未验证';
+}
+
 function actionText(row) {
   if (row.next_action === 'MRB_REVIEW') return '待 MRB 评审';
   if (row.next_action === 'DISPOSE') return '待执行处置';
@@ -247,8 +251,7 @@ onMounted(loadList);
     <view class="panel table-panel">
       <view class="section-head"
         ><view
-          ><view class="section-title">NCR 清单</view
-          ><view class="section-sub">共 {{ total }} 条，CAPA 仅展示 B 负责模块的关联状态</view></view
+          ><view class="section-title">NCR 清单</view><view class="section-sub">共 {{ total }} 条</view></view
         ></view
       >
       <view class="table-wrap">
@@ -302,7 +305,9 @@ onMounted(loadList);
               <td>
                 <view v-for="capa in row.capas" :key="capa.id" class="capa-item"
                   ><text class="strong">{{ capa.capa_no }}</text
-                  ><view class="sub">{{ capaStatus(capa.status) }} · 到期 {{ capa.due_date || '-' }}</view></view
+                  ><view class="sub">{{ capaStatus(capa.status) }} · {{ capaVerification(capa.verify_result) }}</view
+                  ><view v-if="capa.due_date" class="sub">到期 {{ capa.due_date }}</view></view
+                >
                 ><view v-if="!row.capas?.length" class="muted">未关联</view>
               </td>
               <td class="actions">

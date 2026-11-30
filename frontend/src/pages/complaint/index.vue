@@ -2,6 +2,10 @@
 import { computed, onMounted, reactive, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import AppShell from '../../components/AppShell.vue';
+import SearchableRecordSelect from '../../components/SearchableRecordSelect.vue';
+import { userApi } from '../../api/system';
+import { ncrApi } from '../../api/ncr';
+import { auditApi } from '../../api/m10';
 import { baseDataApi } from '../../api/base';
 import { capaApi, complaintApi, eightDApi } from '../../api/m08';
 import { useAuthStore } from '../../store/auth';
@@ -38,6 +42,33 @@ const complaintForm = reactive(emptyComplaint());
 const reportForm = reactive(emptyReport());
 const capaForm = reactive(emptyCapa());
 const verifyForm = reactive({ verify_result: 1 });
+const capaSourceLabel = ref('');
+const capaSources = {
+  NCR: { permission: 'ncr:list', list: ncrApi.list, number: 'ncr_no' },
+  COMPLAINT: { permission: 'cmp:list', list: complaintApi.list, number: 'complaint_no' },
+  '8D': { permission: 'd8:list', list: eightDApi.list, number: 'report_no' },
+  AUDIT: { permission: 'audit:list', list: auditApi.list, number: 'audit_no' }
+};
+const capaSourceLookup = computed(() => capaSources[capaForm.source_type]);
+
+async function searchHandlers(keyword) {
+  const result = await userApi.list({ page: 1, page_size: 30, status: 1, keyword });
+  return (result.list || []).map((user) => ({
+    id: user.id,
+    label: user.real_name && user.real_name !== user.username ? `${user.real_name}（${user.username}）` : user.username
+  }));
+}
+
+async function searchCapaSources(keyword) {
+  const source = capaSourceLookup.value;
+  const result = await source.list({ page: 1, page_size: 30, keyword });
+  return (result.list || []).map((row) => ({ id: row.id, label: row[source.number] }));
+}
+
+function resetCapaSource() {
+  capaForm.source_id = '';
+  capaSourceLabel.value = '';
+}
 
 const tabs = computed(() =>
   [
@@ -375,6 +406,7 @@ async function submitReport() {
 }
 
 async function submitReportState(row, targetStatus) {
+  error.value = '';
   try {
     await eightDApi.submit({ id: row.id, target_status: targetStatus });
     uni.showToast({ title: targetStatus === 2 ? '已提交审核' : '8D 已关闭', icon: 'success' });
@@ -384,8 +416,9 @@ async function submitReportState(row, targetStatus) {
   }
 }
 
-function openCapaCreate(sourceType = 'COMPLAINT', sourceId = '') {
+function openCapaCreate(sourceType = 'COMPLAINT', sourceId = '', sourceLabel = '') {
   resetDialog();
+  capaSourceLabel.value = sourceLabel;
   Object.assign(capaForm, emptyCapa(), {
     source_type: sourceType,
     source_id: sourceId,
@@ -398,6 +431,7 @@ function openCapaCreate(sourceType = 'COMPLAINT', sourceId = '') {
 function openCapaEdit(row) {
   resetDialog();
   current.value = row;
+  capaSourceLabel.value = row.source_no || '';
   Object.assign(capaForm, {
     id: row.id,
     source_type: row.source_type,
@@ -543,11 +577,26 @@ onMounted(() => {
             <label class="form-field"
               ><text>影响数量</text><input v-model="complaintForm.qty_affected" placeholder="DECIMAL 18,4"
             /></label>
-            <label class="form-field"
-              ><text>处理人 ID</text><input v-model="complaintForm.handler_id" type="number" placeholder="默认当前用户"
+            <SearchableRecordSelect
+              v-if="auth.hasPermission('system:user:list')"
+              v-model="complaintForm.handler_id"
+              label="处理人"
+              placeholder="按姓名或账号搜索"
+              empty-label="默认当前用户"
+              :selected-label="current?.handler_name || auth.displayName"
+              :search="searchHandlers"
+            />
+            <label v-else class="form-field"
+              ><text>处理人</text
+              ><input
+                v-model="complaintForm.handler_id"
+                type="number"
+                placeholder="无用户名录权限，留空则保留默认处理人"
             /></label>
             <label class="check-field"
-              ><input v-model="complaintForm.need_8d" type="checkbox" /><text>需要 8D 改进</text></label
+              ><switch :checked="complaintForm.need_8d" @change="complaintForm.need_8d = $event.detail.value" /><text
+                >需要 8D 改进</text
+              ></label
             >
             <label class="form-field full"
               ><text>投诉内容</text
@@ -573,7 +622,9 @@ onMounted(() => {
               ><textarea v-model="complaintForm.reply" maxlength="255" placeholder="填写回复客户的内容" />
             </label>
             <label class="check-field"
-              ><input v-model="complaintForm.close" type="checkbox" /><text>回复后关闭客诉（需 8D 已关闭）</text></label
+              ><switch :checked="complaintForm.close" @change="complaintForm.close = $event.detail.value" /><text
+                >回复后关闭客诉（需 8D 已关闭）</text
+              ></label
             >
           </template>
         </view>
@@ -622,7 +673,7 @@ onMounted(() => {
           <template v-if="dialogMode !== 'capa-verify'">
             <label class="form-field"
               ><text>来源类型</text
-              ><select v-model="capaForm.source_type">
+              ><select v-model="capaForm.source_type" @change="resetCapaSource">
                 <option value="NCR">NCR</option>
                 <option value="COMPLAINT">客诉</option>
                 <option value="8D">8D</option>
@@ -630,8 +681,19 @@ onMounted(() => {
                 <option value="OTHER">其他</option>
               </select></label
             >
-            <label class="form-field"
-              ><text>来源记录 ID</text><input v-model="capaForm.source_id" type="number" placeholder="可选"
+            <SearchableRecordSelect
+              v-if="capaSourceLookup && auth.hasPermission(capaSourceLookup.permission)"
+              :key="capaForm.source_type"
+              v-model="capaForm.source_id"
+              label="来源单据"
+              placeholder="按单号搜索"
+              empty-label="不关联单据"
+              :selected-label="capaSourceLabel"
+              :search="searchCapaSources"
+            />
+            <label v-else class="form-field"
+              ><text>来源记录 ID（可选）</text
+              ><input v-model="capaForm.source_id" type="number" placeholder="手动关联记录"
             /></label>
             <label class="form-field full"
               ><text>问题描述 *</text
@@ -833,7 +895,7 @@ onMounted(() => {
                   <button
                     v-if="auth.hasPermission('capa:save')"
                     class="small secondary"
-                    @click="openCapaCreate('COMPLAINT', row.id)"
+                    @click="openCapaCreate('COMPLAINT', row.id, row.complaint_no)"
                   >
                     建 CAPA
                   </button>
@@ -945,7 +1007,7 @@ onMounted(() => {
                   <button
                     v-if="auth.hasPermission('capa:save')"
                     class="small secondary"
-                    @click="openCapaCreate('8D', row.id)"
+                    @click="openCapaCreate('8D', row.id, row.report_no)"
                   >
                     建 CAPA
                   </button>

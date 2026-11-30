@@ -540,9 +540,11 @@ onMounted(loadAll);
               <tbody>
                 <tr v-for="row in improvements" :key="row.id">
                   <td>
-                    <view class="strong">{{ row.improve_no }}</view><view class="sub">{{
-                      row.verify_name || '待验证'
-                    }}</view>
+                    <view class="strong">{{ row.improve_no }}</view><view
+                      v-if="row.verify_name && (Number(row.status) !== 1 || Number(row.verify_result) === 2)"
+                      class="sub"
+                      >{{ row.verify_name }}</view
+                    >
                   </td>
                   <td>
                     <view>{{ row.supplier_name || '-' }}</view><view class="sub">{{ row.supplier_code || '-' }}</view>

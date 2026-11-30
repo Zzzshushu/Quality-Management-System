@@ -126,6 +126,7 @@ php backend/think qms:create-admin admin 系统管理员 --password "至少十�
 ## M14 报表导出契约迁移
 
 - `migrations/20261128_12_m14_report_export_contract.sql`：将报表导出设为 `pages/report/index` 页面菜单，补齐 `report:export` 权限，并授权管理员、品质主管和 QE。
+- `migrations/20261128_13_m14_expand_file_mime_type.sql`：在启用报表导出前执行，将 `qms_file.mime_type` 扩至 128 字符，以完整保存 XLSX MIME 类型。已有更宽字段时无需调整，脚本可重复执行。
 - M14 复用冻结表 `qms_file` 登记导出任务、`file_path`、文件大小和申请人，不新增表、字段或物理外键；数据库保持 41 张表。
 - 异步任务元数据保存在 `storage/report-exports/`，生成结果保存在 `public/storage/export/`，后台命令为 `qms:report:export`。
 - 已有环境在 M13 迁移之后执行该迁移；脚本可重复执行并恢复角色权限关联。

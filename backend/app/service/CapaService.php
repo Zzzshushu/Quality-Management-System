@@ -65,7 +65,9 @@ class CapaService
             $data['source_type'] ?? $existing['source_type'] ?? 'OTHER',
             true
         );
-        $sourceId = (int) ($data['source_id'] ?? $existing['source_id'] ?? 0) ?: null;
+        $sourceId = array_key_exists('source_id', $data)
+            ? ((int) $data['source_id'] ?: null)
+            : ($sourceType === ($existing['source_type'] ?? null) ? ((int) ($existing['source_id'] ?? 0) ?: null) : null);
         if ($sourceId !== null) {
             $this->assertSource($sourceType, $sourceId);
         }
@@ -175,6 +177,7 @@ class CapaService
         $ncrIds = [];
         $complaintIds = [];
         $reportIds = [];
+        $auditIds = [];
         foreach ($rows as $row) {
             $sourceId = (int) ($row['source_id'] ?? 0);
             if ($sourceId <= 0) {
@@ -186,6 +189,8 @@ class CapaService
                 $complaintIds[] = $sourceId;
             } elseif ($row['source_type'] === '8D') {
                 $reportIds[] = $sourceId;
+            } elseif ($row['source_type'] === 'AUDIT') {
+                $auditIds[] = $sourceId;
             }
         }
         $sourceMap = [];
@@ -211,6 +216,14 @@ class CapaService
                 ->field('id,report_no,d2_problem,status')->select()->toArray() as $source
             ) {
                 $sourceMap['8D:' . $source['id']] = ['no' => $source['report_no'], 'problem' => $source['d2_problem'], 'status' => $source['status']];
+            }
+        }
+        if ($auditIds !== []) {
+            foreach (
+                Db::name('audit_record')->whereIn('id', $auditIds)->whereNull('deleted_at')
+                ->field('id,audit_no')->select()->toArray() as $source
+            ) {
+                $sourceMap['AUDIT:' . $source['id']] = ['no' => $source['audit_no']];
             }
         }
         $userIds = $this->positiveIds(array_merge(

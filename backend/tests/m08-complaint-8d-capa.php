@@ -1,6 +1,6 @@
 <?php
 
-$base = 'http://127.0.0.1:8000';
+$base = rtrim(getenv('API_BASE_URL') ?: 'http://127.0.0.1:8000', '/');
 $assertions = 0;
 $token = '';
 $customerId = 0;
@@ -52,6 +52,12 @@ function ok8(bool $condition, string $message): void
 }
 
 try {
+    $testUsername = getenv('QMS_TEST_USERNAME');
+    $testPassword = getenv('QMS_TEST_PASSWORD');
+    if ($testUsername === false || $testUsername === '' || $testPassword === false || $testPassword === '') {
+        throw new RuntimeException('Set QMS_TEST_USERNAME and QMS_TEST_PASSWORD to an authorized QMS application test account.');
+    }
+
     $env = parse_ini_file(__DIR__ . '/../.env', false, INI_SCANNER_RAW);
     $pdo = new PDO(
         'mysql:host=' . $env['DB_HOST'] . ';port=' . $env['DB_PORT'] . ';dbname=' . $env['DB_NAME'] . ';charset=utf8mb4',
@@ -61,8 +67,8 @@ try {
     );
     $prefix = $env['DB_PREFIX'];
 
-    $login = api8('POST', '/api/login', ['username' => 'admin', 'password' => 'Admin@123456']);
-    ok8(($login['code'] ?? -1) === 0, 'admin login');
+    $login = api8('POST', '/api/login', ['username' => $testUsername, 'password' => $testPassword]);
+    ok8(($login['code'] ?? -1) === 0, 'test account login');
     $token = $login['data']['token'];
     $adminId = (int) ($login['data']['user']['id'] ?? 0);
     ok8($adminId > 0, 'login exposes administrator id');
@@ -197,12 +203,29 @@ try {
     $capaNo = (string) ($capa['data']['capa_no'] ?? '');
     ok8($capaId > 0 && (int) ($capa['data']['status'] ?? 0) === 1, 'CAPA starts in progress');
 
+    $unlinkedCapa = api8('POST', '/api/capa/save', [
+        'id' => $capaId,
+        'source_id' => null,
+    ], $token);
+    ok8(($unlinkedCapa['code'] ?? -1) === 0
+        && array_key_exists('source_id', $unlinkedCapa['data'])
+        && $unlinkedCapa['data']['source_id'] === null, 'explicit null clears the existing CAPA source');
+
+    $relinkedCapa = api8('POST', '/api/capa/save', [
+        'id' => $capaId,
+        'source_type' => 'COMPLAINT',
+        'source_id' => $complaintId,
+    ], $token);
+    ok8(($relinkedCapa['code'] ?? -1) === 0
+        && ($relinkedCapa['data']['source_no'] ?? '') === $complaintNo, 'CAPA can be linked again by selecting its source');
+
     $pendingVerify = api8('POST', '/api/capa/save', [
         'id' => $capaId,
         'status' => 2,
     ], $token);
     ok8(($pendingVerify['code'] ?? -1) === 0, 'submit CAPA for effect verification');
     ok8((int) ($pendingVerify['data']['status'] ?? 0) === 2 && (int) ($pendingVerify['data']['verify_result'] ?? 0) === 3, 'CAPA moves to pending verification');
+    ok8((int) ($pendingVerify['data']['source_id'] ?? 0) === $complaintId, 'omitting the CAPA source preserves its association');
 
     $invalidResult = api8('POST', '/api/capa/verify', [
         'id' => $capaId,
@@ -223,6 +246,18 @@ try {
     ], $token);
     ok8(($validResult['code'] ?? -1) === 0, 'record effective CAPA verification');
     ok8((int) ($validResult['data']['status'] ?? 0) === 3 && (int) ($validResult['data']['verify_result'] ?? 0) === 1, 'effective verification closes CAPA');
+
+    $repeatedVerify = api8('POST', '/api/capa/verify', [
+        'id' => $capaId,
+        'verify_result' => 2,
+    ], $token);
+    ok8((int) ($repeatedVerify['code'] ?? -1) === 4009, 'closed CAPA rejects repeated verification');
+
+    $closedEdit = api8('POST', '/api/capa/save', [
+        'id' => $capaId,
+        'problem_desc' => 'Closed CAPA must retain its existing description',
+    ], $token);
+    ok8((int) ($closedEdit['code'] ?? -1) === 4009, 'closed CAPA rejects edits');
 
     $capaList = api8('GET', '/api/capa/list?page=1&page_size=10&status=3&verify_result=1&keyword=' . urlencode($capaNo), null, $token);
     ok8(($capaList['code'] ?? -1) === 0 && (int) ($capaList['data']['total'] ?? 0) === 1, 'CAPA list filters closed verified record');

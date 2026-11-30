@@ -374,8 +374,8 @@ onMounted(() => {
             ><text>样品类型</text
             ><select v-model="sampleFilters.sample_type">
               <option value="">全部</option>
-              <option value="1">测试</option>
-              <option value="2">承认</option>
+              <option value="1">承认</option>
+              <option value="2">测试</option>
             </select></label
           >
           <label class="field"
@@ -421,7 +421,7 @@ onMounted(() => {
                 </td>
                 <td>{{ row.source_name || row.source_type || '-' }}</td>
                 <td>
-                  <span class="badge" :class="Number(row.sample_type) === 2 ? 'review' : ''">{{
+                  <span class="badge" :class="Number(row.sample_type) === 1 ? 'review' : ''">{{
                     row.sample_type_name
                   }}</span>
                 </td>
