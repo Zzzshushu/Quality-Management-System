@@ -1,9 +1,14 @@
 <script setup>
-import { onMounted, computed } from 'vue';
+import { onMounted, computed, ref } from 'vue';
 import { useAuthStore } from '../store/auth';
 
 const auth = useAuthStore();
 const emit = defineEmits(['ready']);
+
+const props = defineProps({ workspaceLayout: Boolean });
+const navOpen = ref(false);
+const route = getCurrentPages().at(-1)?.route;
+const isHome = route === 'pages/workbench/index';
 
 const roots = computed(() => auth.menuItems);
 const pageTitle = computed(() => {
@@ -77,7 +82,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <view class="shell">
+  <view class="shell" :class="{ workspace: props.workspaceLayout, 'nav-open': navOpen }">
     <view class="sidebar">
       <view class="brand" @click="goHome">
         <view class="brand-mark">Q</view>
@@ -87,13 +92,13 @@ onMounted(async () => {
         </view>
       </view>
       <scroll-view scroll-y class="nav-scroll">
-        <view class="nav-home" @click="goHome">工作台</view>
+        <view class="nav-home" :class="{ selected: props.workspaceLayout && isHome }" @click="goHome">工作台</view>
         <view v-for="root in roots" :key="root.id" class="nav-group">
           <view class="nav-title">{{ root.perm_name }}</view>
           <view
             v-for="child in (root.children || []).filter((item) => Number(item.perm_type) === 1)"
             :key="child.id"
-            class="nav-item"
+            class="nav-item" :class="{ selected: props.workspaceLayout && child.component === route }"
             @click="goMenu(child)"
             >{{ child.perm_name }}</view
           >
@@ -102,7 +107,10 @@ onMounted(async () => {
     </view>
     <view class="main">
       <view class="topbar">
-        <view class="page-title">{{ pageTitle }}</view>
+        <view class="page-heading">
+          <button v-if="props.workspaceLayout" class="nav-toggle" :aria-expanded="navOpen" @click="navOpen = !navOpen">菜单</button>
+          <view class="page-title">{{ pageTitle }}</view>
+        </view>
         <view class="top-actions">
           <view class="user-name">{{ auth.displayName }}</view>
           <view class="text-button" @click="uni.navigateTo({ url: '/pages/profile/index' })">账号安全</view>
@@ -247,6 +255,88 @@ onMounted(async () => {
   }
   .topbar {
     padding: 0 14px;
+  }
+}
+.nav-toggle {
+  display: none;
+}
+.workspace {
+  --qms-accent: #185cba;
+  --qms-border: #dce5ef;
+  --qms-ink: #182a42;
+  --qms-muted: #52647b;
+  background: #f2f5f9;
+  color: var(--qms-ink);
+}
+.workspace .sidebar {
+  width: 224px;
+  height: 100vh;
+  background: #fff;
+  color: var(--qms-ink);
+  border-right: 1px solid var(--qms-border);
+}
+.workspace .brand {
+  border-bottom-color: var(--qms-border);
+}
+.workspace .brand-title,
+.workspace .nav-item {
+  color: var(--qms-ink);
+}
+.workspace .nav-title,
+.workspace .brand-sub {
+  color: var(--qms-muted);
+}
+.workspace .nav-home:hover,
+.workspace .nav-item:hover,
+.workspace .selected {
+  background: #e8f1ff;
+  color: var(--qms-accent);
+}
+.workspace .selected {
+  box-shadow: inset 3px 0 var(--qms-accent);
+  font-weight: 700;
+}
+.workspace .nav-scroll,
+.workspace .content {
+  min-height: 0;
+}
+.workspace .page-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+@media (max-width: 820px) {
+  .workspace .sidebar {
+    display: none;
+    width: 100%;
+    height: auto;
+    border-right: 0;
+  }
+  .workspace.nav-open .sidebar {
+    display: flex;
+  }
+  .workspace .nav-toggle {
+    display: block;
+    margin: 0;
+    padding: 6px 8px;
+    line-height: 1.4;
+    font-size: 13px;
+    color: var(--qms-accent);
+    background: #e8f1ff;
+  }
+  .workspace .topbar {
+    min-height: 56px;
+    height: auto;
+    padding-block: 8px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .workspace .page-title {
+    font-size: 15px;
+  }
+  .workspace .top-actions {
+    gap: 10px;
+    font-size: 12px;
   }
 }
 </style>

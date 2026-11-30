@@ -4,15 +4,14 @@ import AppShell from '../../components/AppShell.vue';
 import { useAuthStore } from '../../store/auth';
 
 const auth = useAuthStore();
-const cards = computed(() => {
-  const items = [];
-  for (const root of auth.menuItems) {
-    for (const child of root.children || []) {
-      if (Number(child.perm_type) === 1) items.push(child);
-    }
-  }
-  return items.slice(0, 8);
-});
+const groups = computed(() =>
+  auth.menuItems
+    .map((root) => ({
+      ...root,
+      entries: (root.children || []).filter((item) => Number(item.perm_type) === 1 && item.component)
+    }))
+    .filter((root) => root.entries.length)
+);
 
 function open(item) {
   const query = (item.path || '').split('?')[1];
@@ -21,23 +20,26 @@ function open(item) {
 </script>
 
 <template>
-  <AppShell>
+  <AppShell workspace-layout>
     <view class="hero">
       <view>
-        <view class="eyebrow">QMS OPERATIONS</view>
         <view class="hero-title">品质工作台</view>
-        <view class="hero-sub">检验标准、基础数据与系统权限的统一工作入口</view>
+        <view class="hero-sub">按业务模块进入日常品质工作</view>
       </view>
       <view class="hero-stat">
         <view class="hero-number">{{ auth.permissions.length }}</view>
         <view class="hero-label">已授权权限点</view>
       </view>
     </view>
-    <view v-if="cards.length" class="card-grid">
-      <view v-for="item in cards" :key="item.id" class="entry-card" @click="open(item)">
-        <view class="entry-dot"></view>
-        <view class="entry-name">{{ item.perm_name }}</view>
-        <view class="entry-desc">{{ item.path || '业务功能入口' }}</view>
+    <view v-if="groups.length">
+      <view v-for="group in groups" :key="group.id" class="entry-group">
+        <view class="group-title">{{ group.perm_name }}</view>
+        <view class="card-grid">
+          <button v-for="item in group.entries" :key="item.id" class="entry-card" @click="open(item)">
+            <text>{{ item.perm_name }}</text>
+            <text aria-hidden="true" class="entry-arrow">→</text>
+          </button>
+        </view>
       </view>
     </view>
     <view v-else class="page-card">
@@ -48,72 +50,88 @@ function open(item) {
 
 <style scoped>
 .hero {
-  border-radius: 16px;
-  padding: 26px;
-  background: linear-gradient(120deg, #112544, #1b5fbe);
-  color: white;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 20px;
-}
-.eyebrow {
-  font-size: 11px;
-  letter-spacing: 1.6px;
-  color: #9ec1f4;
+  gap: 16px;
+  padding: clamp(16px, 3vw, 30px);
+  border: 1px solid #244e88;
+  border-radius: 14px;
+  color: #fff;
+  background:
+    radial-gradient(ellipse at 86% 0%, #377ed177, transparent 52%),
+    linear-gradient(110deg, #102849, #195baa);
+  box-shadow: 0 8px 20px rgb(17 48 90 / 15%);
 }
 .hero-title {
-  font-size: 27px;
+  font-size: clamp(22px, 3vw, 30px);
   font-weight: 750;
-  margin: 8px 0;
 }
-.hero-sub {
-  color: #cee0fb;
+.hero-sub,
+.hero-label {
+  margin-top: 6px;
+  color: #d9e9ff;
 }
 .hero-stat {
-  min-width: 130px;
+  flex-shrink: 0;
   text-align: right;
 }
 .hero-number {
-  font-size: 36px;
-  font-weight: 800;
+  color: #fff;
+  font-size: 30px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
 }
 .hero-label {
-  color: #b6cdf0;
   font-size: 12px;
+}
+.entry-group {
+  --entry-accent: #2063bc;
+  --entry-tint: #eef5ff;
+  margin-top: 22px;
+}
+.group-title {
+  border-inline-start: 3px solid var(--entry-accent);
+  padding-inline-start: 8px;
+  font-size: 15px;
+  margin-bottom: 10px;
+  font-weight: 700;
 }
 .card-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+  gap: 10px;
 }
 .entry-card {
+  display: flex;
+  width: 100%;
+  margin: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 14px;
+  color: var(--qms-ink);
   background: #fff;
-  border-radius: 12px;
-  padding: 18px;
-  box-shadow: 0 6px 22px rgba(25, 45, 80, 0.06);
-  cursor: pointer;
-  border: 1px solid transparent;
-  transition: 0.2s;
+  box-shadow: 0 2px 6px rgb(23 51 82 / 6%);
+  border: 1px solid var(--qms-border);
+  border-radius: 9px;
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 600;
+  text-align: left;
 }
-.entry-card:hover {
-  border-color: #b9d3fb;
-  transform: translateY(-2px);
+.entry-card::after {
+  border: 0;
 }
-.entry-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #2778f2;
-  margin-bottom: 18px;
+.entry-card:hover,
+.entry-card:focus-visible {
+  border-color: var(--entry-accent);
+  background: var(--entry-tint);
 }
-.entry-name {
-  font-size: 16px;
-  font-weight: 700;
+.entry-arrow {
+  color: var(--entry-accent);
 }
-.entry-desc {
-  margin-top: 7px;
-  color: #8994a7;
-  font-size: 12px;
+.page-card {
+  margin-top: 16px;
 }
 </style>

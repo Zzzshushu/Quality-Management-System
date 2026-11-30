@@ -164,9 +164,9 @@ function capaStatus(status) {
   return { 1: '进行中', 2: '待验证', 3: '已关闭' }[Number(status)] || '-';
 }
 
-function statusClass(status) {
+function statusClass(status, closedStatus = 3) {
   const value = Number(status);
-  return value >= 4 || value === 3 ? 'closed' : value === 2 ? 'review' : 'wait';
+  return value === closedStatus ? 'closed' : value === 3 ? 'replied' : value === 2 ? 'review' : 'wait';
 }
 
 function levelText(level) {
@@ -518,10 +518,9 @@ onMounted(() => {
 </script>
 
 <template>
-  <AppShell>
+  <AppShell workspace-layout>
     <view class="module-head">
       <view>
-        <view class="eyebrow">CUSTOMER QUALITY · 8D · CAPA</view>
         <view class="module-title">客诉与改进闭环</view>
         <view class="module-sub">客诉受理、D1-D8 根因改进与 CAPA 效果验证统一追踪。</view>
       </view>
@@ -532,217 +531,219 @@ onMounted(() => {
         >
         <view class="head-stat"
           ><text class="stat-number">{{ openReports }}</text
-          ><text class="stat-label">进行中 8D</text></view
+          ><text class="stat-label">本页进行中 8D</text></view
         >
         <view class="head-stat"
           ><text class="stat-number">{{ openCapas }}</text
-          ><text class="stat-label">未关闭 CAPA</text></view
+          ><text class="stat-label">本页未关闭 CAPA</text></view
         >
       </view>
     </view>
 
     <view v-if="dialogOpen" class="modal-mask" @click.self="dialogOpen = false">
-      <view class="modal-card">
-        <view class="modal-title">{{ dialogTitle }}</view>
-        <view v-if="dialogMode.startsWith('complaint')" class="form-grid">
-          <template v-if="dialogMode !== 'complaint-reply'">
-            <label class="form-field"
-              ><text>客户 *</text
-              ><select v-model="complaintForm.customer_id">
-                <option value="">请选择客户</option>
-                <option v-for="item in customers" :key="item.id" :value="item.id">{{ item.customer_name }}</option>
-              </select></label
-            >
-            <label class="form-field"
-              ><text>产品</text
-              ><select v-model="complaintForm.product_id">
-                <option value="">不关联产品</option>
-                <option v-for="item in products" :key="item.id" :value="item.id">{{ item.product_name }}</option>
-              </select></label
-            >
-            <label class="form-field"
-              ><text>投诉日期 *</text><input v-model="complaintForm.complaint_date" type="date"
-            /></label>
-            <label class="form-field"
-              ><text>客诉级别</text
-              ><select v-model="complaintForm.level">
-                <option value="1">一般</option>
-                <option value="2">重要</option>
-                <option value="3">重大</option>
-              </select></label
-            >
-            <label class="form-field"
-              ><text>来源</text><input v-model="complaintForm.source" maxlength="32" placeholder="邮件 / 电话 / 门户"
-            /></label>
-            <label class="form-field"
-              ><text>影响数量</text><input v-model="complaintForm.qty_affected" placeholder="DECIMAL 18,4"
-            /></label>
-            <SearchableRecordSelect
-              v-if="auth.hasPermission('system:user:list')"
-              v-model="complaintForm.handler_id"
-              label="处理人"
-              placeholder="按姓名或账号搜索"
-              empty-label="默认当前用户"
-              :selected-label="current?.handler_name || auth.displayName"
-              :search="searchHandlers"
-            />
-            <label v-else class="form-field"
-              ><text>处理人</text
-              ><input
+      <view class="modal-card" role="dialog" aria-modal="true" aria-labelledby="m08-dialog-title">
+        <view id="m08-dialog-title" class="modal-title">{{ dialogTitle }}</view>
+        <view class="modal-body">
+          <view v-if="dialogMode.startsWith('complaint')" class="form-grid">
+            <template v-if="dialogMode !== 'complaint-reply'">
+              <label class="form-field"
+                ><text>客户 *</text
+                ><select v-model="complaintForm.customer_id">
+                  <option value="">请选择客户</option>
+                  <option v-for="item in customers" :key="item.id" :value="item.id">{{ item.customer_name }}</option>
+                </select></label
+              >
+              <label class="form-field"
+                ><text>产品</text
+                ><select v-model="complaintForm.product_id">
+                  <option value="">不关联产品</option>
+                  <option v-for="item in products" :key="item.id" :value="item.id">{{ item.product_name }}</option>
+                </select></label
+              >
+              <label class="form-field"
+                ><text>投诉日期 *</text><input v-model="complaintForm.complaint_date" type="date"
+              /></label>
+              <label class="form-field"
+                ><text>客诉级别</text
+                ><select v-model="complaintForm.level">
+                  <option value="1">一般</option>
+                  <option value="2">重要</option>
+                  <option value="3">重大</option>
+                </select></label
+              >
+              <label class="form-field"
+                ><text>来源</text><input v-model="complaintForm.source" maxlength="32" placeholder="邮件 / 电话 / 门户"
+              /></label>
+              <label class="form-field"
+                ><text>影响数量</text><input v-model="complaintForm.qty_affected" placeholder="DECIMAL 18,4"
+              /></label>
+              <SearchableRecordSelect
+                v-if="auth.hasPermission('system:user:list')"
                 v-model="complaintForm.handler_id"
-                type="number"
-                placeholder="无用户名录权限，留空则保留默认处理人"
-            /></label>
-            <label class="check-field"
-              ><switch :checked="complaintForm.need_8d" @change="complaintForm.need_8d = $event.detail.value" /><text
-                >需要 8D 改进</text
-              ></label
-            >
-            <label class="form-field full"
-              ><text>投诉内容</text
-              ><textarea
-                v-model="complaintForm.description"
-                maxlength="1000"
-                placeholder="客户反馈、批次、不良现象和影响范围"
+                label="处理人"
+                placeholder="按姓名或账号搜索"
+                empty-label="默认当前用户"
+                :selected-label="current?.handler_name || auth.displayName"
+                :search="searchHandlers"
               />
-            </label>
-            <label class="form-field full"
-              ><text>备注</text><textarea v-model="complaintForm.remark" maxlength="255" placeholder="内部备注" />
-            </label>
-          </template>
-          <template v-else>
-            <view class="flow-note full"
-              ><text>{{ current?.complaint_no }}</text
-              ><text>{{ current?.customer_name }}</text
-              ><text>{{ current?.status_name }}</text
-              ><text v-if="current?.report_no">8D：{{ current.report_no }}</text></view
-            >
-            <label class="form-field full"
-              ><text>客户回复内容 *</text
-              ><textarea v-model="complaintForm.reply" maxlength="255" placeholder="填写回复客户的内容" />
-            </label>
-            <label class="check-field"
-              ><switch :checked="complaintForm.close" @change="complaintForm.close = $event.detail.value" /><text
-                >回复后关闭客诉（需 8D 已关闭）</text
-              ></label
-            >
-          </template>
-        </view>
+              <label v-else class="form-field"
+                ><text>处理人</text
+                ><input
+                  v-model="complaintForm.handler_id"
+                  type="number"
+                  placeholder="无用户名录权限，留空则保留默认处理人"
+              /></label>
+              <label class="check-field"
+                ><switch :checked="complaintForm.need_8d" @change="complaintForm.need_8d = $event.detail.value" /><text
+                  >需要 8D 改进</text
+                ></label
+              >
+              <label class="form-field full"
+                ><text>投诉内容</text
+                ><textarea
+                  v-model="complaintForm.description"
+                  maxlength="1000"
+                  placeholder="客户反馈、批次、不良现象和影响范围"
+                />
+              </label>
+              <label class="form-field full"
+                ><text>备注</text><textarea v-model="complaintForm.remark" maxlength="255" placeholder="内部备注" />
+              </label>
+            </template>
+            <template v-else>
+              <view class="flow-note full"
+                ><text>{{ current?.complaint_no }}</text
+                ><text>{{ current?.customer_name }}</text
+                ><text>{{ current?.status_name }}</text
+                ><text v-if="current?.report_no">8D：{{ current.report_no }}</text></view
+              >
+              <label class="form-field full"
+                ><text>客户回复内容 *</text
+                ><textarea v-model="complaintForm.reply" maxlength="255" placeholder="填写回复客户的内容" />
+              </label>
+              <label class="check-field"
+                ><switch :checked="complaintForm.close" @change="complaintForm.close = $event.detail.value" /><text
+                  >回复后关闭客诉（需 8D 已关闭）</text
+                ></label
+              >
+            </template>
+          </view>
 
-        <view v-if="dialogMode.startsWith('8d')" class="form-grid d8-grid">
-          <label class="form-field"
-            ><text>关联客诉 ID</text><input v-model="reportForm.complaint_id" type="number" placeholder="可选"
-          /></label>
-          <label class="form-field"
-            ><text>负责人 ID</text><input v-model="reportForm.owner_id" type="number" placeholder="默认当前用户"
-          /></label>
-          <label class="form-field"><text>提交期限</text><input v-model="reportForm.due_date" type="date" /></label>
-          <label class="form-field full"
-            ><text>D1 成立团队</text
-            ><textarea v-model="reportForm.d1_team" maxlength="500" placeholder="组长、成员及职责" />
-          </label>
-          <label class="form-field full"
-            ><text>D2 问题描述</text
-            ><textarea v-model="reportForm.d2_problem" placeholder="客户、产品、批次、不良现象、数量" />
-          </label>
-          <label class="form-field full"
-            ><text>D3 临时遏制</text
-            ><textarea v-model="reportForm.d3_containment" placeholder="库存隔离、客户筛选、临时返工" />
-          </label>
-          <label class="form-field full"
-            ><text>D4 根本原因</text
-            ><textarea v-model="reportForm.d4_root_cause" placeholder="人机料法环测及为什么分析" />
-          </label>
-          <label class="form-field full"
-            ><text>D5 纠正措施</text
-            ><textarea v-model="reportForm.d5_corrective" placeholder="永久纠正措施与责任计划" />
-          </label>
-          <label class="form-field full"
-            ><text>D6 实施验证</text><textarea v-model="reportForm.d6_implement" placeholder="措施实施证据与效果数据" />
-          </label>
-          <label class="form-field full"
-            ><text>D7 预防再发</text
-            ><textarea v-model="reportForm.d7_prevent" placeholder="标准化、横向展开和系统防错" />
-          </label>
-          <label class="form-field full"
-            ><text>D8 团队认可与关闭</text><textarea v-model="reportForm.d8_close" placeholder="关闭确认，关闭前必填" />
-          </label>
-        </view>
-
-        <view v-if="dialogMode.startsWith('capa')" class="form-grid">
-          <template v-if="dialogMode !== 'capa-verify'">
+          <view v-if="dialogMode.startsWith('8d')" class="form-grid d8-grid">
             <label class="form-field"
-              ><text>来源类型</text
-              ><select v-model="capaForm.source_type" @change="resetCapaSource">
-                <option value="NCR">NCR</option>
-                <option value="COMPLAINT">客诉</option>
-                <option value="8D">8D</option>
-                <option value="AUDIT">稽核</option>
-                <option value="OTHER">其他</option>
-              </select></label
-            >
-            <SearchableRecordSelect
-              v-if="capaSourceLookup && auth.hasPermission(capaSourceLookup.permission)"
-              :key="capaForm.source_type"
-              v-model="capaForm.source_id"
-              label="来源单据"
-              placeholder="按单号搜索"
-              empty-label="不关联单据"
-              :selected-label="capaSourceLabel"
-              :search="searchCapaSources"
-            />
-            <label v-else class="form-field"
-              ><text>来源记录 ID（可选）</text
-              ><input v-model="capaForm.source_id" type="number" placeholder="手动关联记录"
-            /></label>
-            <label class="form-field full"
-              ><text>问题描述 *</text
-              ><textarea v-model="capaForm.problem_desc" maxlength="500" placeholder="需要纠正或预防的问题" />
-            </label>
-            <label class="form-field full"
-              ><text>根本原因</text
-              ><textarea v-model="capaForm.root_cause" maxlength="500" placeholder="提交验证前必填" />
-            </label>
-            <label class="form-field full"
-              ><text>措施内容</text><textarea v-model="capaForm.action" maxlength="1000" placeholder="提交验证前必填" />
-            </label>
-            <label class="form-field"
-              ><text>措施类型</text
-              ><select v-model="capaForm.action_type">
-                <option value="1">纠正</option>
-                <option value="2">预防</option>
-              </select></label
-            >
-            <label class="form-field"><text>责任人 ID</text><input v-model="capaForm.owner_id" type="number" /></label>
-            <label class="form-field"><text>要求完成日期</text><input v-model="capaForm.due_date" type="date" /></label>
-            <label class="form-field"
-              ><text>实际完成日期</text><input v-model="capaForm.complete_date" type="date"
+              ><text>关联客诉 ID</text><input v-model="reportForm.complaint_id" type="number" placeholder="可选"
             /></label>
             <label class="form-field"
-              ><text>保存状态</text
-              ><select v-model="capaForm.status">
-                <option value="1">进行中</option>
-                <option value="2">提交验证</option>
-              </select></label
-            >
-          </template>
-          <template v-else>
-            <view class="flow-note full"
-              ><text>{{ current?.capa_no }}</text
-              ><text>{{ current?.status_name }}</text
-              ><text>{{ current?.owner_name }}</text></view
-            >
+              ><text>负责人 ID</text><input v-model="reportForm.owner_id" type="number" placeholder="默认当前用户"
+            /></label>
+            <label class="form-field"><text>提交期限</text><input v-model="reportForm.due_date" type="date" /></label>
             <label class="form-field full"
-              ><text>效果验证结论</text
-              ><select v-model="verifyForm.verify_result">
-                <option value="1">有效，关闭 CAPA</option>
-                <option value="2">无效，退回进行中重新分析</option>
-              </select></label
-            >
-          </template>
-        </view>
+              ><text>D1 成立团队</text
+              ><textarea v-model="reportForm.d1_team" maxlength="500" placeholder="组长、成员及职责" />
+            </label>
+            <label class="form-field full"
+              ><text>D2 问题描述</text
+              ><textarea v-model="reportForm.d2_problem" placeholder="客户、产品、批次、不良现象、数量" />
+            </label>
+            <label class="form-field full"
+              ><text>D3 临时遏制</text
+              ><textarea v-model="reportForm.d3_containment" placeholder="库存隔离、客户筛选、临时返工" />
+            </label>
+            <label class="form-field full"
+              ><text>D4 根本原因</text
+              ><textarea v-model="reportForm.d4_root_cause" placeholder="人机料法环测及为什么分析" />
+            </label>
+            <label class="form-field full"
+              ><text>D5 纠正措施</text
+              ><textarea v-model="reportForm.d5_corrective" placeholder="永久纠正措施与责任计划" />
+            </label>
+            <label class="form-field full"
+              ><text>D6 实施验证</text><textarea v-model="reportForm.d6_implement" placeholder="措施实施证据与效果数据" />
+            </label>
+            <label class="form-field full"
+              ><text>D7 预防再发</text
+              ><textarea v-model="reportForm.d7_prevent" placeholder="标准化、横向展开和系统防错" />
+            </label>
+            <label class="form-field full"
+              ><text>D8 团队认可与关闭</text><textarea v-model="reportForm.d8_close" placeholder="关闭确认，关闭前必填" />
+            </label>
+          </view>
 
-        <view v-if="dialogError" class="error">{{ dialogError }}</view>
+          <view v-if="dialogMode.startsWith('capa')" class="form-grid">
+            <template v-if="dialogMode !== 'capa-verify'">
+              <label class="form-field"
+                ><text>来源类型</text
+                ><select v-model="capaForm.source_type" @change="resetCapaSource">
+                  <option value="NCR">NCR</option>
+                  <option value="COMPLAINT">客诉</option>
+                  <option value="8D">8D</option>
+                  <option value="AUDIT">稽核</option>
+                  <option value="OTHER">其他</option>
+                </select></label
+              >
+              <SearchableRecordSelect
+                v-if="capaSourceLookup && auth.hasPermission(capaSourceLookup.permission)"
+                :key="capaForm.source_type"
+                v-model="capaForm.source_id"
+                label="来源单据"
+                placeholder="按单号搜索"
+                empty-label="不关联单据"
+                :selected-label="capaSourceLabel"
+                :search="searchCapaSources"
+              />
+              <label v-else class="form-field"
+                ><text>来源记录 ID（可选）</text
+                ><input v-model="capaForm.source_id" type="number" placeholder="手动关联记录"
+              /></label>
+              <label class="form-field full"
+                ><text>问题描述 *</text
+                ><textarea v-model="capaForm.problem_desc" maxlength="500" placeholder="需要纠正或预防的问题" />
+              </label>
+              <label class="form-field full"
+                ><text>根本原因</text
+                ><textarea v-model="capaForm.root_cause" maxlength="500" placeholder="提交验证前必填" />
+              </label>
+              <label class="form-field full"
+                ><text>措施内容</text><textarea v-model="capaForm.action" maxlength="1000" placeholder="提交验证前必填" />
+              </label>
+              <label class="form-field"
+                ><text>措施类型</text
+                ><select v-model="capaForm.action_type">
+                  <option value="1">纠正</option>
+                  <option value="2">预防</option>
+                </select></label
+              >
+              <label class="form-field"><text>责任人 ID</text><input v-model="capaForm.owner_id" type="number" /></label>
+              <label class="form-field"><text>要求完成日期</text><input v-model="capaForm.due_date" type="date" /></label>
+              <label class="form-field"
+                ><text>实际完成日期</text><input v-model="capaForm.complete_date" type="date"
+              /></label>
+              <label class="form-field"
+                ><text>保存状态</text
+                ><select v-model="capaForm.status">
+                  <option value="1">进行中</option>
+                  <option value="2">提交验证</option>
+                </select></label
+              >
+            </template>
+            <template v-else>
+              <view class="flow-note full"
+                ><text>{{ current?.capa_no }}</text
+                ><text>{{ current?.status_name }}</text
+                ><text>{{ current?.owner_name }}</text></view
+              >
+              <label class="form-field full"
+                ><text>效果验证结论</text
+                ><select v-model="verifyForm.verify_result">
+                  <option value="1">有效，关闭 CAPA</option>
+                  <option value="2">无效，退回进行中重新分析</option>
+                </select></label
+              >
+            </template>
+          </view>
+
+          <view v-if="dialogError" class="error">{{ dialogError }}</view>
+        </view>
         <view class="modal-actions"
           ><button class="secondary" @click="dialogOpen = false">取消</button
           ><button
@@ -819,7 +820,7 @@ onMounted(() => {
         >
       </view>
       <view class="panel table-panel">
-        <view class="table-wrap">
+        <view class="table-wrap" tabindex="0" role="region" aria-label="结果表格，可横向滚动">
           <table class="data-table complaint-table">
             <thead>
               <tr>
@@ -830,7 +831,7 @@ onMounted(() => {
                 <th>状态</th>
                 <th>8D</th>
                 <th>CAPA</th>
-                <th>操作</th>
+                <th class="action-heading">操作</th>
               </tr>
             </thead>
             <tbody>
@@ -855,7 +856,7 @@ onMounted(() => {
                     >{{ row.level_name }}</span><view class="sub">影响 {{ row.qty_affected }}</view>
                 </td>
                 <td>
-                  <span class="badge" :class="statusClass(row.status)">{{ row.status_name }}</span><view class="sub">{{
+                  <span class="badge" :class="statusClass(row.status, 4)">{{ row.status_name }}</span><view class="sub">{{
                     row.handler_name || '-'
                   }}</view>
                 </td>
@@ -947,7 +948,7 @@ onMounted(() => {
         >
       </view>
       <view class="panel table-panel">
-        <view class="table-wrap">
+        <view class="table-wrap" tabindex="0" role="region" aria-label="结果表格，可横向滚动">
           <table class="data-table report-table">
             <thead>
               <tr>
@@ -957,7 +958,7 @@ onMounted(() => {
                 <th>D4 根因</th>
                 <th>负责人 / 期限</th>
                 <th>状态</th>
-                <th>操作</th>
+                <th class="action-heading">操作</th>
               </tr>
             </thead>
             <tbody>
@@ -1081,7 +1082,7 @@ onMounted(() => {
         >
       </view>
       <view class="panel table-panel">
-        <view class="table-wrap">
+        <view class="table-wrap" tabindex="0" role="region" aria-label="结果表格，可横向滚动">
           <table class="data-table capa-table">
             <thead>
               <tr>
@@ -1091,7 +1092,7 @@ onMounted(() => {
                 <th>责任人</th>
                 <th>期限</th>
                 <th>状态 / 验证</th>
-                <th>操作</th>
+                <th class="action-heading">操作</th>
               </tr>
             </thead>
             <tbody>
@@ -1499,6 +1500,214 @@ button:disabled {
   }
   .tabs {
     overflow-x: auto;
+  }
+}
+.module-head {
+  padding: clamp(14px, 2.5vw, 24px);
+  color: var(--qms-ink);
+  background: linear-gradient(115deg, #fff 35%, #e8f2ff);
+  border: 1px solid var(--qms-border);
+  gap: 14px;
+}
+.module-title {
+  margin: 0 0 6px;
+  font-size: clamp(21px, 3vw, 27px);
+}
+.module-sub,
+.stat-label {
+  color: var(--qms-muted);
+}
+.head-stats {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.head-stat {
+  min-width: 0;
+  padding: 8px 10px;
+  background: #fff;
+  border: 1px solid var(--qms-border);
+  text-align: left;
+}
+.stat-number {
+  color: var(--qms-accent);
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.tab {
+  background: #fff;
+  border: 1px solid var(--qms-border);
+  white-space: nowrap;
+}
+.tab.active,
+button.primary {
+  background: var(--qms-accent);
+  color: #fff;
+  box-shadow: none;
+}
+.panel,
+.field input,
+.field select,
+.form-field input,
+.form-field textarea,
+.form-field select {
+  border-color: var(--qms-border);
+}
+.field,
+.form-field {
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.field input,
+.field select,
+.form-field input,
+.form-field select {
+  min-height: 36px;
+}
+.table-panel {
+  padding: 0;
+  overflow: hidden;
+}
+.table-wrap {
+  max-height: 55vh;
+  overflow: auto;
+}
+.data-table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.complaint-table {
+  min-width: 1040px;
+}
+.report-table,
+.capa-table {
+  min-width: 960px;
+}
+.data-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #edf3fa;
+}
+.data-table td,
+.data-table th {
+  padding: 10px 12px;
+}
+.data-table td {
+  background: #fff;
+}
+.data-table tbody tr:nth-child(even) td {
+  background: #f8fafd;
+}
+.data-table tbody tr:hover td {
+  background: #eff6ff;
+}
+.desc-cell {
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.sub,
+.muted {
+  color: var(--qms-muted);
+}
+.data-table .actions,
+.data-table .action-heading {
+  position: sticky;
+  right: 0;
+  min-width: 98px;
+  width: 114px;
+  box-shadow: -1px 0 var(--qms-border), -5px 0 8px rgb(24 42 66 / 6%);
+}
+.data-table .actions {
+  z-index: 1;
+}
+.data-table .action-heading {
+  z-index: 3;
+}
+.actions button {
+  display: block;
+  width: 100%;
+  margin-inline: 0;
+  white-space: nowrap;
+}
+.pager {
+  padding: 10px 12px;
+  margin: 0;
+  border-top: 1px solid var(--qms-border);
+  flex-wrap: wrap;
+}
+.badge {
+  white-space: nowrap;
+  font-weight: 600;
+}
+.badge.wait,
+.badge.warn {
+  color: #895100;
+}
+.badge.closed {
+  color: #11653b;
+}
+.badge.replied {
+  color: #684497;
+  background: #f2eafd;
+}
+button {
+  font-size: 14px;
+  line-height: 1.35;
+}
+button::after {
+  border: 0;
+}
+button:focus-visible,
+.table-wrap:focus-visible,
+.field:focus-within,
+.form-field:focus-within {
+  outline: 2px solid var(--qms-accent);
+  outline-offset: -2px;
+}
+.modal-card {
+  display: flex;
+  flex-direction: column;
+  max-height: min(90vh, 90dvh);
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.modal-title {
+  margin: 0;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--qms-border);
+  flex-shrink: 0;
+}
+.modal-body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 16px 18px;
+}
+.modal-actions {
+  margin: 0;
+  padding: 12px 18px;
+  border-top: 1px solid var(--qms-border);
+  flex-shrink: 0;
+}
+@media (max-width: 540px) {
+  .filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .wide-field {
+    grid-column: 1 / -1;
+  }
+  .table-wrap {
+    max-height: none;
+  }
+  .data-table .action-heading,
+  .data-table .actions {
+    position: static;
+    box-shadow: none;
+  }
+  .modal-mask {
+    padding: 8px;
   }
 }
 </style>
