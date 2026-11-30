@@ -12,7 +12,7 @@ const filters = reactive({ keyword: '', status: '' });
 const totalPages = computed(() => Math.max(1, Math.ceil(total.value / pageSize.value)));
 
 function statusText(status) {
-  return Number(status) === 1 ? 'Active' : 'Inactive';
+  return Number(status) === 1 ? '启用' : '停用';
 }
 
 async function load() {
@@ -37,26 +37,26 @@ onMounted(load);
   <AppShell>
     <view class="page-card">
       <view class="toolbar">
-        <input v-model="filters.keyword" class="input" placeholder="Code or name" />
+        <input v-model="filters.keyword" class="input" placeholder="项目编码或名称" />
         <select v-model="filters.status" class="select">
-          <option value="">All</option>
-          <option value="1">Active</option>
-          <option value="0">Inactive</option>
+          <option value="">全部状态</option>
+          <option value="1">启用</option>
+          <option value="0">停用</option>
         </select>
-        <button class="secondary" @click="resetPageAndLoad()">Search</button>
-        <view class="muted">Total {{ total }}</view>
+        <button class="secondary" @click="resetPageAndLoad()">查询</button>
+        <view class="muted">共 {{ total }} 条</view>
       </view>
       <view v-if="error" class="error">{{ error }}</view>
       <view class="table-wrap"
         ><table class="table">
           <thead>
             <tr>
-              <th>Code</th>
-              <th>Name</th>
-              <th>Category</th>
-              <th>Unit</th>
-              <th>Method</th>
-              <th>Status</th>
+              <th>项目编码</th>
+              <th>项目名称</th>
+              <th>类别</th>
+              <th>单位</th>
+              <th>检验方法</th>
+              <th>状态</th>
             </tr>
           </thead>
           <tbody>
@@ -69,15 +69,15 @@ onMounted(load);
               <td>{{ statusText(row.status) }}</td>
             </tr>
             <tr v-if="!list.length">
-              <td colspan="6" class="muted">No data</td>
+              <td colspan="6" class="muted">暂无数据</td>
             </tr>
           </tbody>
         </table></view
       >
       <view class="pager">
-        <button class="secondary" :disabled="page <= 1" @click="resetPageAndLoad()">Prev</button>
+        <button class="secondary" :disabled="page <= 1" @click="resetPageAndLoad()">上一页</button>
         <text>{{ page }} / {{ totalPages }}</text>
-        <button class="secondary" :disabled="page >= totalPages" @click="resetPageAndLoad()">Next</button>
+        <button class="secondary" :disabled="page >= totalPages" @click="resetPageAndLoad()">下一页</button>
       </view>
     </view>
   </AppShell>
