@@ -96,7 +96,7 @@ onMounted(load);
         ><button v-perm="'system:dept:save'" class="primary" @click="openCreate()">新增部门</button></view
       >
       <view v-if="error" class="error">{{ error }}</view>
-      <view class="table-wrap"
+      <view class="table-wrap workspace-list" tabindex="0" role="region" aria-label="列表，可横向滚动"
         ><table class="table">
           <thead>
             <tr>
@@ -105,7 +105,7 @@ onMounted(load);
               <th>负责人</th>
               <th>排序</th>
               <th>状态</th>
-              <th>操作</th>
+              <th class="workspace-row-operations">操作</th>
             </tr>
           </thead>
           <tbody>
@@ -140,8 +140,8 @@ onMounted(load);
       >
     </view>
     <view v-if="modal" class="modal-mask"
-      ><view class="modal">
-        <view class="modal-title">{{ form.id ? '编辑部门' : '新增部门' }}</view>
+      ><view class="modal workspace-dialog">
+        <view class="modal-title">{{ form.id ? '编辑部门' : '新增部门' }}</view><view class="workspace-dialog-body">
         <view class="form-grid">
           <view class="form-item"><label>部门编码</label><input v-model="form.dept_code" class="input" /></view>
           <view class="form-item"><label>部门名称</label><input v-model="form.dept_name" class="input" /></view>
@@ -166,7 +166,7 @@ onMounted(load);
             </select></view
           >
         </view>
-        <view class="modal-actions"
+        </view><view class="modal-actions"
           ><button class="secondary" @click="modal = false">取消</button
           ><button class="primary" @click="save">保存</button></view
         >

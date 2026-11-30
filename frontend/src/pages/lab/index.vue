@@ -395,7 +395,7 @@ onMounted(() => {
         >
       </view>
       <view class="panel table-panel">
-        <view class="table-wrap">
+        <view class="table-wrap workspace-list" tabindex="0" role="region" aria-label="列表，可横向滚动">
           <table class="data-table sample-table">
             <thead>
               <tr>
@@ -406,7 +406,7 @@ onMounted(() => {
                 <th>接收 / 数量</th>
                 <th>状态</th>
                 <th>备注</th>
-                <th>操作</th>
+                <th class="workspace-row-operations">操作</th>
               </tr>
             </thead>
             <tbody>
@@ -491,7 +491,7 @@ onMounted(() => {
         >
       </view>
       <view class="panel table-panel">
-        <view class="table-wrap">
+        <view class="table-wrap workspace-list" tabindex="0" role="region" aria-label="列表，可横向滚动">
           <table class="data-table task-table">
             <thead>
               <tr>
@@ -502,7 +502,7 @@ onMounted(() => {
                 <th>测试员</th>
                 <th>结果</th>
                 <th>状态</th>
-                <th>操作</th>
+                <th class="workspace-row-operations">操作</th>
               </tr>
             </thead>
             <tbody>
@@ -590,7 +590,7 @@ onMounted(() => {
         >
       </view>
       <view class="panel table-panel">
-        <view class="table-wrap">
+        <view class="table-wrap workspace-list" tabindex="0" role="region" aria-label="列表，可横向滚动">
           <table class="data-table equipment-table">
             <thead>
               <tr>
@@ -601,7 +601,7 @@ onMounted(() => {
                 <th>校准提醒</th>
                 <th>负责人</th>
                 <th>状态</th>
-                <th>操作</th>
+                <th class="workspace-row-operations">操作</th>
               </tr>
             </thead>
             <tbody>
@@ -667,8 +667,8 @@ onMounted(() => {
     </view>
 
     <view v-if="dialogOpen" class="modal-mask">
-      <view class="modal-card" :class="{ 'modal-wide': dialogMode === 'finish' }">
-        <view class="modal-title">{{ dialogTitle }}</view>
+      <view class="modal-card workspace-dialog" :class="{ 'modal-wide': dialogMode === 'finish' }">
+        <view class="modal-title">{{ dialogTitle }}</view><view class="workspace-dialog-body">
         <view v-if="dialogError" class="error">{{ dialogError }}</view>
 
         <view v-if="dialogMode === 'admit'" class="form-grid">
@@ -731,7 +731,7 @@ onMounted(() => {
           /></label>
         </view>
 
-        <view class="modal-actions">
+        </view><view class="modal-actions">
           <button class="secondary" :disabled="dialogSaving" @click="dialogOpen = false">取消</button>
           <button v-if="dialogMode === 'admit'" class="primary" :disabled="dialogSaving" @click="submitAdmit">
             {{ dialogSaving ? '正在保存' : '确认承认' }}

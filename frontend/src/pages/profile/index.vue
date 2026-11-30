@@ -62,7 +62,7 @@ async function submit() {
 .form-item label {
   display: block;
   margin-bottom: 6px;
-  color: #65718a;
+  color: var(--qms-text-secondary);
 }
 .form-item .input {
   width: 100%;

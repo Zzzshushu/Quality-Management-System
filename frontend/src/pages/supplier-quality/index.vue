@@ -390,7 +390,7 @@ onMounted(loadAll);
               ><view class="section-sub">总分 = 质量 50% + 交付 30% + 服务 20%；A≥90、B≥80、C≥70、D&lt;70</view></view
             ><view class="record-count">共 {{ assessTotal }} 条</view></view
           >
-          <view class="table-wrap"
+          <view class="table-wrap workspace-list" tabindex="0" role="region" aria-label="列表，可横向滚动"
             ><table class="data-table assess-table">
               <thead>
                 <tr>
@@ -403,7 +403,7 @@ onMounted(loadAll);
                   <th>总分 / 等级</th>
                   <th>整改</th>
                   <th>考核信息</th>
-                  <th>操作</th>
+                  <th class="workspace-row-operations">操作</th>
                 </tr>
               </thead>
               <tbody>
@@ -523,7 +523,7 @@ onMounted(loadAll);
               ><view class="section-sub">待回复 → 待验证 → 已关闭；验证无效退回待回复</view></view
             ><view class="record-count">共 {{ improveTotal }} 条</view></view
           >
-          <view class="table-wrap"
+          <view class="table-wrap workspace-list" tabindex="0" role="region" aria-label="列表，可横向滚动"
             ><table class="data-table improve-table">
               <thead>
                 <tr>
@@ -534,7 +534,7 @@ onMounted(loadAll);
                   <th>截止日期</th>
                   <th>供应商回复</th>
                   <th>状态</th>
-                  <th>操作</th>
+                  <th class="workspace-row-operations">操作</th>
                 </tr>
               </thead>
               <tbody>
@@ -607,8 +607,8 @@ onMounted(loadAll);
       </template>
 
       <view v-if="dialogOpen" class="modal-mask" @click.self="dialogOpen = false"
-        ><view class="modal-card">
-          <view class="modal-title">{{ dialogTitle }}</view>
+        ><view class="modal-card workspace-dialog">
+          <view class="modal-title">{{ dialogTitle }}</view><view class="workspace-dialog-body">
           <view v-if="dialogError" class="dialog-error">{{ dialogError }}</view>
 
           <template v-if="dialogMode === 'assess-create' || dialogMode === 'assess-edit'">
@@ -732,7 +732,7 @@ onMounted(loadAll);
             >
           </template>
 
-          <view class="modal-actions"
+          </view><view class="modal-actions"
             ><button class="secondary" @click="dialogOpen = false">取消</button
             ><button class="primary" :disabled="dialogSaving" @click="submitDialog">
               {{ dialogSaving ? '提交中...' : dialogMode === 'verify' ? '确认验证' : '保存' }}

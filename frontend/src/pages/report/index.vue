@@ -273,7 +273,7 @@ onBeforeUnmount(stopPolling);
   padding: 27px 30px;
   border-radius: 18px;
   color: #fff;
-  background: radial-gradient(circle at 86% 20%, #386db5 0, #1c3862 42%, #111d32 100%);
+  background: var(--qms-header-gradient);
   box-shadow: 0 16px 34px rgba(20, 42, 82, 0.18);
 }
 .eyebrow {
@@ -318,9 +318,9 @@ onBeforeUnmount(stopPolling);
 }
 .panel {
   padding: 20px;
-  border: 1px solid #e8edf5;
+  border: 1px solid var(--qms-border);
   border-radius: 14px;
-  background: #fff;
+  background: var(--qms-surface);
   box-shadow: 0 8px 20px rgba(38, 61, 96, 0.04);
 }
 .panel-head {
@@ -336,7 +336,7 @@ onBeforeUnmount(stopPolling);
 }
 .panel-sub {
   margin-top: 5px;
-  color: #94a0b3;
+  color: var(--qms-text-secondary);
   font-size: 10px;
 }
 .report-options {
@@ -346,7 +346,7 @@ onBeforeUnmount(stopPolling);
 }
 .report-option {
   padding: 14px 15px;
-  border: 1px solid #e2e9f3;
+  border: 1px solid var(--qms-border);
   border-radius: 10px;
   background: #fbfcff;
   cursor: pointer;
@@ -388,7 +388,7 @@ onBeforeUnmount(stopPolling);
 }
 .option-desc {
   margin: 7px 0 0 25px;
-  color: #8190a5;
+  color: var(--qms-text-secondary);
   font-size: 11px;
   line-height: 1.55;
 }
@@ -406,7 +406,7 @@ onBeforeUnmount(stopPolling);
   gap: 7px;
 }
 .field text {
-  color: #74839a;
+  color: var(--qms-text-secondary);
   font-size: 11px;
 }
 .field input,
@@ -414,7 +414,7 @@ onBeforeUnmount(stopPolling);
   height: 36px;
   box-sizing: border-box;
   padding: 7px 10px;
-  border: 1px solid #dce4ef;
+  border: 1px solid var(--qms-border);
   border-radius: 7px;
   background: #fbfcfe;
   color: #273750;
@@ -436,7 +436,7 @@ onBeforeUnmount(stopPolling);
   margin-top: 18px;
 }
 .scope-note {
-  color: #93a0b2;
+  color: var(--qms-text-secondary);
   font-size: 10px;
   line-height: 1.5;
 }
@@ -446,7 +446,7 @@ onBeforeUnmount(stopPolling);
   border-radius: 8px;
   padding: 10px 18px;
   color: #fff;
-  background: #246ee8;
+  background: var(--qms-primary);
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
@@ -546,7 +546,7 @@ onBeforeUnmount(stopPolling);
   align-items: center;
   justify-content: center;
   gap: 12px;
-  color: #95a2b5;
+  color: var(--qms-text-secondary);
   font-size: 11px;
   text-align: center;
 }
@@ -594,14 +594,14 @@ onBeforeUnmount(stopPolling);
   font-size: 11px;
 }
 .pipeline-row span {
-  color: #8c9aad;
+  color: var(--qms-text-secondary);
   font-size: 9px;
   line-height: 1.5;
   word-break: break-all;
 }
 .pipeline-foot {
   margin-top: 13px;
-  color: #96a3b5;
+  color: var(--qms-text-secondary);
   font-size: 9px;
 }
 @keyframes pulse {

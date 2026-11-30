@@ -518,7 +518,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <AppShell workspace-layout>
+  <AppShell>
     <view class="module-head">
       <view>
         <view class="module-title">客诉与改进闭环</view>
@@ -1505,7 +1505,9 @@ button:disabled {
 .module-head {
   padding: clamp(14px, 2.5vw, 24px);
   color: var(--qms-ink);
-  background: linear-gradient(115deg, #fff 35%, #e8f2ff);
+  --qms-module-background: linear-gradient(115deg, #fff 35%, #e8f2ff);
+  --qms-module-ink: var(--qms-ink);
+  background: var(--qms-module-background);
   border: 1px solid var(--qms-border);
   gap: 14px;
 }

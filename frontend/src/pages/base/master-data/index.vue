@@ -357,12 +357,12 @@ onLoad(async (options) => {
           新增{{ currentMeta.title.replace('管理', '') }}</button
         ><view class="muted">共 {{ total }} 条</view></view
       ><view v-if="error" class="error">{{ error }}</view
-      ><view class="table-wrap"
+      ><view class="table-wrap workspace-list" tabindex="0" role="region" aria-label="列表，可横向滚动"
         ><table class="table">
           <thead>
             <tr>
               <th v-for="key in columns" :key="key">{{ label(key) }}</th>
-              <th>操作</th>
+              <th class="workspace-row-operations">操作</th>
             </tr>
           </thead>
           <tbody>
@@ -390,9 +390,9 @@ onLoad(async (options) => {
         ><button class="secondary" :disabled="page >= totalPages" @click="resetPageAndLoad()">下一页</button></view
       ></view
     ><view v-if="modal" class="modal-mask"
-      ><view class="modal"
+      ><view class="modal workspace-dialog"
         ><view class="modal-title">{{ form.id ? '编辑' : '新增' }}{{ currentMeta.title.replace('管理', '') }}</view
-        ><view class="form-grid"
+        ><view class="workspace-dialog-body"><view class="form-grid"
           ><view v-for="field in fields" :key="field.key" class="form-item"
             ><label>{{ field.label }}<span v-if="field.required" class="required">*</span></label
             ><select v-if="field.options" v-model.number="form[field.key]" class="select">
@@ -400,7 +400,7 @@ onLoad(async (options) => {
                 {{ option.label }}
               </option></select
             ><input v-else v-model="form[field.key]" class="input" :type="field.inputType || 'text'" /></view></view
-        ><view class="modal-actions"
+        ></view><view class="modal-actions"
           ><button class="secondary" @click="modal = false">取消</button
           ><button class="primary" @click="save">保存</button></view
         ></view

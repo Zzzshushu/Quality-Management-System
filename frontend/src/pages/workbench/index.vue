@@ -20,7 +20,7 @@ function open(item) {
 </script>
 
 <template>
-  <AppShell workspace-layout>
+  <AppShell>
     <view class="hero">
       <view>
         <view class="hero-title">品质工作台</view>

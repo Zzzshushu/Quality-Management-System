@@ -386,7 +386,7 @@ onMounted(async () => {
 });
 </script>
 <template>
-  <AppShell workspace-layout class="inspection-workspace"
+  <AppShell class="inspection-workspace"
     ><view class="module-head"
       ><view
         ><view class="eyebrow">M05 · IN-PROCESS QUALITY</view><view class="module-title">IPQC 制程巡检与停线</view

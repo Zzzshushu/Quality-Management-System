@@ -47,7 +47,7 @@ onMounted(load);
         <view class="muted">共 {{ total }} 条</view>
       </view>
       <view v-if="error" class="error">{{ error }}</view>
-      <view class="table-wrap"
+      <view class="table-wrap workspace-list" tabindex="0" role="region" aria-label="列表，可横向滚动"
         ><table class="table">
           <thead>
             <tr>

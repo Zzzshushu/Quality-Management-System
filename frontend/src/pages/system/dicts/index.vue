@@ -167,7 +167,7 @@ onMounted(loadTypes);
           ><button v-if="currentType" v-perm="'system:dictItem:save'" class="primary" @click="openItem()">
             新增字典项
           </button></view
-        ><view class="table-wrap"
+        ><view class="table-wrap workspace-list" tabindex="0" role="region" aria-label="列表，可横向滚动"
           ><table class="table">
             <thead>
               <tr>
@@ -175,7 +175,7 @@ onMounted(loadTypes);
                 <th>显示文本</th>
                 <th>排序</th>
                 <th>状态</th>
-                <th>操作</th>
+                <th class="workspace-row-operations">操作</th>
               </tr>
             </thead>
             <tbody>
@@ -205,9 +205,9 @@ onMounted(loadTypes);
         ></view
       ></view
     ><view v-if="typeModal" class="modal-mask"
-      ><view class="modal small-modal"
+      ><view class="modal workspace-dialog small-modal"
         ><view class="modal-title">{{ typeForm.id ? '编辑字典' : '新增字典' }}</view
-        ><view class="form-item"><label>字典编码</label><input v-model="typeForm.dict_code" class="input" /></view
+        ><view class="workspace-dialog-body"><view class="form-item"><label>字典编码</label><input v-model="typeForm.dict_code" class="input" /></view
         ><view class="form-item"><label>字典名称</label><input v-model="typeForm.dict_name" class="input" /></view
         ><view class="form-item"
           ><label>状态</label
@@ -215,15 +215,15 @@ onMounted(loadTypes);
             <option :value="1">启用</option>
             <option :value="0">停用</option>
           </select></view
-        ><view class="modal-actions"
+        ></view><view class="modal-actions"
           ><button class="secondary" @click="typeModal = false">取消</button
           ><button class="primary" @click="saveType">保存</button></view
         ></view
       ></view
     ><view v-if="itemModal" class="modal-mask"
-      ><view class="modal small-modal"
+      ><view class="modal workspace-dialog small-modal"
         ><view class="modal-title">{{ itemForm.id ? '编辑字典项' : '新增字典项' }}</view
-        ><view class="form-item"><label>字典值</label><input v-model="itemForm.item_value" class="input" /></view
+        ><view class="workspace-dialog-body"><view class="form-item"><label>字典值</label><input v-model="itemForm.item_value" class="input" /></view
         ><view class="form-item"><label>显示文本</label><input v-model="itemForm.item_label" class="input" /></view
         ><view class="form-item"
           ><label>排序</label><input v-model.number="itemForm.sort" class="input" type="number" /></view
@@ -233,7 +233,7 @@ onMounted(loadTypes);
             <option :value="1">启用</option>
             <option :value="0">停用</option>
           </select></view
-        ><view class="modal-actions"
+        ></view><view class="modal-actions"
           ><button class="secondary" @click="itemModal = false">取消</button
           ><button class="primary" @click="saveItem">保存</button></view
         ></view

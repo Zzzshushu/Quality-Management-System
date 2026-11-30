@@ -340,7 +340,7 @@ onMounted(async () => {
 });
 </script>
 <template>
-  <AppShell workspace-layout class="inspection-workspace"
+  <AppShell class="inspection-workspace"
     ><view class="module-head"
       ><view
         ><view class="eyebrow">M06 · FINAL & OUTGOING QUALITY</view

@@ -131,7 +131,7 @@ onMounted(load);
         <view class="muted">共 {{ total }} 个角色</view>
       </view>
       <view v-if="error" class="error">{{ error }}</view>
-      <view class="table-wrap"
+      <view class="table-wrap workspace-list" tabindex="0" role="region" aria-label="列表，可横向滚动"
         ><table class="table">
           <thead>
             <tr>
@@ -141,7 +141,7 @@ onMounted(load);
               <th>用户数</th>
               <th>状态</th>
               <th>备注</th>
-              <th>操作</th>
+              <th class="workspace-row-operations">操作</th>
             </tr>
           </thead>
           <tbody>
@@ -196,8 +196,8 @@ onMounted(load);
     </view>
 
     <view v-if="modal" class="modal-mask"
-      ><view class="modal">
-        <view class="modal-title">{{ form.id ? '编辑角色' : '新增角色' }}</view>
+      ><view class="modal workspace-dialog">
+        <view class="modal-title">{{ form.id ? '编辑角色' : '新增角色' }}</view><view class="workspace-dialog-body">
         <view class="form-grid">
           <view class="form-item"
             ><label>角色编码</label
@@ -225,7 +225,7 @@ onMounted(load);
           /></view>
           <view class="form-item"><label>备注</label><input v-model="form.remark" class="input" /></view>
         </view>
-        <view class="modal-actions"
+        </view><view class="modal-actions"
           ><button class="secondary" @click="modal = false">取消</button
           ><button class="primary" @click="save">保存</button></view
         >
@@ -233,8 +233,8 @@ onMounted(load);
     >
 
     <view v-if="grantModal" class="modal-mask"
-      ><view class="modal grant-modal">
-        <view class="modal-title">分配权限 · {{ grantTarget?.role_name }}</view>
+      ><view class="modal workspace-dialog grant-modal">
+        <view class="modal-title">分配权限 · {{ grantTarget?.role_name }}</view><view class="workspace-dialog-body">
         <view class="permission-list">
           <view
             v-for="node in permissionFlat"
@@ -251,7 +251,7 @@ onMounted(load);
             <span class="tag">{{ Number(node.perm_type) === 1 ? '菜单' : '操作' }}</span>
           </view>
         </view>
-        <view class="modal-actions"
+        </view><view class="modal-actions"
           ><button class="secondary" @click="grantModal = false">取消</button
           ><button class="primary" @click="saveGrant">保存权限</button></view
         >

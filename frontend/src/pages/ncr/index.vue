@@ -254,7 +254,7 @@ onMounted(loadList);
           ><view class="section-title">NCR 清单</view><view class="section-sub">共 {{ total }} 条</view></view
         ></view
       >
-      <view class="table-wrap">
+      <view class="table-wrap workspace-list" tabindex="0" role="region" aria-label="列表，可横向滚动">
         <table class="ncr-table">
           <thead>
             <tr>
@@ -266,7 +266,7 @@ onMounted(loadList);
               <th>MRB / 处置</th>
               <th>责任人</th>
               <th>关联 CAPA</th>
-              <th>操作</th>
+              <th class="workspace-row-operations">操作</th>
             </tr>
           </thead>
           <tbody>
@@ -345,8 +345,8 @@ onMounted(loadList);
     </view>
 
     <view v-if="dialogOpen" class="modal-mask" @click.self="dialogOpen = false">
-      <view class="modal-card">
-        <view class="modal-title">{{ dialogTitle }}</view>
+      <view class="modal-card workspace-dialog">
+        <view class="modal-title">{{ dialogTitle }}</view><view class="workspace-dialog-body">
         <view class="flow-note"
           ><text>来源：{{ sourceText(current?.source_type) }}</text
           ><text>关联单：{{ current?.inspection_order_no || '-' }}</text
@@ -387,7 +387,7 @@ onMounted(loadList);
           >
         </view>
         <view v-if="dialogError" class="error">{{ dialogError }}</view>
-        <view class="modal-actions"
+        </view><view class="modal-actions"
           ><button class="secondary" @click="dialogOpen = false">取消</button
           ><button class="primary" :disabled="dialogSaving" @click="submitDialog">
             {{

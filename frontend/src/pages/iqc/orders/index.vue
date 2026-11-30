@@ -200,7 +200,7 @@ onMounted(async () => {
 });
 </script>
 <template>
-  <AppShell workspace-layout class="inspection-workspace"
+  <AppShell class="inspection-workspace"
     ><view class="page-card"
       ><view class="toolbar"
         ><input

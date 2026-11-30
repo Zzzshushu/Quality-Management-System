@@ -83,7 +83,7 @@ onMounted(load);
         ><button v-perm="'system:codeRule:save'" class="primary" @click="open()">新增规则</button
         ><view class="muted">共 {{ total }} 条</view></view
       ><view v-if="error" class="error">{{ error }}</view
-      ><view class="table-wrap"
+      ><view class="table-wrap workspace-list" tabindex="0" role="region" aria-label="列表，可横向滚动"
         ><table class="table">
           <thead>
             <tr>
@@ -94,7 +94,7 @@ onMounted(load);
               <th>当前流水</th>
               <th>重置方式</th>
               <th>备注</th>
-              <th>操作</th>
+              <th class="workspace-row-operations">操作</th>
             </tr>
           </thead>
           <tbody>
@@ -128,9 +128,9 @@ onMounted(load);
         ><button class="secondary" :disabled="page >= totalPages" @click="resetPageAndLoad()">下一页</button></view
       ></view
     ><view v-if="modal" class="modal-mask"
-      ><view class="modal small-modal"
+      ><view class="modal workspace-dialog small-modal"
         ><view class="modal-title">{{ form.id ? '编辑编码规则' : '新增编码规则' }}</view
-        ><view class="form-grid"
+        ><view class="workspace-dialog-body"><view class="form-grid"
           ><view class="form-item"><label>规则编码</label><input v-model="form.rule_code" class="input" /></view
           ><view class="form-item"><label>前缀</label><input v-model="form.prefix" class="input" /></view
           ><view class="form-item"
@@ -146,7 +146,7 @@ onMounted(load);
               <option :value="4">不重置</option>
             </select></view
           ><view class="form-item"><label>备注</label><input v-model="form.remark" class="input" /></view></view
-        ><view class="modal-actions"
+        ></view><view class="modal-actions"
           ><button class="secondary" @click="modal = false">取消</button
           ><button class="primary" @click="save">保存</button></view
         ></view

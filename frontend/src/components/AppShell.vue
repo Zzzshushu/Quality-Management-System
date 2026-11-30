@@ -8,9 +8,18 @@ const NAV_SCROLL_KEY = 'qms_nav_scroll_top';
 const navScrollTop = ref(0);
 let canPersistNavScroll = false;
 
-const props = defineProps({ workspaceLayout: Boolean });
 const navOpen = ref(false);
-const route = getCurrentPages().at(-1)?.route;
+const currentPage = getCurrentPages().at(-1);
+const route = currentPage?.route;
+
+function isCurrentMenu(item) {
+  if (item.component !== route) return false;
+  const query = (item.path || '').split('?')[1];
+  return !query || query.split('&').every((param) => {
+    const [key, value] = param.split('=');
+    return String(currentPage?.options?.[key] ?? '') === decodeURIComponent(value || '');
+  });
+}
 const isHome = route === 'pages/workbench/index';
 
 const roots = computed(() => auth.menuItems);
@@ -124,7 +133,7 @@ onBeforeUnmount(saveNavScroll);
 </script>
 
 <template>
-  <view class="shell" :class="{ workspace: props.workspaceLayout, 'nav-open': navOpen }">
+  <view class="shell workspace" :class="{ 'nav-open': navOpen }">
     <view class="sidebar">
       <view class="brand" @click="goHome">
         <view class="brand-mark">Q</view>
@@ -134,13 +143,13 @@ onBeforeUnmount(saveNavScroll);
         </view>
       </view>
       <scroll-view scroll-y class="nav-scroll" :scroll-top="navScrollTop" @scroll="handleNavScroll">
-        <view class="nav-home" :class="{ selected: props.workspaceLayout && isHome }" @click="goHome">工作台</view>
+        <view class="nav-home" :class="{ selected: isHome }" @click="goHome">工作台</view>
         <view v-for="root in roots" :key="root.id" class="nav-group">
           <view class="nav-title">{{ root.perm_name }}</view>
           <view
             v-for="child in (root.children || []).filter((item) => Number(item.perm_type) === 1)"
             :key="child.id"
-            class="nav-item" :class="{ selected: props.workspaceLayout && child.component === route }"
+            class="nav-item" :class="{ selected: isCurrentMenu(child) }"
             @click="goMenu(child)"
             >{{ child.perm_name }}</view
           >
@@ -150,7 +159,7 @@ onBeforeUnmount(saveNavScroll);
     <view class="main">
       <view class="topbar">
         <view class="page-heading">
-          <button v-if="props.workspaceLayout" class="nav-toggle" :aria-expanded="navOpen" @click="navOpen = !navOpen">菜单</button>
+          <button class="nav-toggle" :aria-expanded="navOpen" @click="navOpen = !navOpen">菜单</button>
           <view class="page-title">{{ pageTitle }}</view>
         </view>
         <view class="top-actions">
@@ -321,11 +330,11 @@ onBeforeUnmount(saveNavScroll);
   display: none;
 }
 .workspace {
-  --qms-accent: #185cba;
+  --qms-accent: var(--qms-primary);
   --qms-border: #dce5ef;
-  --qms-ink: #182a42;
-  --qms-muted: #52647b;
-  background: #f2f5f9;
+  --qms-ink: var(--qms-heading);
+  --qms-muted: var(--qms-text-secondary);
+  background: var(--qms-bg);
   color: var(--qms-ink);
 }
 .workspace .sidebar {

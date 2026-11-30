@@ -3,7 +3,9 @@
 }
 
 .inspection-workspace .module-head {
-  background: linear-gradient(115deg, #fff 35%, #e8f2ff);
+  --qms-module-background: linear-gradient(115deg, #fff 35%, #e8f2ff);
+  --qms-module-ink: var(--qms-ink);
+  background: var(--qms-module-background);
   border: 1px solid var(--qms-border);
   color: var(--qms-ink);
   gap: 12px;
