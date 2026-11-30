@@ -300,7 +300,7 @@ function goReport() {
   gap: 24px;
   padding: 26px 28px;
   border-radius: 18px;
-  background: radial-gradient(circle at 85% 10%, #315fa8 0, #172d55 40%, #111d32 100%);
+  background: var(--qms-header-gradient);
   color: #fff;
   box-shadow: 0 16px 34px rgba(20, 42, 82, 0.18);
 }
@@ -359,8 +359,8 @@ button {
   gap: 12px;
   padding: 15px 18px;
   margin: 16px 0;
-  background: #fff;
-  border: 1px solid #e8edf5;
+  background: var(--qms-surface);
+  border: 1px solid var(--qms-border);
   border-radius: 13px;
 }
 .filter-field {
@@ -378,7 +378,7 @@ button {
   height: 35px;
   box-sizing: border-box;
   padding: 8px 10px;
-  border: 1px solid #dce4ef;
+  border: 1px solid var(--qms-border);
   border-radius: 7px;
   color: #263750;
   background: #fbfcfe;
@@ -394,7 +394,7 @@ button {
   margin-left: auto;
 }
 .primary-button {
-  background: #246ee8;
+  background: var(--qms-primary);
   color: #fff;
   font-weight: 700;
 }
@@ -429,8 +429,8 @@ button {
   overflow: hidden;
   padding: 18px 20px;
   border-radius: 14px;
-  background: #fff;
-  border: 1px solid #e8edf5;
+  background: var(--qms-surface);
+  border: 1px solid var(--qms-border);
   box-shadow: 0 8px 24px rgba(31, 55, 91, 0.05);
 }
 .summary-card::after {
@@ -469,13 +469,13 @@ button {
 }
 .card-value text {
   margin-left: 4px;
-  color: #8794aa;
+  color: var(--qms-text-secondary);
   font-size: 12px;
   font-weight: 500;
 }
 .card-foot {
   margin-top: 9px;
-  color: #9aa6b8;
+  color: var(--qms-text-secondary);
   font-size: 10px;
 }
 .main-grid {
@@ -491,8 +491,8 @@ button {
   margin-top: 14px;
 }
 .panel {
-  background: #fff;
-  border: 1px solid #e8edf5;
+  background: var(--qms-surface);
+  border: 1px solid var(--qms-border);
   border-radius: 14px;
   padding: 19px 20px;
   box-shadow: 0 8px 24px rgba(31, 55, 91, 0.04);
@@ -511,7 +511,7 @@ button {
 }
 .panel-sub {
   margin-top: 5px;
-  color: #909db0;
+  color: var(--qms-text-secondary);
   font-size: 10px;
 }
 .legend {
@@ -568,7 +568,7 @@ button {
   top: -16px;
   left: 50%;
   transform: translateX(-50%);
-  color: #94a0b1;
+  color: var(--qms-text-secondary);
   font-size: 8px;
   white-space: nowrap;
 }
@@ -582,7 +582,7 @@ button {
   height: 30px;
   padding-top: 8px;
   text-align: center;
-  color: #929fb1;
+  color: var(--qms-text-secondary);
   font-size: 8px;
   white-space: nowrap;
 }
@@ -621,7 +621,7 @@ button {
 }
 .kpi-metric {
   margin-top: 4px;
-  color: #929eb0;
+  color: var(--qms-text-secondary);
   font-size: 9px;
 }
 .status-pill {
@@ -684,7 +684,7 @@ button {
   font-size: 10px;
 }
 .defect-topline text:last-child {
-  color: #8f9bad;
+  color: var(--qms-text-secondary);
 }
 .defect-track {
   height: 5px;
@@ -747,7 +747,7 @@ button {
 .empty-state {
   padding: 50px 10px;
   text-align: center;
-  color: #98a4b6;
+  color: var(--qms-text-secondary);
   font-size: 12px;
 }
 @media (max-width: 1100px) {
@@ -800,5 +800,14 @@ button {
   .panel {
     padding: 15px;
   }
+}
+.summary-grid, .main-grid, .lower-grid { min-width: 0; }
+.summary-card, .panel, .filter-field { min-width: 0; }
+.summary-card, .kpi-metric { font-variant-numeric: tabular-nums; }
+.filter-panel { align-items: end; }
+@media (max-width: 540px) {
+  .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .filter-panel { grid-template-columns: minmax(0, 1fr); }
+  .filter-actions { flex-wrap: wrap; }
 }
 </style>

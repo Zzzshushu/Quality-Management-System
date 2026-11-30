@@ -221,9 +221,10 @@ function planLabel(option) {
 }
 </script>
 <template>
-  <AppShell
+  <AppShell class="sip-catalog quality-detail"
     ><view class="page-card"
-      ><view class="toolbar"
+      >
+      <view class="catalog-heading">SIP 检验标准</view><view class="toolbar"
         ><input v-model="filters.keyword" class="input" placeholder="SIP 编号或名称" /><select
           v-model="filters.std_type"
           class="select"
@@ -247,7 +248,7 @@ function planLabel(option) {
           查询</button
         ><button v-perm="'std:sip:save'" class="primary" @click="openCreate">新建 SIP</button></view
       ><view v-if="error" class="error">{{ error }}</view
-      ><view class="table-wrap"
+      ><view class="table-wrap workspace-list" tabindex="0" role="region" aria-label="列表，可横向滚动"
         ><table class="table">
           <thead>
             <tr>
@@ -258,7 +259,7 @@ function planLabel(option) {
               <th>版本</th>
               <th>状态</th>
               <th>编制人</th>
-              <th>操作</th>
+              <th class="workspace-row-operations">操作</th>
             </tr>
           </thead>
           <tbody>
@@ -268,7 +269,7 @@ function planLabel(option) {
               <td>{{ typeText(row.std_type) }}</td>
               <td>{{ row.target_name || '-' }}</td>
               <td>{{ row.version }}</td>
-              <td>{{ statusText(row.status) }}</td>
+              <td><span class="catalog-status" :data-status="row.status">{{ statusText(row.status) }}</span></td>
               <td>{{ row.owner_name || '-' }}</td>
               <td>
                 <view class="actions"
@@ -319,9 +320,9 @@ function planLabel(option) {
           下一页
         </button></view
       ><view v-if="modal" class="modal-mask"
-        ><view class="modal wide"
+        ><view class="modal workspace-dialog wide"
           ><view class="modal-title">{{ form.id ? '编辑 SIP' : '新建 SIP' }}</view
-          ><view class="form-grid"
+          ><view class="workspace-dialog-body"><view class="form-grid"
             ><view class="form-item"><label>SIP 编号</label><input v-model="form.std_no" class="input" /></view
             ><view class="form-item"><label>SIP 名称</label><input v-model="form.std_name" class="input" /></view
             ><view class="form-item"
@@ -346,7 +347,7 @@ function planLabel(option) {
           ><view class="section-head"
             ><view class="section-title">检验项目</view
             ><button class="small secondary" @click="addItem">添加项目</button></view
-          ><view class="table-wrap"
+          ><view class="table-wrap workspace-list" tabindex="0" role="region" aria-label="列表，可横向滚动"
             ><table class="table item-table">
               <thead>
                 <tr>
@@ -394,7 +395,7 @@ function planLabel(option) {
                 </tr>
               </tbody>
             </table></view
-          ><view class="modal-actions"
+          ></view><view class="modal-actions"
             ><button class="secondary" @click="modal = false">取消</button
             ><button class="primary" :disabled="saving" @click="save">
               {{ saving ? '保存中...' : '保存草稿' }}
@@ -402,14 +403,14 @@ function planLabel(option) {
           ></view
         ></view
       ><view v-if="detailModal && currentDetail" class="modal-mask"
-        ><view class="modal wide"
+        ><view class="modal workspace-dialog wide"
           ><view class="modal-title">{{ currentDetail.std_no }} / {{ currentDetail.version }}</view
-          ><view class="detail-meta"
+          ><view class="workspace-dialog-body"><view class="detail-meta"
             ><view><span class="muted">名称</span> {{ currentDetail.std_name }}</view
             ><view><span class="muted">类型</span> {{ typeText(currentDetail.std_type) }}</view
             ><view><span class="muted">检验对象</span> {{ currentDetail.target_name }}</view
             ><view><span class="muted">状态</span> {{ statusText(currentDetail.status) }}</view></view
-          ><view class="table-wrap"
+          ><view class="table-wrap workspace-list" tabindex="0" role="region" aria-label="列表，可横向滚动"
             ><table class="table">
               <thead>
                 <tr>
@@ -432,7 +433,7 @@ function planLabel(option) {
                 </tr>
               </tbody>
             </table></view
-          ><view class="modal-actions"><button class="secondary" @click="detailModal = false">关闭</button></view></view
+          ></view><view class="modal-actions"><button class="secondary" @click="detailModal = false">关闭</button></view></view
         ></view
       ></view
     ></AppShell
@@ -492,4 +493,8 @@ function planLabel(option) {
     grid-template-columns: 1fr 1fr;
   }
 }
+.sip-catalog .table td:nth-child(2) { min-width: 160px; overflow-wrap: anywhere; }
+.sip-catalog .item-table td:first-child { min-width: 180px; }
+.sip-catalog .workspace-dialog .section-head { border-top: 1px solid var(--qms-border); padding-top: 12px; }
+.sip-catalog .workspace-dialog .workspace-list { max-height: none; }
 </style>

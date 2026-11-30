@@ -298,7 +298,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <AppShell>
+  <AppShell class="npi-workspace quality-detail">
     <view class="npi-page">
       <view class="module-head">
         <view class="head-copy">
@@ -371,7 +371,7 @@ onMounted(async () => {
           </view>
           <view class="record-count">共 {{ total }} 个项目</view>
         </view>
-        <view class="table-wrap">
+        <view class="table-wrap workspace-list" tabindex="0" role="region" aria-label="列表，可横向滚动">
           <table class="data-table npi-table">
             <thead>
               <tr>
@@ -382,7 +382,7 @@ onMounted(async () => {
                 <th>SIP</th>
                 <th>负责人</th>
                 <th>状态</th>
-                <th>操作</th>
+                <th class="workspace-row-operations">操作</th>
               </tr>
             </thead>
             <tbody>
@@ -468,8 +468,8 @@ onMounted(async () => {
       </view>
 
       <view v-if="dialogOpen" class="modal-mask" @click.self="dialogOpen = false">
-        <view class="modal-card">
-          <view class="modal-title">{{ dialogTitle }}</view>
+        <view class="modal-card workspace-dialog">
+          <view class="modal-title">{{ dialogTitle }}</view><view class="workspace-dialog-body">
           <view class="flow-note"
             >NPI 阶段严格按 EV → DV → PV → MP 推进。编辑时只能保持当前阶段或推进一级，完成项目后不可修改。</view
           >
@@ -549,7 +549,7 @@ onMounted(async () => {
           <view v-if="form.complete" class="complete-warning"
             >完成校验：必须处于 MP、填写样品评估/风险识别/试产跟进，并关联生效 SIP。完成后项目将锁定。</view
           >
-          <view class="modal-actions"
+          </view><view class="modal-actions"
             ><button class="secondary" @click="dialogOpen = false">取消</button
             ><button class="primary" :disabled="dialogSaving" @click="submitDialog">
               {{ dialogSaving ? '保存中...' : form.complete ? '确认完成' : '保存' }}
@@ -968,4 +968,8 @@ button:disabled {
     flex-wrap: wrap;
   }
 }
+.npi-workspace .npi-table { min-width: 1130px; }
+.npi-workspace .stage-flow { flex-wrap: wrap; gap: 10px; }
+.npi-workspace .mini-stage-track { flex-wrap: wrap; }
+.npi-workspace .npi-table td:first-child { min-width: 150px; overflow-wrap: anywhere; }
 </style>

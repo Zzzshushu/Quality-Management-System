@@ -49,7 +49,7 @@ onMounted(load);
         /><button class="secondary" @click="resetPageAndLoad()">查询</button
         ><view class="muted">共 {{ total }} 个附件</view></view
       ><view v-if="error" class="error">{{ error }}</view
-      ><view class="table-wrap"
+      ><view class="table-wrap workspace-list" tabindex="0" role="region" aria-label="列表，可横向滚动"
         ><table class="table">
           <thead>
             <tr>
@@ -59,7 +59,7 @@ onMounted(load);
               <th>类型</th>
               <th>上传人</th>
               <th>上传时间</th>
-              <th>操作</th>
+              <th class="workspace-row-operations">操作</th>
             </tr>
           </thead>
           <tbody>
@@ -92,4 +92,6 @@ onMounted(load);
   padding: 5px 9px;
   font-size: 12px;
 }
+.table td:first-child { min-width: 180px; max-width: 340px; white-space: normal; overflow-wrap: anywhere; }
+.table :is(th, td):nth-child(3) { text-align: right; font-variant-numeric: tabular-nums; }
 </style>

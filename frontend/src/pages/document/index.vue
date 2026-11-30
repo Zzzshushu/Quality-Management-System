@@ -382,7 +382,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <AppShell>
+  <AppShell class="document-workspace quality-detail">
     <view class="module-head">
       <view>
         <view class="eyebrow">DOCUMENT CONTROL</view>
@@ -453,7 +453,7 @@ onMounted(() => {
         >
       </view>
       <view class="panel table-panel">
-        <view class="table-wrap">
+        <view class="table-wrap workspace-list" tabindex="0" role="region" aria-label="列表，可横向滚动">
           <table class="data-table document-table">
             <thead>
               <tr>
@@ -463,7 +463,7 @@ onMounted(() => {
                 <th>附件</th>
                 <th>生效日期</th>
                 <th>状态</th>
-                <th>操作</th>
+                <th class="workspace-row-operations">操作</th>
               </tr>
             </thead>
             <tbody>
@@ -576,7 +576,7 @@ onMounted(() => {
         >
       </view>
       <view class="panel table-panel">
-        <view class="table-wrap">
+        <view class="table-wrap workspace-list" tabindex="0" role="region" aria-label="列表，可横向滚动">
           <table class="data-table audit-table">
             <thead>
               <tr>
@@ -587,7 +587,7 @@ onMounted(() => {
                 <th>不符合项</th>
                 <th>报告</th>
                 <th>状态</th>
-                <th>操作</th>
+                <th class="workspace-row-operations">操作</th>
               </tr>
             </thead>
             <tbody>
@@ -668,8 +668,8 @@ onMounted(() => {
     </view>
 
     <view v-if="dialogOpen" class="modal-mask">
-      <view class="modal-card" :class="{ 'modal-wide': dialogMode.startsWith('audit') }">
-        <view class="modal-title">{{ dialogTitle }}</view>
+      <view class="modal-card workspace-dialog" :class="{ 'modal-wide': dialogMode.startsWith('audit') }">
+        <view class="modal-title">{{ dialogTitle }}</view><view class="workspace-dialog-body">
         <view v-if="dialogError" class="error">{{ dialogError }}</view>
 
         <view v-if="dialogMode.startsWith('document')" class="form-grid">
@@ -756,7 +756,7 @@ onMounted(() => {
           >
         </view>
 
-        <view class="modal-actions">
+        </view><view class="modal-actions">
           <button class="secondary" :disabled="dialogSaving" @click="dialogOpen = false">取消</button>
           <button
             v-if="dialogMode.startsWith('document')"
@@ -1133,4 +1133,8 @@ button:disabled {
     overflow-x: auto;
   }
 }
+.document-workspace .document-table { min-width: 920px; }
+.document-workspace .audit-table { min-width: 1110px; }
+.document-workspace .upload-row { flex-wrap: wrap; align-items: center; }
+.document-workspace .data-table td:first-child { min-width: 160px; overflow-wrap: anywhere; }
 </style>

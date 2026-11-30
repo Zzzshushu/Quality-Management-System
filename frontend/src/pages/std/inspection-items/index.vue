@@ -34,8 +34,9 @@ function resetPageAndLoad() {
 onMounted(load);
 </script>
 <template>
-  <AppShell>
+  <AppShell class="item-catalog quality-detail">
     <view class="page-card">
+      <view class="catalog-heading">检验项目清单</view>
       <view class="toolbar">
         <input v-model="filters.keyword" class="input" placeholder="项目编码或名称" />
         <select v-model="filters.status" class="select">
@@ -47,7 +48,7 @@ onMounted(load);
         <view class="muted">共 {{ total }} 条</view>
       </view>
       <view v-if="error" class="error">{{ error }}</view>
-      <view class="table-wrap"
+      <view class="table-wrap workspace-list" tabindex="0" role="region" aria-label="列表，可横向滚动"
         ><table class="table">
           <thead>
             <tr>
@@ -66,7 +67,7 @@ onMounted(load);
               <td>{{ row.category || '-' }}</td>
               <td>{{ row.unit || '-' }}</td>
               <td>{{ row.method || '-' }}</td>
-              <td>{{ statusText(row.status) }}</td>
+              <td><span class="catalog-status" :data-status="row.status">{{ statusText(row.status) }}</span></td>
             </tr>
             <tr v-if="!list.length">
               <td colspan="6" class="muted">暂无数据</td>
@@ -87,4 +88,5 @@ onMounted(load);
 .table td {
   white-space: nowrap;
 }
+.item-catalog .table td:nth-child(5) { min-width: 150px; max-width: 360px; white-space: normal; overflow-wrap: anywhere; }
 </style>

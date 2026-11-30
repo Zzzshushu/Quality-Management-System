@@ -200,7 +200,7 @@ onMounted(async () => {
 });
 </script>
 <template>
-  <AppShell
+  <AppShell class="inspection-workspace"
     ><view class="page-card"
       ><view class="toolbar"
         ><input
@@ -237,7 +237,7 @@ onMounted(async () => {
         ><button v-perm="ORDER_SAVE_PERM" class="primary" @click="openCreate">IQC 开单</button
         ><view class="muted summary">共 {{ total }} 单</view></view
       ><view v-if="error" class="error">{{ error }}</view
-      ><view class="table-wrap"
+      ><view class="table-wrap inspection-list" tabindex="0" role="region" aria-label="检验列表，可横向滚动"
         ><table class="table">
           <thead>
             <tr>
@@ -265,7 +265,9 @@ onMounted(async () => {
               <td>{{ row.supplier_name || '-' }}</td>
               <td>{{ row.order_qty }} / {{ row.sample_qty }}</td>
               <td>{{ row.inspector_name || '-' }}</td>
-              <td>{{ orderStatusText(row.status) }}</td>
+              <td>
+                <span class="inspection-status" :data-status="row.status">{{ orderStatusText(row.status) }}</span>
+              </td>
               <td>
                 <span class="result" :class="resultClass(row.result)">{{ resultText(row.result) }}</span>
               </td>
@@ -310,7 +312,7 @@ onMounted(async () => {
       ><view v-if="orderModal" class="modal-mask"
         ><view class="modal"
           ><view class="modal-title">{{ orderForm.id ? '编辑 IQC 检验单' : 'IQC 开单' }}</view
-          ><view class="form-grid"
+          ><view class="inspection-form-body"><view class="form-grid"
             ><view v-if="!orderForm.id" class="form-item full"
               ><label>来料批次 *</label
               ><select v-model="orderForm.lot_id" class="select">
@@ -321,7 +323,7 @@ onMounted(async () => {
               ><label>检验日期</label><input v-model="orderForm.inspect_date" class="input" type="date" /></view
             ><view class="form-item"><label>备注</label><input v-model="orderForm.remark" class="input" /></view></view
           ><view class="hint">开单时系统按物料当前生效 SIP 生成检验项目，并按批量自动匹配抽样方案。</view
-          ><view class="modal-actions"
+          ></view><view class="modal-actions"
             ><button class="secondary" @click="orderModal = false">取消</button
             ><button class="primary" :disabled="saving" @click="saveOrder">
               {{ saving ? '处理中' : '保存并录入' }}
@@ -331,7 +333,7 @@ onMounted(async () => {
       ><view v-if="judgeModal && currentJudge" class="modal-mask"
         ><view class="modal wide"
           ><view class="modal-title">{{ currentJudge.order_no }} · 检验录入</view
-          ><view class="judge-meta"
+          ><view class="inspection-form-body"><view class="judge-meta"
             ><text>物料 {{ currentJudge.material_code }} {{ currentJudge.material_name }}</text
             ><text>批量 {{ currentJudge.order_qty }}</text></view
           ><view class="table-wrap"
@@ -375,7 +377,7 @@ onMounted(async () => {
               </tbody></table></view
           ><view class="form-item judge-remark"
             ><label>整单备注</label><input v-model="judgeForm.remark" class="input" /></view
-          ><view class="modal-actions"
+          ></view><view class="modal-actions"
             ><button class="secondary" @click="judgeModal = false">取消</button
             ><button class="primary" :disabled="saving" @click="submitJudge">
               {{ saving ? '判定中' : '提交并由系统判定' }}
@@ -385,7 +387,7 @@ onMounted(async () => {
       ><view v-if="detailModal && currentDetail" class="modal-mask"
         ><view class="modal wide"
           ><view class="modal-title">{{ currentDetail.order_no }} · {{ resultText(currentDetail.result) }}</view
-          ><view class="detail-meta"
+          ><view class="inspection-form-body"><view class="detail-meta"
             ><view
               ><span class="muted">来料批次</span><view>{{ currentDetail.lot_no }}</view></view
             ><view
@@ -434,7 +436,7 @@ onMounted(async () => {
             ><view v-for="defect in currentDetail.defects" :key="defect.id" class="defect-line"
               >{{ defect.defect_desc }} · 数量 {{ defect.defect_qty }}</view
             ></view
-          ><view class="modal-actions"><button class="secondary" @click="detailModal = false">关闭</button></view></view
+          ></view><view class="modal-actions"><button class="secondary" @click="detailModal = false">关闭</button></view></view
         ></view
       ></view
     ></AppShell
@@ -551,3 +553,5 @@ onMounted(async () => {
   }
 }
 </style>
+
+<style src="../../../styles/inspection.css"></style>

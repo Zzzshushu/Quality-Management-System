@@ -51,7 +51,7 @@ async function submit() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle at 20% 20%, #204d8d 0, #111d32 44%, #0b1321 100%);
+  background: var(--qms-header-gradient);
   padding: 20px;
 }
 .login-panel {
@@ -66,7 +66,7 @@ async function submit() {
   width: 54px;
   height: 54px;
   border-radius: 15px;
-  background: #1769e0;
+  background: var(--qms-primary);
   color: white;
   display: flex;
   align-items: center;
@@ -81,7 +81,7 @@ async function submit() {
   color: #172033;
 }
 .subtitle {
-  color: #8490a5;
+  color: var(--qms-text-secondary);
   font-size: 12px;
   letter-spacing: 1.1px;
   margin: 6px 0 30px;
@@ -107,7 +107,10 @@ async function submit() {
 .tip {
   margin-top: 24px;
   text-align: center;
-  color: #9aa4b6;
+  color: var(--qms-text-secondary);
   font-size: 12px;
 }
+.login-panel { padding: clamp(20px, 6vw, 36px); }
+.form .error { padding: 9px 11px; border-radius: 7px; background: var(--qms-danger-soft); }
+.login-button:focus-visible { outline: 2px solid var(--qms-heading); outline-offset: 3px; }
 </style>

@@ -12,17 +12,17 @@ onLaunch(() => {
 
 <style>
 page {
-  --qms-primary: #1769e0;
-  --qms-primary-hover: #1257bf;
+  --qms-primary: #185cba;
+  --qms-primary-hover: #124b9a;
   --qms-primary-soft: #eef4ff;
   --qms-navy: #10233f;
-  --qms-bg: #f4f7fb;
+  --qms-bg: #f2f5f9;
   --qms-surface: #ffffff;
   --qms-surface-muted: #f8fafc;
-  --qms-heading: #1d2b44;
+  --qms-heading: #182a42;
   --qms-text: #172033;
-  --qms-text-secondary: #64748b;
-  --qms-text-muted: #8893a4;
+  --qms-text-secondary: #52647b;
+  --qms-text-muted: #607087;
   --qms-border: #e2e8f2;
   --qms-border-strong: #d8e0eb;
   --qms-success: #16864b;
@@ -78,8 +78,8 @@ button:disabled {
 }
 .module-head,
 .hero {
-  color: #fff !important;
-  background: var(--qms-header-gradient) !important;
+  color: var(--qms-module-ink, #fff) !important;
+  background: var(--qms-module-background, var(--qms-header-gradient)) !important;
   border: 1px solid rgba(148, 184, 241, 0.22);
   box-shadow: 0 14px 34px rgba(16, 35, 63, 0.16) !important;
 }
@@ -239,6 +239,192 @@ button.secondary:hover {
   }
   .table-wrap {
     overflow-x: auto;
+  }
+}
+/* #ifdef H5 */
+/* Keep native fields and the inner controls rendered by uni-app aligned. */
+uni-page-body :is(input, select, textarea),
+uni-page-body :is(.uni-input-placeholder, .uni-textarea-placeholder) {
+  font-size: 10pt;
+}
+
+uni-page-body :is(input, textarea, .uni-input-placeholder, .uni-textarea-placeholder),
+uni-page-body :is(input, textarea)::placeholder {
+  color: var(--qms-text);
+}
+
+/* uni-app renders its H5 button component as uni-button. */
+.workspace :is(uni-button, button):is(.primary, .secondary, .danger, .success, .create-button, .primary-button, .patrol-button, .danger-solid, .approve, .reject, .small) {
+  display: inline-flex;
+  width: auto;
+  min-height: 36px;
+  margin: 0;
+  padding: 0 13px;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  white-space: normal;
+}
+.workspace :is(uni-button, button):is(.primary, .secondary, .danger, .success, .create-button, .primary-button, .patrol-button, .danger-solid, .approve, .reject, .small)::after {
+  border: 0;
+}
+.workspace :is(uni-button, button).small,
+.workspace .pager :is(uni-button, button) {
+  min-height: 30px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+.workspace :is(uni-button, button)[disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.workspace :is(uni-button, button) + :is(uni-button, button) {
+  margin-inline-start: 0;
+}
+.workspace .pager {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.workspace :is(uni-button, button, .table-wrap, .qms-table-wrap):focus-visible {
+  outline: 2px solid var(--qms-primary);
+  outline-offset: -2px;
+}
+
+.workspace .workspace-list {
+  overflow: auto;
+  max-height: 55vh;
+  border: 1px solid var(--qms-border);
+  border-radius: 8px;
+}
+
+.workspace .workspace-list table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.workspace .workspace-list th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  white-space: nowrap;
+  background: #edf3fa !important;
+  color: var(--qms-text-secondary) !important;
+}
+
+.workspace .workspace-list td {
+  background: var(--qms-surface);
+}
+
+.workspace .workspace-list tbody tr:nth-child(even) td {
+  background: var(--qms-surface-muted);
+}
+
+.workspace .workspace-list tbody tr:hover td {
+  background: var(--qms-primary-soft);
+}
+
+.workspace .workspace-dialog {
+  display: flex;
+  flex-direction: column;
+  max-height: min(90vh, 90dvh);
+  overflow: hidden;
+  padding: 0;
+}
+
+.workspace .workspace-dialog-body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 14px 16px;
+}
+
+.workspace .workspace-dialog > :is(.modal-title, .modal-actions) {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 12px 16px;
+}
+.workspace .workspace-dialog > .modal-title {
+  border-bottom: 1px solid var(--qms-border);
+}
+.workspace .workspace-dialog > .modal-actions {
+  border-top: 1px solid var(--qms-border);
+  flex-wrap: wrap;
+}
+
+@media (min-width: 541px) {
+  .workspace .workspace-list table:has(.workspace-row-operations) :is(th:last-child, td:last-child:not([colspan])) {
+    position: sticky;
+    right: 0;
+    min-width: 96px;
+    box-shadow: -1px 0 var(--qms-border);
+  }
+  .workspace .workspace-list table:has(.workspace-row-operations) td:last-child:not([colspan]) {
+    z-index: 1;
+  }
+  .workspace .workspace-list .workspace-row-operations {
+    z-index: 3;
+  }
+}
+
+@media (max-width: 760px) {
+  .workspace .workspace-list {
+    max-height: none;
+  }
+  .workspace .workspace-dialog .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* #endif */
+
+.quality-detail .catalog-heading {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 12px;
+  color: var(--qms-heading);
+}
+.quality-detail .toolbar .muted {
+  margin-inline-start: auto;
+}
+.quality-detail .catalog-status {
+  border-radius: 999px;
+  padding: 3px 8px;
+  color: var(--qms-text-secondary);
+  background: #edf1f6;
+  white-space: nowrap;
+}
+.item-catalog .catalog-status[data-status="1"],
+.sip-catalog .catalog-status[data-status="2"] {
+  color: var(--qms-success);
+  background: var(--qms-success-soft);
+}
+.sip-catalog .catalog-status[data-status="1"] {
+  color: #895100;
+  background: var(--qms-warning-soft);
+}
+.quality-detail :is(.field, .form-field) {
+  min-width: 0;
+  color: var(--qms-text-secondary);
+}
+.quality-detail :is(.field, .form-field) :is(input, select, textarea) {
+  max-width: 100%;
+}
+.quality-detail .toolbar :is(.input, .select) {
+  min-width: 0;
+  max-width: 100%;
+}
+.quality-detail .workspace-list th,
+.quality-detail .workspace-list td {
+  padding: 10px 12px;
+}
+@media (max-width: 540px) {
+  .quality-detail .toolbar .input {
+    flex: 1 0 100%;
+  }
+  .quality-detail .toolbar .select {
+    flex: 1 1 120px;
   }
 }
 </style>

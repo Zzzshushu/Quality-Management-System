@@ -30,8 +30,9 @@ function resetPageAndLoad() {
 onMounted(load);
 </script>
 <template>
-  <AppShell>
+  <AppShell class="sampling-catalog quality-detail">
     <view class="page-card">
+      <view class="catalog-heading">抽样方案清单</view>
       <view class="toolbar">
         <input v-model="filters.keyword" class="input" placeholder="方案编码或名称" />
         <select v-model="filters.status" class="select">
@@ -43,7 +44,7 @@ onMounted(load);
         <view class="muted">共 {{ total }} 条</view>
       </view>
       <view v-if="error" class="error">{{ error }}</view>
-      <view class="table-wrap"
+      <view class="table-wrap workspace-list" tabindex="0" role="region" aria-label="列表，可横向滚动"
         ><table class="table">
           <thead>
             <tr>
@@ -87,4 +88,6 @@ onMounted(load);
 .table td {
   white-space: nowrap;
 }
+.sampling-catalog .table :is(th, td):nth-child(n + 3) { text-align: right; font-variant-numeric: tabular-nums; }
+.sampling-catalog .table td:nth-child(n + 6) { font-weight: 650; }
 </style>

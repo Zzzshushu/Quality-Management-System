@@ -44,7 +44,7 @@ onMounted(load);
           查询</button
         ><view class="muted">共 {{ total }} 条</view></view
       ><view v-if="error" class="error">{{ error }}</view
-      ><view class="table-wrap"
+      ><view class="table-wrap workspace-list" tabindex="0" role="region" aria-label="列表，可横向滚动"
         ><table class="table">
           <thead>
             <tr>
@@ -100,4 +100,6 @@ onMounted(load);
   color: #a52f2f;
   background: #fff0f0;
 }
+.table td:nth-child(7) { min-width: 175px; max-width: 320px; white-space: normal; overflow-wrap: anywhere; font-family: ui-monospace, monospace; }
+.table :is(th, td):nth-child(9) { text-align: right; font-variant-numeric: tabular-nums; }
 </style>

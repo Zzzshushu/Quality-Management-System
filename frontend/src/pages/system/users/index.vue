@@ -206,7 +206,7 @@ onMounted(async () => {
         <view class="muted">共 {{ total }} 个账号</view>
       </view>
       <view v-if="error" class="error">{{ error }}</view>
-      <view class="table-wrap">
+      <view class="table-wrap workspace-list" tabindex="0" role="region" aria-label="列表，可横向滚动">
         <table class="table">
           <thead>
             <tr>
@@ -216,7 +216,7 @@ onMounted(async () => {
               <th>角色</th>
               <th>状态</th>
               <th>最后登录</th>
-              <th>操作</th>
+              <th class="workspace-row-operations">操作</th>
             </tr>
           </thead>
           <tbody>
@@ -265,8 +265,8 @@ onMounted(async () => {
     </view>
 
     <view v-if="modal" class="modal-mask">
-      <view class="modal">
-        <view class="modal-title">{{ form.id ? '编辑用户' : '新增用户' }}</view>
+      <view class="modal workspace-dialog">
+        <view class="modal-title">{{ form.id ? '编辑用户' : '新增用户' }}</view><view class="workspace-dialog-body">
         <view class="form-grid">
           <view class="form-item"><label>登录账号</label><input v-model="form.username" class="input" /></view>
           <view class="form-item"><label>姓名</label><input v-model="form.real_name" class="input" /></view>
@@ -306,7 +306,7 @@ onMounted(async () => {
             ></view
           ></view
         >
-        <view class="modal-actions"
+        </view><view class="modal-actions"
           ><button class="secondary" @click="modal = false">取消</button
           ><button class="primary" @click="save">保存</button></view
         >
@@ -314,13 +314,13 @@ onMounted(async () => {
     </view>
 
     <view v-if="resetModal" class="modal-mask">
-      <view class="modal small-modal">
-        <view class="modal-title">重置密码</view>
+      <view class="modal workspace-dialog small-modal">
+        <view class="modal-title">重置密码</view><view class="workspace-dialog-body">
         <view class="muted">目标账号：{{ resetTarget?.username }}</view>
         <view class="form-item"
           ><label>新密码</label><input v-model="resetForm.password" class="input" type="password"
         /></view>
-        <view class="modal-actions"
+        </view><view class="modal-actions"
           ><button class="secondary" @click="resetModal = false">取消</button
           ><button class="primary" @click="resetPassword">确认重置</button></view
         >
@@ -386,4 +386,7 @@ onMounted(async () => {
   display: flex;
   align-items: center;
 }
+.table td:nth-child(5) { max-width: 200px; white-space: normal; overflow-wrap: anywhere; }
+.roles { padding: 12px; border: 1px solid var(--qms-border); border-radius: 8px; }
+.role-option:focus-visible { outline: 2px solid var(--qms-primary); }
 </style>

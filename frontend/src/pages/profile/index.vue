@@ -62,7 +62,7 @@ async function submit() {
 .form-item label {
   display: block;
   margin-bottom: 6px;
-  color: #65718a;
+  color: var(--qms-text-secondary);
 }
 .form-item .input {
   width: 100%;
@@ -70,4 +70,6 @@ async function submit() {
 .save-button {
   margin-top: 22px;
 }
+.profile-card .muted { padding: 10px 12px; border-radius: 8px; background: var(--qms-primary-soft); line-height: 1.6; }
+@media (max-width: 540px) { .profile-card .save-button { width: 100%; } }
 </style>

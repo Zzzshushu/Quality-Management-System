@@ -386,7 +386,7 @@ onMounted(async () => {
 });
 </script>
 <template>
-  <AppShell
+  <AppShell class="inspection-workspace"
     ><view class="module-head"
       ><view
         ><view class="eyebrow">M05 · IN-PROCESS QUALITY</view><view class="module-title">IPQC 制程巡检与停线</view
@@ -448,7 +448,7 @@ onMounted(async () => {
           新建巡检任务
         </button></view
       ><view v-if="taskError" class="error">{{ taskError }}</view
-      ><view class="table-wrap"
+      ><view class="table-wrap inspection-list" tabindex="0" role="region" aria-label="检验列表，可横向滚动"
         ><table class="table task-table">
           <thead>
             <tr>
@@ -568,7 +568,7 @@ onMounted(async () => {
           查询</button
         ><button v-perm="STOP_SAVE_PERM" class="danger-solid" @click="openStopCreate">发起停线</button></view
       ><view v-if="stopError" class="error">{{ stopError }}</view
-      ><view class="table-wrap"
+      ><view class="table-wrap inspection-list" tabindex="0" role="region" aria-label="检验列表，可横向滚动"
         ><table class="table stop-table">
           <thead>
             <tr>
@@ -654,7 +654,7 @@ onMounted(async () => {
     ><view v-if="taskModal" class="modal-mask"
       ><view class="modal wide"
         ><view class="modal-title">{{ taskModalTitle() }}</view
-        ><view v-if="taskForm.id" class="task-summary"
+        ><view class="inspection-form-body"><view v-if="taskForm.id" class="task-summary"
           ><span class="type-badge" :class="taskTypeClass(taskForm.inspection_type)">{{
             taskTypeText(taskForm.inspection_type)
           }}</span
@@ -763,7 +763,7 @@ onMounted(async () => {
                 </tr>
               </tbody></table></view></view
         ><view v-if="taskError" class="error">{{ taskError }}</view
-        ><view class="modal-actions"
+        ></view><view class="modal-actions"
           ><button class="secondary" @click="taskModal = false">{{ taskReadOnly ? '关闭' : '取消' }}</button
           ><button v-if="!taskForm.id" class="primary" :disabled="taskSaving" @click="generateTask">
             {{ taskSaving ? '生成中' : '生成巡检任务' }}</button
@@ -775,7 +775,7 @@ onMounted(async () => {
     ><view v-if="stopModal" class="modal-mask"
       ><view class="modal"
         ><view class="modal-title">发起停线</view
-        ><view class="form-grid"
+        ><view class="inspection-form-body"><view class="form-grid"
           ><view class="form-item"
             ><label>车间/产线 *</label
             ><input v-model="stopForm.workshop" class="input" placeholder="例如 SMT-A 线" /></view
@@ -803,7 +803,7 @@ onMounted(async () => {
           ><view class="form-item full"
             ><label>临时处理措施</label><input v-model="stopForm.handle_measure" class="input" /></view></view
         ><view v-if="stopError" class="error">{{ stopError }}</view
-        ><view class="modal-actions"
+        ></view><view class="modal-actions"
           ><button class="secondary" @click="stopModal = false">取消</button
           ><button class="danger-solid" :disabled="stopSaving" @click="createStop">
             {{ stopSaving ? '提交中' : '确认发起停线' }}
@@ -1046,3 +1046,5 @@ onMounted(async () => {
   }
 }
 </style>
+
+<style src="../../styles/inspection.css"></style>

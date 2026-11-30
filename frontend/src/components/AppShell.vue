@@ -8,6 +8,20 @@ const NAV_SCROLL_KEY = 'qms_nav_scroll_top';
 const navScrollTop = ref(0);
 let canPersistNavScroll = false;
 
+const navOpen = ref(false);
+const currentPage = getCurrentPages().at(-1);
+const route = currentPage?.route;
+
+function isCurrentMenu(item) {
+  if (item.component !== route) return false;
+  const query = (item.path || '').split('?')[1];
+  return !query || query.split('&').every((param) => {
+    const [key, value] = param.split('=');
+    return String(currentPage?.options?.[key] ?? '') === decodeURIComponent(value || '');
+  });
+}
+const isHome = route === 'pages/workbench/index';
+
 const roots = computed(() => auth.menuItems);
 const pageTitle = computed(() => {
   const pages = getCurrentPages();
@@ -29,6 +43,7 @@ const pageTitle = computed(() => {
   if (current?.route === 'pages/std/sip/index') return 'SIP 检验标准';
   if (current?.route === 'pages/iqc/lots/index') return 'IQC 来料批次';
   if (current?.route === 'pages/iqc/orders/index') return 'IQC 检验单';
+  if (current?.route === 'pages/ipqc/index') return 'IPQC 过程检验';
   if (current?.route === 'pages/fqc/index') return 'FQC/OQC 成品检验';
   if (current?.route === 'pages/ncr/index') return '不合格与 MRB 处置';
   if (current?.route === 'pages/complaint/index') return '客诉与 8D/CAPA';
@@ -118,7 +133,7 @@ onBeforeUnmount(saveNavScroll);
 </script>
 
 <template>
-  <view class="shell">
+  <view class="shell workspace" :class="{ 'nav-open': navOpen }">
     <view class="sidebar">
       <view class="brand" @click="goHome">
         <view class="brand-mark">Q</view>
@@ -128,13 +143,13 @@ onBeforeUnmount(saveNavScroll);
         </view>
       </view>
       <scroll-view scroll-y class="nav-scroll" :scroll-top="navScrollTop" @scroll="handleNavScroll">
-        <view class="nav-home" @click="goHome">工作台</view>
+        <view class="nav-home" :class="{ selected: isHome }" @click="goHome">工作台</view>
         <view v-for="root in roots" :key="root.id" class="nav-group">
           <view class="nav-title">{{ root.perm_name }}</view>
           <view
             v-for="child in (root.children || []).filter((item) => Number(item.perm_type) === 1)"
             :key="child.id"
-            class="nav-item"
+            class="nav-item" :class="{ selected: isCurrentMenu(child) }"
             @click="goMenu(child)"
             >{{ child.perm_name }}</view
           >
@@ -143,7 +158,10 @@ onBeforeUnmount(saveNavScroll);
     </view>
     <view class="main">
       <view class="topbar">
-        <view class="page-title">{{ pageTitle }}</view>
+        <view class="page-heading">
+          <button class="nav-toggle" :aria-expanded="navOpen" @click="navOpen = !navOpen">菜单</button>
+          <view class="page-title">{{ pageTitle }}</view>
+        </view>
         <view class="top-actions">
           <view class="user-name">{{ auth.displayName }}</view>
           <view class="text-button" @click="uni.navigateTo({ url: '/pages/profile/index' })">账号安全</view>
@@ -306,6 +324,88 @@ onBeforeUnmount(saveNavScroll);
   }
   .topbar {
     padding: 0 14px;
+  }
+}
+.nav-toggle {
+  display: none;
+}
+.workspace {
+  --qms-accent: var(--qms-primary);
+  --qms-border: #dce5ef;
+  --qms-ink: var(--qms-heading);
+  --qms-muted: var(--qms-text-secondary);
+  background: var(--qms-bg);
+  color: var(--qms-ink);
+}
+.workspace .sidebar {
+  width: 224px;
+  height: 100vh;
+  background: #fff;
+  color: var(--qms-ink);
+  border-right: 1px solid var(--qms-border);
+}
+.workspace .brand {
+  border-bottom-color: var(--qms-border);
+}
+.workspace .brand-title,
+.workspace .nav-item {
+  color: var(--qms-ink);
+}
+.workspace .nav-title,
+.workspace .brand-sub {
+  color: var(--qms-muted);
+}
+.workspace .nav-home:hover,
+.workspace .nav-item:hover,
+.workspace .selected {
+  background: #e8f1ff;
+  color: var(--qms-accent);
+}
+.workspace .selected {
+  box-shadow: inset 3px 0 var(--qms-accent);
+  font-weight: 700;
+}
+.workspace .nav-scroll,
+.workspace .content {
+  min-height: 0;
+}
+.workspace .page-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+@media (max-width: 820px) {
+  .workspace .sidebar {
+    display: none;
+    width: 100%;
+    height: auto;
+    border-right: 0;
+  }
+  .workspace.nav-open .sidebar {
+    display: flex;
+  }
+  .workspace .nav-toggle {
+    display: block;
+    margin: 0;
+    padding: 6px 8px;
+    line-height: 1.4;
+    font-size: 13px;
+    color: var(--qms-accent);
+    background: #e8f1ff;
+  }
+  .workspace .topbar {
+    min-height: 56px;
+    height: auto;
+    padding-block: 8px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .workspace .page-title {
+    font-size: 15px;
+  }
+  .workspace .top-actions {
+    gap: 10px;
+    font-size: 12px;
   }
 }
 </style>
