@@ -1,0 +1,75 @@
+-- QMS QA 自动化测试库
+-- 独立数据库 qms_qa，不占用正式 qms 的 41 张业务表基线。
+
+CREATE TABLE IF NOT EXISTS `qms_qa_test_case` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `case_no` VARCHAR(32) NOT NULL COMMENT '用例编号',
+  `module_code` VARCHAR(16) NOT NULL COMMENT '模块编码',
+  `module_name` VARCHAR(64) NOT NULL COMMENT '模块名称',
+  `scenario` VARCHAR(255) NOT NULL COMMENT '测试场景',
+  `test_type` VARCHAR(32) NOT NULL COMMENT '测试类型',
+  `priority` VARCHAR(8) NOT NULL COMMENT '优先级',
+  `preconditions` TEXT NOT NULL COMMENT '前置条件(JSON数组)',
+  `steps` MEDIUMTEXT NOT NULL COMMENT '测试步骤(JSON数组)',
+  `expected_result` TEXT NOT NULL COMMENT '预期结果',
+  `automation_command` TEXT NULL DEFAULT NULL COMMENT '自动化命令(JSON数组)',
+  `script_path` VARCHAR(255) NULL DEFAULT NULL COMMENT '脚本相对路径',
+  `enabled` TINYINT NOT NULL DEFAULT 1 COMMENT '状态 1启用 0停用',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_case_no` (`case_no`),
+  KEY `idx_module_code` (`module_code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='QMS自动化测试用例';
+
+CREATE TABLE IF NOT EXISTS `qms_qa_test_run` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `run_no` VARCHAR(40) NOT NULL COMMENT '测试轮次号',
+  `environment` VARCHAR(64) NOT NULL COMMENT '测试环境',
+  `git_branch` VARCHAR(128) NULL DEFAULT NULL COMMENT 'Git分支',
+  `git_commit` VARCHAR(64) NULL DEFAULT NULL COMMENT 'Git提交号',
+  `status` VARCHAR(16) NOT NULL DEFAULT 'running' COMMENT '状态 running/passed/failed',
+  `total_count` INT UNSIGNED NOT NULL DEFAULT 0 COMMENT '用例总数',
+  `passed_count` INT UNSIGNED NOT NULL DEFAULT 0 COMMENT '通过数',
+  `failed_count` INT UNSIGNED NOT NULL DEFAULT 0 COMMENT '失败数',
+  `skipped_count` INT UNSIGNED NOT NULL DEFAULT 0 COMMENT '跳过数',
+  `started_at` DATETIME NOT NULL COMMENT '开始时间',
+  `finished_at` DATETIME NULL DEFAULT NULL COMMENT '结束时间',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_run_no` (`run_no`),
+  KEY `idx_status_started` (`status`, `started_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='QMS自动化测试轮次';
+
+CREATE TABLE IF NOT EXISTS `qms_qa_test_run_item` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `run_id` BIGINT UNSIGNED NOT NULL COMMENT '测试轮次ID',
+  `case_id` BIGINT UNSIGNED NOT NULL COMMENT '测试用例ID',
+  `case_no` VARCHAR(32) NOT NULL COMMENT '用例编号快照',
+  `command` TEXT NOT NULL COMMENT '实际执行命令(JSON数组)',
+  `expected_exit_code` VARCHAR(64) NOT NULL DEFAULT '0' COMMENT '预期退出码',
+  `actual_exit_code` INT NULL DEFAULT NULL COMMENT '实际退出码',
+  `status` VARCHAR(16) NOT NULL COMMENT '结果 passed/failed/skipped/timeout',
+  `duration_ms` BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '耗时毫秒',
+  `stdout` LONGTEXT NULL COMMENT '标准输出',
+  `stderr` LONGTEXT NULL COMMENT '标准错误',
+  `failure_reason` VARCHAR(1000) NULL DEFAULT NULL COMMENT '失败原因',
+  `started_at` DATETIME NOT NULL COMMENT '开始时间',
+  `finished_at` DATETIME NOT NULL COMMENT '结束时间',
+  `created_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `updated_by` BIGINT UNSIGNED NULL COMMENT '更新人',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted_at` DATETIME NULL DEFAULT NULL COMMENT '删除时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_run_case` (`run_id`, `case_id`),
+  KEY `idx_case_no` (`case_no`),
+  KEY `idx_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='QMS自动化测试执行明细';

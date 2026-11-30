@@ -1,9 +1,12 @@
 <script setup>
-import { onMounted, computed, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useAuthStore } from '../store/auth';
 
 const auth = useAuthStore();
 const emit = defineEmits(['ready']);
+const NAV_SCROLL_KEY = 'qms_nav_scroll_top';
+const navScrollTop = ref(0);
+let canPersistNavScroll = false;
 
 const props = defineProps({ workspaceLayout: Boolean });
 const navOpen = ref(false);
@@ -54,18 +57,53 @@ const pageTitle = computed(() => {
 
 function goMenu(item) {
   if (!item.component) return;
+  saveNavScroll();
   const query = (item.path || '').split('?')[1];
   const url = `/${item.component}${query ? `?${query}` : ''}`;
   uni.navigateTo({ url });
 }
 
 function goHome() {
+  saveNavScroll();
   uni.reLaunch({ url: '/pages/workbench/index' });
 }
 
 async function signOut() {
   await auth.logout();
+  try {
+    uni.removeStorageSync(NAV_SCROLL_KEY);
+  } catch {
+    // Ignore storage cleanup failures during logout.
+  }
   uni.reLaunch({ url: '/pages/login/index' });
+}
+
+function saveNavScroll() {
+  if (!canPersistNavScroll) return;
+  try {
+    uni.setStorageSync(NAV_SCROLL_KEY, navScrollTop.value);
+  } catch {
+    // Navigation must continue even when local storage is unavailable.
+  }
+}
+
+function handleNavScroll(event) {
+  if (!canPersistNavScroll) return;
+  const nextTop = Number(event?.detail?.scrollTop ?? 0);
+  navScrollTop.value = Number.isFinite(nextTop) ? Math.max(0, nextTop) : 0;
+  saveNavScroll();
+}
+
+async function restoreNavScroll() {
+  try {
+    const savedTop = Number(uni.getStorageSync(NAV_SCROLL_KEY) || 0);
+    await nextTick();
+    navScrollTop.value = Number.isFinite(savedTop) ? Math.max(0, savedTop) : 0;
+    await nextTick();
+    canPersistNavScroll = true;
+  } catch {
+    canPersistNavScroll = true;
+  }
 }
 
 onMounted(async () => {
@@ -78,8 +116,11 @@ onMounted(async () => {
       return;
     }
   }
+  await restoreNavScroll();
   emit('ready');
 });
+
+onBeforeUnmount(saveNavScroll);
 </script>
 
 <template>
@@ -92,7 +133,7 @@ onMounted(async () => {
           <view class="brand-sub">QUALITY SYSTEM</view>
         </view>
       </view>
-      <scroll-view scroll-y class="nav-scroll">
+      <scroll-view scroll-y class="nav-scroll" :scroll-top="navScrollTop" @scroll="handleNavScroll">
         <view class="nav-home" :class="{ selected: props.workspaceLayout && isHome }" @click="goHome">工作台</view>
         <view v-for="root in roots" :key="root.id" class="nav-group">
           <view class="nav-title">{{ root.perm_name }}</view>
@@ -127,18 +168,22 @@ onMounted(async () => {
 
 <style scoped>
 .shell {
+  height: 100vh;
   min-height: 100vh;
   display: flex;
-  background: #f4f7fb;
+  background: var(--qms-bg);
+  overflow: hidden;
 }
 .sidebar {
   width: 220px;
-  background: #111d32;
+  height: 100vh;
+  background: var(--qms-navy);
   color: #dce6f8;
-  min-height: 100vh;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
+  overflow: hidden;
 }
 .brand {
   padding: 22px 20px;
@@ -151,7 +196,7 @@ onMounted(async () => {
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: #2778f2;
+  background: var(--qms-primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -172,7 +217,10 @@ onMounted(async () => {
 }
 .nav-scroll {
   flex: 1;
+  height: 0;
+  min-height: 0;
   padding: 12px;
+  box-sizing: border-box;
 }
 .nav-home,
 .nav-item {
@@ -201,21 +249,22 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   height: 100vh;
+  overflow: hidden;
 }
 .topbar {
   height: 66px;
-  background: #fff;
+  background: var(--qms-surface);
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0 24px;
-  border-bottom: 1px solid #e9edf4;
+  border-bottom: 1px solid var(--qms-border);
   flex-shrink: 0;
 }
 .page-title {
   font-size: 18px;
   font-weight: 700;
-  color: #1d2b44;
+  color: var(--qms-heading);
 }
 .top-actions {
   display: flex;
@@ -226,32 +275,42 @@ onMounted(async () => {
   color: #4c5b72;
 }
 .text-button {
-  color: #1769e0;
+  color: var(--qms-primary);
   cursor: pointer;
 }
 .danger-text {
-  color: #c93333;
+  color: var(--qms-danger);
 }
 .content {
   flex: 1;
+  min-height: 0;
   overflow: auto;
   padding: 22px;
+  box-sizing: border-box;
 }
 @media (max-width: 820px) {
   .shell {
     display: block;
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
   }
   .sidebar {
     width: 100%;
+    height: auto;
     min-height: auto;
+    overflow: visible;
   }
   .nav-scroll {
+    height: 180px;
     max-height: 180px;
   }
   .main {
     height: auto;
+    overflow: visible;
   }
   .content {
+    min-height: auto;
     padding: 12px;
   }
   .topbar {
