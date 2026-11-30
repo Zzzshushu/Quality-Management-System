@@ -242,7 +242,42 @@ button.secondary:hover {
   }
 }
 /* #ifdef H5 */
-.workspace :is(button, .table-wrap, .qms-table-wrap):focus-visible {
+/* uni-app renders its H5 button component as uni-button. */
+.workspace :is(uni-button, button):is(.primary, .secondary, .danger, .success, .create-button, .primary-button, .patrol-button, .danger-solid, .approve, .reject, .small) {
+  display: inline-flex;
+  width: auto;
+  min-height: 36px;
+  margin: 0;
+  padding: 0 13px;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  white-space: normal;
+}
+.workspace :is(uni-button, button):is(.primary, .secondary, .danger, .success, .create-button, .primary-button, .patrol-button, .danger-solid, .approve, .reject, .small)::after {
+  border: 0;
+}
+.workspace :is(uni-button, button).small,
+.workspace .pager :is(uni-button, button) {
+  min-height: 30px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+.workspace :is(uni-button, button)[disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.workspace :is(uni-button, button) + :is(uni-button, button) {
+  margin-inline-start: 0;
+}
+.workspace .pager {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.workspace :is(uni-button, button, .table-wrap, .qms-table-wrap):focus-visible {
   outline: 2px solid var(--qms-primary);
   outline-offset: -2px;
 }

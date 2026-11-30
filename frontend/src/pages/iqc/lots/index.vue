@@ -137,7 +137,7 @@ onMounted(async () => {
 });
 </script>
 <template>
-  <AppShell class="inspection-workspace"
+  <AppShell class="inspection-workspace lots-workspace"
     ><view class="page-card"
       ><view class="toolbar"
         ><input
@@ -305,6 +305,30 @@ onMounted(async () => {
   justify-content: flex-end;
   gap: 10px;
   margin-top: 22px;
+}
+
+.lots-workspace .toolbar .input {
+  flex: 1 1 205px;
+  max-width: 320px;
+}
+.lots-workspace .toolbar .select {
+  flex: 0 0 auto;
+}
+.lots-workspace .inspection-list th:nth-child(6),
+.lots-workspace .inspection-list td:nth-child(6) {
+  white-space: nowrap;
+}
+.lots-workspace .inspection-list :is(th, td):last-child:not([colspan]) {
+  min-width: 76px;
+}
+@media (max-width: 540px) {
+  .lots-workspace .toolbar .input {
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .lots-workspace .summary {
+    margin-inline-start: 0;
+  }
 }
 </style>
 
