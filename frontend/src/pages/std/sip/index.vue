@@ -66,11 +66,11 @@ const targetOptions = computed(() => {
 });
 
 function typeText(type) {
-  return { 1: 'Material', 2: 'Product', 3: 'Process' }[Number(type)] || '-';
+  return { 1: '物料', 2: '产品', 3: '工序' }[Number(type)] || '-';
 }
 
 function statusText(status) {
-  return { 1: 'Draft', 2: 'Effective', 3: 'Obsolete' }[Number(status)] || '-';
+  return { 1: '草稿', 2: '生效', 3: '已作废' }[Number(status)] || '-';
 }
 
 async function loadOptions() {
@@ -104,7 +104,7 @@ function openCreate() {
 
 async function openEdit(row) {
   if (Number(row.status) !== 1) {
-    error.value = 'Only draft SIP can be edited';
+    error.value = '只有草稿状态的 SIP 才可编辑';
     return;
   }
   try {
@@ -149,11 +149,11 @@ function removeItem(index) {
 async function save() {
   error.value = '';
   if (!form.std_no || !form.std_name || !form.target_id) {
-    error.value = 'SIP number, name and target are required';
+    error.value = 'SIP 编号、名称和检验对象不能为空';
     return;
   }
   if (!form.items.length || form.items.some((item) => !item.item_id)) {
-    error.value = 'At least one inspection item is required';
+    error.value = '至少添加一条检验项目';
     return;
   }
   saving.value = true;
@@ -187,10 +187,10 @@ async function viewDetail(row) {
 }
 
 function publish(row, status) {
-  const action = status === 2 ? 'publish' : 'obsolete';
+  const action = status === 2 ? '发布' : '作废';
   uni.showModal({
-    title: 'Confirm',
-    content: action + ' SIP ' + row.std_no + '?',
+    title: '操作确认',
+    content: `确认${action} SIP ${row.std_no}？`,
     success: async (result) => {
       if (!result.confirm) return;
       try {
@@ -224,19 +224,19 @@ function planLabel(option) {
   <AppShell
     ><view class="page-card"
       ><view class="toolbar"
-        ><input v-model="filters.keyword" class="input" placeholder="SIP no or name" /><select
+        ><input v-model="filters.keyword" class="input" placeholder="SIP 编号或名称" /><select
           v-model="filters.std_type"
           class="select"
         >
-          <option value="">All types</option>
-          <option value="1">Material</option>
-          <option value="2">Product</option>
-          <option value="3">Process</option></select
+          <option value="">全部类型</option>
+          <option value="1">物料</option>
+          <option value="2">产品</option>
+          <option value="3">工序</option></select
         ><select v-model="filters.status" class="select">
-          <option value="">All status</option>
-          <option value="1">Draft</option>
-          <option value="2">Effective</option>
-          <option value="3">Obsolete</option></select
+          <option value="">全部状态</option>
+          <option value="1">草稿</option>
+          <option value="2">生效</option>
+          <option value="3">已作废</option></select
         ><button
           class="secondary"
           @click="
@@ -244,21 +244,21 @@ function planLabel(option) {
             loadList();
           "
         >
-          Search</button
-        ><button v-perm="'std:sip:save'" class="primary" @click="openCreate">New SIP</button></view
+          查询</button
+        ><button v-perm="'std:sip:save'" class="primary" @click="openCreate">新建 SIP</button></view
       ><view v-if="error" class="error">{{ error }}</view
       ><view class="table-wrap"
         ><table class="table">
           <thead>
             <tr>
-              <th>SIP No</th>
-              <th>Name</th>
-              <th>Type</th>
-              <th>Target</th>
-              <th>Version</th>
-              <th>Status</th>
-              <th>Owner</th>
-              <th>Actions</th>
+              <th>SIP 编号</th>
+              <th>SIP 名称</th>
+              <th>类型</th>
+              <th>检验对象</th>
+              <th>版本</th>
+              <th>状态</th>
+              <th>编制人</th>
+              <th>操作</th>
             </tr>
           </thead>
           <tbody>
@@ -272,28 +272,28 @@ function planLabel(option) {
               <td>{{ row.owner_name || '-' }}</td>
               <td>
                 <view class="actions"
-                  ><button class="small secondary" @click="viewDetail(row)">View</button
-                  ><button v-if="Number(row.status) === 1" class="small secondary" @click="openEdit(row)">Edit</button
+                  ><button class="small secondary" @click="viewDetail(row)">查看</button
+                  ><button v-if="Number(row.status) === 1" class="small secondary" @click="openEdit(row)">编辑</button
                   ><button
                     v-if="Number(row.status) === 1"
                     v-perm="'std:sip:publish'"
                     class="small primary"
                     @click="publish(row, 2)"
                   >
-                    Publish</button
+                    发布</button
                   ><button
                     v-if="Number(row.status) === 2"
                     v-perm="'std:sip:publish'"
                     class="small danger"
                     @click="publish(row, 3)"
                   >
-                    Obsolete
+                    作废
                   </button></view
                 >
               </td>
             </tr>
             <tr v-if="!list.length">
-              <td colspan="8" class="muted">No data</td>
+              <td colspan="8" class="muted">暂无数据</td>
             </tr>
           </tbody>
         </table></view
@@ -306,7 +306,7 @@ function planLabel(option) {
             loadList();
           "
         >
-          Prev</button
+          上一页</button
         ><text>{{ page }} / {{ totalPages }}</text
         ><button
           class="secondary"
@@ -316,49 +316,48 @@ function planLabel(option) {
             loadList();
           "
         >
-          Next
+          下一页
         </button></view
       ><view v-if="modal" class="modal-mask"
         ><view class="modal wide"
-          ><view class="modal-title">{{ form.id ? 'Edit SIP' : 'New SIP' }}</view
+          ><view class="modal-title">{{ form.id ? '编辑 SIP' : '新建 SIP' }}</view
           ><view class="form-grid"
-            ><view class="form-item"><label>SIP No</label><input v-model="form.std_no" class="input" /></view
-            ><view class="form-item"><label>Name</label><input v-model="form.std_name" class="input" /></view
+            ><view class="form-item"><label>SIP 编号</label><input v-model="form.std_no" class="input" /></view
+            ><view class="form-item"><label>SIP 名称</label><input v-model="form.std_name" class="input" /></view
             ><view class="form-item"
-              ><label>Type</label
+              ><label>类型</label
               ><select v-model="form.std_type" class="select">
-                <option value="1">Material</option>
-                <option value="2">Product</option>
-                <option value="3">Process</option>
+                <option value="1">物料</option>
+                <option value="2">产品</option>
+                <option value="3">工序</option>
               </select></view
             ><view class="form-item"
-              ><label>Target</label
+              ><label>检验对象</label
               ><select v-model="form.target_id" class="select">
-                <option value="">Select target</option>
+                <option value="">请选择检验对象</option>
                 <option v-for="option in targetOptions" :key="option.id" :value="option.id">
                   {{ targetLabel(option) }}
                 </option>
               </select></view
-            ><view class="form-item"><label>Version</label><input v-model="form.version" class="input" /></view
+            ><view class="form-item"><label>版本</label><input v-model="form.version" class="input" /></view
             ><view class="form-item"
-              ><label>Effective Date</label><input v-model="form.effective_date" class="input" type="date" /></view
-            ><view class="form-item full"
-              ><label>Remark</label><input v-model="form.remark" class="input" /></view></view
+              ><label>生效日期</label><input v-model="form.effective_date" class="input" type="date" /></view
+            ><view class="form-item full"><label>备注</label><input v-model="form.remark" class="input" /></view></view
           ><view class="section-head"
-            ><view class="section-title">Inspection Items</view
-            ><button class="small secondary" @click="addItem">Add Item</button></view
+            ><view class="section-title">检验项目</view
+            ><button class="small secondary" @click="addItem">添加项目</button></view
           ><view class="table-wrap"
             ><table class="table item-table">
               <thead>
                 <tr>
-                  <th>#</th>
-                  <th>Item</th>
-                  <th>Plan</th>
-                  <th>LSL</th>
-                  <th>USL</th>
-                  <th>Target</th>
-                  <th>Unit</th>
-                  <th>Judge</th>
+                  <th>序号</th>
+                  <th>检验项目</th>
+                  <th>抽样方案</th>
+                  <th>规格下限(LSL)</th>
+                  <th>规格上限(USL)</th>
+                  <th>目标值</th>
+                  <th>单位</th>
+                  <th>判定方式</th>
                   <th></th>
                 </tr>
               </thead>
@@ -367,7 +366,7 @@ function planLabel(option) {
                   <td>{{ index + 1 }}</td>
                   <td>
                     <select v-model="item.item_id" class="input mini">
-                      <option value="">Select</option>
+                      <option value="">请选择</option>
                       <option v-for="option in items" :key="option.id" :value="option.id">
                         {{ itemLabel(option) }}
                       </option>
@@ -375,7 +374,7 @@ function planLabel(option) {
                   </td>
                   <td>
                     <select v-model="item.sample_plan_id" class="input mini">
-                      <option value="">None</option>
+                      <option value="">无</option>
                       <option v-for="option in plans" :key="option.id" :value="option.id">
                         {{ planLabel(option) }}
                       </option>
@@ -387,18 +386,18 @@ function planLabel(option) {
                   <td><input v-model="item.unit" class="input micro" /></td>
                   <td>
                     <select v-model="item.judge_type" class="input micro">
-                      <option value="1">Variable</option>
-                      <option value="2">Attribute</option>
+                      <option value="1">计量</option>
+                      <option value="2">计数</option>
                     </select>
                   </td>
-                  <td><button class="small danger" @click="removeItem(index)">Del</button></td>
+                  <td><button class="small danger" @click="removeItem(index)">删除</button></td>
                 </tr>
               </tbody>
             </table></view
           ><view class="modal-actions"
-            ><button class="secondary" @click="modal = false">Cancel</button
+            ><button class="secondary" @click="modal = false">取消</button
             ><button class="primary" :disabled="saving" @click="save">
-              {{ saving ? 'Saving' : 'Save Draft' }}
+              {{ saving ? '保存中...' : '保存草稿' }}
             </button></view
           ></view
         ></view
@@ -406,20 +405,20 @@ function planLabel(option) {
         ><view class="modal wide"
           ><view class="modal-title">{{ currentDetail.std_no }} / {{ currentDetail.version }}</view
           ><view class="detail-meta"
-            ><view><span class="muted">Name</span> {{ currentDetail.std_name }}</view
-            ><view><span class="muted">Type</span> {{ typeText(currentDetail.std_type) }}</view
-            ><view><span class="muted">Target</span> {{ currentDetail.target_name }}</view
-            ><view><span class="muted">Status</span> {{ statusText(currentDetail.status) }}</view></view
+            ><view><span class="muted">名称</span> {{ currentDetail.std_name }}</view
+            ><view><span class="muted">类型</span> {{ typeText(currentDetail.std_type) }}</view
+            ><view><span class="muted">检验对象</span> {{ currentDetail.target_name }}</view
+            ><view><span class="muted">状态</span> {{ statusText(currentDetail.status) }}</view></view
           ><view class="table-wrap"
             ><table class="table">
               <thead>
                 <tr>
-                  <th>Item</th>
-                  <th>Plan</th>
-                  <th>LSL</th>
-                  <th>USL</th>
-                  <th>Target</th>
-                  <th>Judge</th>
+                  <th>检验项目</th>
+                  <th>抽样方案</th>
+                  <th>规格下限(LSL)</th>
+                  <th>规格上限(USL)</th>
+                  <th>目标值</th>
+                  <th>判定方式</th>
                 </tr>
               </thead>
               <tbody>
@@ -429,13 +428,11 @@ function planLabel(option) {
                   <td>{{ item.lsl || '-' }}</td>
                   <td>{{ item.usl || '-' }}</td>
                   <td>{{ item.target || '-' }}</td>
-                  <td>{{ Number(item.judge_type) === 1 ? 'Variable' : 'Attribute' }}</td>
+                  <td>{{ Number(item.judge_type) === 1 ? '计量' : '计数' }}</td>
                 </tr>
               </tbody>
             </table></view
-          ><view class="modal-actions"
-            ><button class="secondary" @click="detailModal = false">Close</button></view
-          ></view
+          ><view class="modal-actions"><button class="secondary" @click="detailModal = false">关闭</button></view></view
         ></view
       ></view
     ></AppShell
