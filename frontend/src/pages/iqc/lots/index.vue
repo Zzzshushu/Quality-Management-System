@@ -137,7 +137,7 @@ onMounted(async () => {
 });
 </script>
 <template>
-  <AppShell
+  <AppShell workspace-layout class="inspection-workspace"
     ><view class="page-card"
       ><view class="toolbar"
         ><input
@@ -163,7 +163,7 @@ onMounted(async () => {
         ><button v-perm="LOT_SAVE_PERM" class="primary" @click="openCreate">登记来料批次</button
         ><view class="muted summary">共 {{ total }} 批</view></view
       ><view v-if="error" class="error">{{ error }}</view
-      ><view class="table-wrap"
+      ><view class="table-wrap inspection-list" tabindex="0" role="region" aria-label="检验列表，可横向滚动"
         ><table class="table">
           <thead>
             <tr>
@@ -219,7 +219,7 @@ onMounted(async () => {
       ><view v-if="modal" class="modal-mask"
         ><view class="modal"
           ><view class="modal-title">{{ form.id ? '编辑来料批次' : '登记来料批次' }}</view
-          ><view class="form-grid"
+          ><view class="inspection-form-body"><view class="form-grid"
             ><view class="form-item"
               ><label>批次号 *</label><input v-model="form.lot_no" class="input" placeholder="LOT-20261127-001" /></view
             ><view class="form-item"><label>采购单号</label><input v-model="form.po_no" class="input" /></view
@@ -246,7 +246,7 @@ onMounted(async () => {
               ><label>到货日期</label><input v-model="form.arrival_date" class="input" type="date" /></view
             ><view class="form-item"><label>仓库</label><input v-model="form.warehouse" class="input" /></view
             ><view class="form-item"><label>备注</label><input v-model="form.remark" class="input" /></view></view
-          ><view class="modal-actions"
+          ></view><view class="modal-actions"
             ><button class="secondary" @click="modal = false">取消</button
             ><button class="primary" :disabled="saving" @click="save">{{ saving ? '保存中' : '保存' }}</button></view
           ></view
@@ -307,3 +307,5 @@ onMounted(async () => {
   margin-top: 22px;
 }
 </style>
+
+<style src="../../../styles/inspection.css"></style>

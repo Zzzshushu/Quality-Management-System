@@ -340,7 +340,7 @@ onMounted(async () => {
 });
 </script>
 <template>
-  <AppShell
+  <AppShell workspace-layout class="inspection-workspace"
     ><view class="module-head"
       ><view
         ><view class="eyebrow">M06 · FINAL & OUTGOING QUALITY</view
@@ -404,7 +404,7 @@ onMounted(async () => {
           查询</button
         ><button v-perm="FQC_JUDGE_PERM" class="primary" @click="openFqcCreate">新建并判定 FQC</button></view
       ><view v-if="fqcError" class="error">{{ fqcError }}</view
-      ><view class="table-wrap"
+      ><view class="table-wrap inspection-list" tabindex="0" role="region" aria-label="检验列表，可横向滚动"
         ><table class="table fqc-table">
           <thead>
             <tr>
@@ -529,7 +529,7 @@ onMounted(async () => {
           查询
         </button></view
       ><view v-if="oqcError" class="error">{{ oqcError }}</view
-      ><view class="table-wrap"
+      ><view class="table-wrap inspection-list" tabindex="0" role="region" aria-label="检验列表，可横向滚动"
         ><table class="table oqc-table">
           <thead>
             <tr>
@@ -615,7 +615,7 @@ onMounted(async () => {
     ><view v-if="modalOpen" class="modal-mask" @click.self="modalOpen = false"
       ><view class="modal wide"
         ><view class="modal-title">{{ modalTitle }}</view
-        ><view class="flow-note"
+        ><view class="inspection-form-body"><view class="flow-note"
           ><text>检验数量按 SIP 抽样方案预填，单项与整单结论均由服务端重新计算。</text
           ><text v-if="modalMode === 'oqc-judge'"
             >OQC 必须来源于已通过的 FQC；不合格将自动生成 NCR 并禁止放行。</text
@@ -740,7 +740,7 @@ onMounted(async () => {
         ><view v-if="modalError" class="error">{{ modalError }}</view
         ><view v-if="currentOrder?.ncr_no" class="ncr-panel"
           >关联 NCR：<text class="strong">{{ currentOrder.ncr_no }}</text></view
-        ><view class="modal-actions"
+        ></view><view class="modal-actions"
           ><button class="secondary" @click="modalOpen = false">{{ modalReadOnly ? '关闭' : '取消' }}</button
           ><button v-if="!modalReadOnly" class="primary" :disabled="modalSaving" @click="submitModal">
             {{ modalSaving ? '提交中' : modalMode === 'oqc-judge' ? '提交出货判定' : '提交 FQC 判定' }}
@@ -965,3 +965,5 @@ onMounted(async () => {
   }
 }
 </style>
+
+<style src="../../styles/inspection.css"></style>

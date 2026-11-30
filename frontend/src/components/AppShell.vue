@@ -31,6 +31,7 @@ const pageTitle = computed(() => {
   if (current?.route === 'pages/std/sip/index') return 'SIP 检验标准';
   if (current?.route === 'pages/iqc/lots/index') return 'IQC 来料批次';
   if (current?.route === 'pages/iqc/orders/index') return 'IQC 检验单';
+  if (current?.route === 'pages/ipqc/index') return 'IPQC 过程检验';
   if (current?.route === 'pages/fqc/index') return 'FQC/OQC 成品检验';
   if (current?.route === 'pages/ncr/index') return '不合格与 MRB 处置';
   if (current?.route === 'pages/complaint/index') return '客诉与 8D/CAPA';
