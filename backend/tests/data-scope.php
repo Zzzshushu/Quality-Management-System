@@ -1,6 +1,6 @@
 <?php
 
-$base = 'http://127.0.0.1:8000';
+$base = rtrim(getenv('API_BASE_URL') ?: 'http://127.0.0.1:8000', '/');
 $n = 0;
 function api3($m, $p, $b = null, $t = null)
 {

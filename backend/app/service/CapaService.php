@@ -55,8 +55,13 @@ class CapaService
 
     public function save(array $data, int $operatorId): array
     {
+        return Db::transaction(fn (): array => $this->saveLocked($data, $operatorId));
+    }
+
+    private function saveLocked(array $data, int $operatorId): array
+    {
         $id = (int) ($data['id'] ?? 0);
-        $existing = $id > 0 ? $this->findCapa($id) : null;
+        $existing = $id > 0 ? $this->findCapa($id, true) : null;
         if ($existing !== null && !CapaState::canEdit((int) $existing['status'])) {
             throw new BusinessException(4009, '已关闭的 CAPA 不能修改');
         }

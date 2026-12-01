@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, reactive, ref } from 'vue';
 import AppShell from '../../components/AppShell.vue';
 import { reportApi } from '../../api/m14';
+import { fileApi } from '../../api/system';
 import { API_BASE_URL, TOKEN_KEY } from '../../config';
 import { useAuthStore } from '../../store/auth';
 
@@ -39,6 +40,14 @@ let pollTimer = null;
 let pollCount = 0;
 
 const canExport = computed(() => auth.hasPermission('report:export'));
+const dateRangeError = computed(() => {
+  if (!form.date_from || !form.date_to) return '请选择报表开始日期和结束日期';
+  if (form.date_from > form.date_to) return '开始日期不能晚于结束日期';
+  const start = Date.parse(form.date_from + 'T00:00:00Z');
+  const end = Date.parse(form.date_to + 'T00:00:00Z');
+  if (end - start > 366 * 86400000) return '报表时间范围不能超过 366 天';
+  return '';
+});
 const statusText = computed(
   () =>
     ({ PENDING: '排队中', RUNNING: '正在生成', SUCCESS: '导出完成', FAILED: '导出失败' })[task.value?.status] ||
@@ -57,17 +66,9 @@ function optionalId(value) {
 }
 
 async function startExport() {
-  if (!canExport.value || exporting.value) return;
+  if (!canExport.value || exporting.value || dateRangeError.value) return;
   error.value = '';
   task.value = null;
-  if (!form.date_from || !form.date_to) {
-    error.value = '请选择报表开始日期和结束日期';
-    return;
-  }
-  if (form.date_from > form.date_to) {
-    error.value = '开始日期不能晚于结束日期';
-    return;
-  }
   exporting.value = true;
   try {
     task.value = await reportApi.create({
@@ -118,19 +119,39 @@ function stopPolling() {
   pollTimer = null;
 }
 
-function downloadFile() {
-  if (!task.value?.file_path || task.value.status !== 'SUCCESS') return;
-  const token = uni.getStorageSync(TOKEN_KEY);
-  const separator = task.value.file_path.includes('?') ? '&' : '?';
-  const url = `${API_BASE_URL}${task.value.file_path}${token ? `${separator}token=${encodeURIComponent(token)}` : ''}`;
+async function downloadFile() {
+  const readyTask = task.value;
+  if (!readyTask?.task_id || readyTask.status !== 'SUCCESS') return;
   if (typeof window !== 'undefined') {
-    window.open(url, '_blank');
+    try {
+      const buffer = await fileApi.download(readyTask.task_id);
+      const url = URL.createObjectURL(
+        new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+      );
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = readyTask.file_name;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      uni.showToast({ title: error.message || '下载失败', icon: 'none' });
+    }
     return;
   }
+  const token = uni.getStorageSync(TOKEN_KEY);
   uni.downloadFile({
-    url,
+    url: `${API_BASE_URL}/api/file/download?id=${encodeURIComponent(readyTask.task_id)}`,
+    header: token ? { Authorization: `Bearer ${token}` } : {},
     success(result) {
-      if (result.statusCode === 200) uni.openDocument({ filePath: result.tempFilePath, showMenu: true });
+      if (result.statusCode === 200)
+        uni.openDocument({
+          filePath: result.tempFilePath,
+          fileType: 'xlsx',
+          showMenu: true,
+          fail: () => uni.showToast({ title: '文件无法打开，请重新导出', icon: 'none' })
+        });
       else uni.showToast({ title: '文件尚未就绪', icon: 'none' });
     },
     fail() {
@@ -181,8 +202,24 @@ onBeforeUnmount(stopPolling);
           </view>
 
           <view class="filter-grid">
-            <label class="field"><text>开始日期 *</text><input v-model="form.date_from" type="date" /></label>
-            <label class="field"><text>结束日期 *</text><input v-model="form.date_to" type="date" /></label>
+            <view class="field">
+              <text>开始日期 *</text>
+              <picker mode="date" :value="form.date_from" @change="form.date_from = $event.detail.value">
+                <view class="date-trigger" :aria-label="'开始日期 ' + form.date_from">
+                  {{ form.date_from || '请选择开始日期' }}
+                  <view class="calendar-icon" aria-hidden="true" />
+                </view>
+              </picker>
+            </view>
+            <view class="field">
+              <text>结束日期 *</text>
+              <picker mode="date" :value="form.date_to" @change="form.date_to = $event.detail.value">
+                <view class="date-trigger" :aria-label="'结束日期 ' + form.date_to">
+                  {{ form.date_to || '请选择结束日期' }}
+                  <view class="calendar-icon" aria-hidden="true" />
+                </view>
+              </picker>
+            </view>
             <label class="field"
               ><text>检验类型</text
               ><select v-model="form.inspection_type">
@@ -198,12 +235,13 @@ onBeforeUnmount(stopPolling);
             <label class="field"
               ><text>供应商 ID</text><input v-model="form.supplier_id" type="number" placeholder="可选"
             /></label>
+            <view v-if="dateRangeError" class="date-error" role="alert">{{ dateRangeError }}</view>
           </view>
 
           <view v-if="error" class="error-banner">{{ error }}</view>
           <view class="actions">
             <view class="scope-note">单次范围不超过 366 天，超过 100000 行请缩小范围</view>
-            <button class="primary" :disabled="!canExport || exporting" @click="startExport">
+            <button class="primary" :disabled="!canExport || exporting || !!dateRangeError" @click="startExport">
               {{ exporting ? '正在提交' : '生成 Excel' }}
             </button>
           </view>
@@ -221,7 +259,6 @@ onBeforeUnmount(stopPolling);
             >
             <view v-if="task" class="task-content">
               <view class="task-file">{{ task.file_name }}</view>
-              <view class="task-path">{{ task.file_path }}</view>
               <view class="task-meta"
                 ><text>任务 #{{ task.task_id }}</text
                 ><text>{{ task.row_count || 0 }} 行</text><text>{{ task.elapsed_seconds || 0 }} 秒</text></view
@@ -395,7 +432,8 @@ onBeforeUnmount(stopPolling);
   font-size: 11px;
 }
 .field input,
-.field select {
+.field select,
+.date-trigger {
   height: 36px;
   box-sizing: border-box;
   padding: 7px 10px;
@@ -403,6 +441,27 @@ onBeforeUnmount(stopPolling);
   border-radius: 7px;
   background: #fbfcfe;
   color: #273750;
+  font-size: 12px;
+}
+.date-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.calendar-icon {
+  width: 14px;
+  height: 13px;
+  flex-shrink: 0;
+  border: 1px solid var(--qms-text-secondary);
+  border-radius: 3px;
+  background: linear-gradient(var(--qms-text-secondary), var(--qms-text-secondary)) 0 3px / 100% 1px no-repeat;
+}
+.date-error {
+  grid-column: 1 / -1;
+  color: var(--qms-danger);
   font-size: 12px;
 }
 .error-banner {
@@ -478,15 +537,6 @@ onBeforeUnmount(stopPolling);
   color: #2d405e;
   font-size: 14px;
   font-weight: 720;
-  word-break: break-all;
-}
-.task-path {
-  margin-top: 7px;
-  padding: 8px 10px;
-  border-radius: 7px;
-  color: #6d7f99;
-  background: #f5f8fc;
-  font-size: 10px;
   word-break: break-all;
 }
 .task-meta {

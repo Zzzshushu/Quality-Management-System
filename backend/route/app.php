@@ -124,8 +124,10 @@ Route::group('api', function () {
 
         Route::get('lab/sample/list', [LabController::class, 'sampleList'])->middleware(PermissionMiddleware::class, 'lab:sample:list');
         Route::post('lab/sample/admit', [LabController::class, 'sampleAdmit'])->middleware(PermissionMiddleware::class, 'lab:sample:admit');
+        Route::post('lab/sample/create', [LabController::class, 'sampleCreate'])->middleware(PermissionMiddleware::class, 'lab:sample:create');
         Route::get('lab/task/list', [LabController::class, 'taskList'])->middleware(PermissionMiddleware::class, 'lab:task:list');
         Route::post('lab/task/finish', [LabController::class, 'taskFinish'])->middleware(PermissionMiddleware::class, 'lab:task:finish');
+        Route::post('lab/task/create', [LabController::class, 'taskCreate'])->middleware(PermissionMiddleware::class, 'lab:task:create');
         Route::get('equipment/list', [EquipmentController::class, 'list'])->middleware(PermissionMiddleware::class, 'lab:equip:list');
         Route::post('equipment/calibrate', [EquipmentController::class, 'calibrate'])->middleware(PermissionMiddleware::class, 'lab:equip:calibrate');
 

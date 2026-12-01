@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import AppShell from '../../components/AppShell.vue';
 import SearchableRecordSelect from '../../components/SearchableRecordSelect.vue';
@@ -77,6 +77,14 @@ const tabs = computed(() =>
     { key: 'capa', label: 'CAPA 改进', visible: auth.hasPermission('capa:list') }
   ].filter((item) => item.visible)
 );
+const showTabs = computed(() => {
+  // #ifdef H5
+  return tabs.value.length > 1;
+  // #endif
+  // #ifndef H5
+  return true;
+  // #endif
+});
 const complaintPages = computed(() => Math.max(1, Math.ceil(complaintTotal.value / pageSize)));
 const reportPages = computed(() => Math.max(1, Math.ceil(reportTotal.value / pageSize)));
 const capaPages = computed(() => Math.max(1, Math.ceil(capaTotal.value / pageSize)));
@@ -298,7 +306,7 @@ function openComplaintReply(row) {
   current.value = row;
   Object.assign(complaintForm, emptyComplaint(), {
     id: row.id,
-    reply: Number(row.status) === 3 ? row.remark || '' : '',
+    reply: row.reply_content || '',
     close: false
   });
   dialogMode.value = 'complaint-reply';
@@ -495,30 +503,40 @@ function switchTab(tab) {
   activeTab.value = tab;
 }
 
-onLoad(async (options) => {
-  if (options?.tab && tabs.value.some((item) => item.key === options.tab)) {
-    activeTab.value = options.tab;
+let pageOptions = {};
+onLoad((options) => {
+  pageOptions = options || {};
+});
+
+async function initializePage() {
+  if (!tabs.value.length) {
+    error.value = '当前角色没有客诉、8D 或 CAPA 的访问权限';
+    return;
   }
-  if (options?.source_type) {
+  const options = pageOptions;
+  activeTab.value = tabs.value.some((item) => item.key === options.tab) ? options.tab : tabs.value[0].key;
+  const filters = { complaint: complaintFilters, '8d': reportFilters, capa: capaFilters }[activeTab.value];
+  const status = String(options.status ?? '');
+  if ((activeTab.value === 'complaint' ? ['1', '2', '3', '4'] : ['1', '2', '3']).includes(status)) {
+    filters.status = status;
+  }
+  if (options?.source_type && auth.hasPermission('capa:save')) {
     openCapaCreate(options.source_type, options.source_id || '');
   }
+  await loadAll();
   if (auth.hasPermission('cmp:save')) {
     try {
       await loadOptions();
     } catch (e) {
       error.value = e.message;
     }
+    if (activeTab.value === 'complaint' && options.action === 'create') openComplaintCreate();
   }
-  await loadAll();
-});
-
-onMounted(() => {
-  if (!tabs.value.length) error.value = '当前角色没有客诉、8D 或 CAPA 的访问权限';
-});
+}
 </script>
 
 <template>
-  <AppShell>
+  <AppShell :active-tab="activeTab" @ready="initializePage">
     <view class="module-head">
       <view>
         <view class="module-title">客诉与改进闭环</view>
@@ -762,12 +780,13 @@ onMounted(() => {
         >
       </view>
     </view>
-    <view class="tabs">
+    <view v-if="showTabs" class="tabs" role="navigation" aria-label="客诉与改进">
       <view
         v-for="tab in tabs"
         :key="tab.key"
         class="tab"
         :class="{ active: activeTab === tab.key }"
+        :aria-current="activeTab === tab.key ? 'page' : undefined"
         @click="switchTab(tab.key)"
         >{{ tab.label }}</view
       >
@@ -847,7 +866,11 @@ onMounted(() => {
                   }}</view>
                 </td>
                 <td class="desc-cell">
-                  {{ row.description || '-' }}<view v-if="row.remark" class="sub">回复/备注：{{ row.remark }}</view>
+                  {{ row.description || '-' }}
+                  <view v-if="row.reply_content" class="sub">客户回复：{{ row.reply_content }}</view>
+                  <view v-if="row.remark" class="sub">
+                    {{ Number(row.status) >= 3 && !row.reply_content ? '历史备注／回复' : '备注' }}：{{ row.remark }}
+                  </view>
                 </td>
                 <td>
                   <span

@@ -181,7 +181,18 @@ class FqcOqcService
         if ($orderId <= 0) {
             throw new BusinessException(422, 'OQC 检验单 ID 不能为空');
         }
-        $order = $this->findOrder($orderId, 'OQC');
+        $ncrNo = Db::transaction(fn (): ?string => $this->judgeOqcLocked($orderId, $data, $operatorId));
+        $detail = $this->orderDetail($orderId, 'OQC');
+        $detail['ncr_no'] = $detail['ncr_no'] ?? $ncrNo;
+        $detail['released'] = FqcOqcState::isReleased('OQC', (int) $detail['result']);
+        $detail['next_action'] = $detail['released'] ? 'RELEASED' : 'REWORK_OR_NCR';
+
+        return $detail;
+    }
+
+    private function judgeOqcLocked(int $orderId, array $data, int $operatorId): ?string
+    {
+        $order = $this->findOrder($orderId, 'OQC', true);
         if (!FqcOqcState::canJudge((int) $order['status'])) {
             throw new BusinessException(4009, '当前 OQC 检验单状态不能重复判定');
         }
@@ -200,43 +211,23 @@ class FqcOqcService
             $operatorId
         );
 
-        $saved = Db::transaction(function () use (
-            $order,
-            $orderId,
-            $data,
-            $operatorId,
-            $updates,
-            $defects,
-            $sampleQty,
-            $result
-        ): array {
-            foreach ($updates as $row) {
-                $resultId = (int) $row['id'];
-                unset($row['id']);
-                Db::name('inspection_result')->where('id', $resultId)->update($row);
-            }
-            $this->refreshDefects($orderId, $defects, $operatorId);
-            Db::name('inspection_order')->where('id', $orderId)->update([
-                'sample_qty' => $sampleQty,
-                'status' => 3,
-                'result' => $result,
-                'remark' => $this->nullableText($data['remark'] ?? $order['remark'] ?? null, '检验单备注', 255),
-                'updated_by' => $operatorId,
-            ]);
-            $ncrNo = null;
-            if (FqcOqcState::requiresNcr($result)) {
-                $ncrNo = $this->createNcrIfMissing($order, 'OQC', $defects, $operatorId);
-            }
+        foreach ($updates as $row) {
+            $resultId = (int) $row['id'];
+            unset($row['id']);
+            Db::name('inspection_result')->where('id', $resultId)->update($row);
+        }
+        $this->refreshDefects($orderId, $defects, $operatorId);
+        Db::name('inspection_order')->where('id', $orderId)->update([
+            'sample_qty' => $sampleQty,
+            'status' => 3,
+            'result' => $result,
+            'remark' => $this->nullableText($data['remark'] ?? $order['remark'] ?? null, '检验单备注', 255),
+            'updated_by' => $operatorId,
+        ]);
 
-            return ['ncr_no' => $ncrNo];
-        });
-
-        $detail = $this->orderDetail($orderId, 'OQC');
-        $detail['ncr_no'] = $detail['ncr_no'] ?? $saved['ncr_no'];
-        $detail['released'] = FqcOqcState::isReleased('OQC', $result);
-        $detail['next_action'] = $detail['released'] ? 'RELEASED' : 'REWORK_OR_NCR';
-
-        return $detail;
+        return FqcOqcState::requiresNcr($result)
+            ? $this->createNcrIfMissing($order, 'OQC', $defects, $operatorId)
+            : null;
     }
 
     private function normalizeFqcCreate(array $data, int $operatorId): array
@@ -734,11 +725,15 @@ class FqcOqcService
         return $result === 1 ? 'RELEASED' : 'REWORK_OR_NCR';
     }
 
-    private function findOrder(int $id, string $type): array
+    private function findOrder(int $id, string $type, bool $lock = false): array
     {
         $type = $this->normalizeType($type);
-        $row = Db::name('inspection_order')->where('id', $id)->where('inspection_type', $type)
-            ->whereNull('deleted_at')->find();
+        $query = Db::name('inspection_order')->where('id', $id)->where('inspection_type', $type)
+            ->whereNull('deleted_at');
+        if ($lock) {
+            $query->lock(true);
+        }
+        $row = $query->find();
         if (!$row) {
             throw new BusinessException(4004, $type . ' 检验单不存在');
         }

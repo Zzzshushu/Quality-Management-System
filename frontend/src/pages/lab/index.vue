@@ -1,7 +1,9 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import AppShell from '../../components/AppShell.vue';
+import SearchableRecordSelect from '../../components/SearchableRecordSelect.vue';
+import { baseDataApi } from '../../api/base';
 import { equipmentApi, labSampleApi, labTaskApi } from '../../api/m09';
 import { useAuthStore } from '../../store/auth';
 
@@ -34,6 +36,8 @@ const current = ref(null);
 const admitForm = reactive({ id: null, remark: '' });
 const finishForm = reactive(emptyFinish());
 const calibrateForm = reactive(emptyCalibration());
+const sampleForm = reactive({});
+const taskForm = reactive({});
 
 const tabs = computed(() =>
   [
@@ -52,6 +56,8 @@ const dueEquipment = computed(
   () => equipment.value.filter((row) => ['OVERDUE', 'DUE_SOON'].includes(row.due_status)).length
 );
 const dialogTitle = computed(() => {
+  if (dialogMode.value === 'receive') return '登记样品';
+  if (dialogMode.value === 'schedule') return `创建测试任务 · ${current.value?.sample_no || ''}`;
   if (dialogMode.value === 'admit') return `样品承认 · ${current.value?.sample_no || ''}`;
   if (dialogMode.value === 'finish') return `录入测试结果 · ${current.value?.task_no || ''}`;
   return `设备校准 · ${current.value?.equip_code || ''}`;
@@ -186,6 +192,65 @@ function openAdmit(row) {
   dialogOpen.value = true;
 }
 
+function openReceive() {
+  resetDialog();
+  Object.assign(sampleForm, {
+    sample_no: '',
+    product_id: '',
+    sample_name: '',
+    sample_type: 1,
+    qty: '',
+    received_date: localDate(),
+    remark: ''
+  });
+  dialogMode.value = 'receive';
+  dialogOpen.value = true;
+}
+
+function openSchedule(row) {
+  resetDialog();
+  current.value = row;
+  Object.assign(taskForm, {
+    sample_id: row.id,
+    task_no: '',
+    test_type: '',
+    plan_start: localDate(),
+    plan_end: localDate(),
+    standard_ref: '',
+    test_condition: ''
+  });
+  dialogMode.value = 'schedule';
+  dialogOpen.value = true;
+}
+
+async function searchSampleProducts(keyword) {
+  const result = await baseDataApi.list('product', { page: 1, page_size: 30, status: 1, keyword });
+  return (result.list || []).map((product) => ({
+    id: product.id,
+    label: `${product.product_name} · ${product.product_code}`
+  }));
+}
+
+async function submitIntake() {
+  dialogError.value = '';
+  dialogSaving.value = true;
+  try {
+    if (dialogMode.value === 'receive') {
+      await labSampleApi.create(sampleForm);
+      uni.showToast({ title: '样品已登记', icon: 'success' });
+    } else {
+      await labTaskApi.create(taskForm);
+      uni.showToast({ title: '测试任务已创建', icon: 'success' });
+    }
+    dialogOpen.value = false;
+    await loadAll();
+  } catch (exception) {
+    dialogError.value = exception.message;
+  } finally {
+    dialogSaving.value = false;
+  }
+}
+
 async function submitAdmit() {
   dialogError.value = '';
   dialogSaving.value = true;
@@ -306,29 +371,23 @@ async function submitCalibrate() {
   }
 }
 
-onLoad(async (options) => {
-  if (!auth.user && auth.token) {
-    try {
-      await auth.loadProfile();
-    } catch {
-      auth.clearSession();
-      uni.reLaunch({ url: '/pages/login/index' });
-      return;
-    }
-  }
-  if (options?.tab && tabs.value.some((item) => item.key === options.tab)) {
-    activeTab.value = options.tab;
-  }
-  await loadAll();
+let requestedTab;
+onLoad((options) => {
+  requestedTab = options?.tab;
 });
 
-onMounted(() => {
-  if (!tabs.value.length) error.value = '当前角色没有实验室测试相关访问权限';
-});
+async function initializePage() {
+  if (!tabs.value.length) {
+    error.value = '当前角色没有实验室测试相关访问权限';
+    return;
+  }
+  activeTab.value = tabs.value.some((item) => item.key === requestedTab) ? requestedTab : tabs.value[0].key;
+  await loadAll();
+}
 </script>
 
 <template>
-  <AppShell class="lab-workspace quality-detail">
+  <AppShell class="lab-workspace quality-detail" @ready="initializePage">
     <view class="module-head">
       <view>
         <view class="eyebrow">LAB QUALIFICATION</view>
@@ -391,6 +450,7 @@ onMounted(() => {
         </view>
         <view class="toolbar-actions"
           ><button class="secondary" @click="searchSamples">查询</button
+          ><button v-if="auth.hasPermission('lab:sample:create')" class="primary" @click="openReceive">登记样品</button
           ><button class="secondary" :disabled="loading" @click="loadAll">刷新</button></view
         >
       </view>
@@ -439,6 +499,12 @@ onMounted(() => {
                     @click="openAdmit(row)"
                   >
                     样品承认</button
+                  ><button
+                    v-else-if="auth.hasPermission('lab:task:create') && [1, 2].includes(Number(row.status))"
+                    class="small primary"
+                    @click="openSchedule(row)"
+                  >
+                    创建测试任务</button
                   ><span v-else class="muted">无需操作</span>
                 </td>
               </tr>
@@ -671,6 +737,55 @@ onMounted(() => {
         <view class="modal-title">{{ dialogTitle }}</view><view class="workspace-dialog-body">
         <view v-if="dialogError" class="error">{{ dialogError }}</view>
 
+        <view v-if="dialogMode === 'receive'" class="form-grid">
+          <label class="form-field"
+            ><text>样品编号</text><input v-model="sampleForm.sample_no" maxlength="64" placeholder="留空自动生成"
+          /></label>
+          <label class="form-field"
+            ><text>样品名称 *</text><input v-model="sampleForm.sample_name" maxlength="128"
+          /></label>
+          <label class="form-field"
+            ><text>样品类型 *</text
+            ><select v-model="sampleForm.sample_type">
+              <option :value="1">承认</option>
+              <option :value="2">测试</option>
+            </select></label
+          >
+          <label class="form-field"><text>数量 *</text><input v-model="sampleForm.qty" type="digit" /></label>
+          <label class="form-field"
+            ><text>接收日期 *</text><input v-model="sampleForm.received_date" type="date"
+          /></label>
+          <SearchableRecordSelect
+            v-if="auth.hasPermission('base:product:list')"
+            v-model="sampleForm.product_id"
+            label="关联产品"
+            placeholder="按产品名称或编码搜索"
+            empty-label="不关联产品"
+            :search="searchSampleProducts"
+          />
+          <label class="form-field full"
+            ><text>备注</text><textarea v-model="sampleForm.remark" maxlength="255" />
+          </label>
+        </view>
+
+        <view v-if="dialogMode === 'schedule'" class="form-grid">
+          <label class="form-field"
+            ><text>任务编号</text><input v-model="taskForm.task_no" maxlength="64" placeholder="留空自动生成"
+          /></label>
+          <label class="form-field"
+            ><text>测试类型 *</text
+            ><input v-model="taskForm.test_type" maxlength="32" placeholder="可靠性 / 功能 / 尺寸 / 材料"
+          /></label>
+          <label class="form-field"><text>计划开始 *</text><input v-model="taskForm.plan_start" type="date" /></label>
+          <label class="form-field"><text>计划结束 *</text><input v-model="taskForm.plan_end" type="date" /></label>
+          <label class="form-field"
+            ><text>依据标准</text><input v-model="taskForm.standard_ref" maxlength="128"
+          /></label>
+          <label class="form-field"
+            ><text>测试条件</text><input v-model="taskForm.test_condition" maxlength="255"
+          /></label>
+        </view>
+
         <view v-if="dialogMode === 'admit'" class="form-grid">
           <view class="flow-note full">样品状态为“已完成”且类型为“承认”时，方可执行承认并关闭放行流程。</view>
           <label class="form-field full"
@@ -733,6 +848,14 @@ onMounted(() => {
 
         </view><view class="modal-actions">
           <button class="secondary" :disabled="dialogSaving" @click="dialogOpen = false">取消</button>
+          <button
+            v-if="['receive', 'schedule'].includes(dialogMode)"
+            class="primary"
+            :disabled="dialogSaving"
+            @click="submitIntake"
+          >
+            保存
+          </button>
           <button v-if="dialogMode === 'admit'" class="primary" :disabled="dialogSaving" @click="submitAdmit">
             {{ dialogSaving ? '正在保存' : '确认承认' }}
           </button>
@@ -848,6 +971,14 @@ onMounted(() => {
   padding: 8px 9px;
   background: var(--qms-surface);
   color: var(--qms-heading);
+}
+.form-field > input,
+.form-field > :deep(uni-input) {
+  height: 36px;
+}
+.form-field > :deep(.uni-input-input) {
+  padding-top: 0;
+  padding-bottom: 0;
 }
 .toolbar-actions {
   display: flex;

@@ -81,7 +81,12 @@ class SupplierImproveService
         if (!in_array($action, ['reply', 'verify'], true)) {
             throw new BusinessException(422, '整改操作只能为新增、回复或验证');
         }
-        $existing = SupplierImprove::where('id', $id)->whereNull('deleted_at')->find();
+        return Db::transaction(fn (): array => $this->applyTransition($id, $action, $data, $operatorId));
+    }
+
+    private function applyTransition(int $id, string $action, array $data, int $operatorId): array
+    {
+        $existing = SupplierImprove::where('id', $id)->whereNull('deleted_at')->lock(true)->find();
         if (!$existing) {
             throw new BusinessException(4004, '供应商整改记录不存在');
         }

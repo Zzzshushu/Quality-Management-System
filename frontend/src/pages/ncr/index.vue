@@ -383,7 +383,9 @@ onMounted(loadList);
             ><textarea v-model="form.remark" :disabled="dialogMode === 'close'" maxlength="255" placeholder="可选" />
           </label>
           <label v-if="dialogMode === 'dispose'" class="check-field"
-            ><input v-model="form.close" type="checkbox" /><text>处置完成后立即关闭 NCR</text></label
+            ><switch :checked="form.close" @change="form.close = $event.detail.value" /><text
+              >处置完成后立即关闭 NCR</text
+            ></label
           >
         </view>
         <view v-if="dialogError" class="error">{{ dialogError }}</view>

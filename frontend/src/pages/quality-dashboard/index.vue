@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue';
 import AppShell from '../../components/AppShell.vue';
-import { qualityStatApi, kpiApi } from '../../api/m13';
+import { qualityStatApi } from '../../api/m13';
 
 const loading = ref(false);
 const error = ref('');
@@ -85,18 +85,12 @@ async function loadData() {
   error.value = '';
   try {
     const params = queryParams();
-    const [yieldResult, defectResult, trendResult, dashboardResult, kpiResult] = await Promise.all([
-      qualityStatApi.yield(params),
-      qualityStatApi.defect(params),
-      qualityStatApi.trend(params),
-      qualityStatApi.dashboard(params),
-      kpiApi.list({ ...params, page: 1, page_size: 100 })
-    ]);
-    yieldData.value = yieldResult || { summary: {}, list: [] };
-    defectData.value = defectResult || { summary: {}, list: [] };
-    trendData.value = trendResult || { list: [] };
-    dashboardData.value = dashboardResult || { kpis: [], alerts: [], data_freshness: {} };
-    kpiData.value = kpiResult || { list: [], total: 0 };
+    const result = await qualityStatApi.dashboard(params);
+    yieldData.value = { summary: result.summary, meta: result.meta };
+    defectData.value = { summary: result.defect_summary, list: result.top_defects };
+    trendData.value = { list: result.trend };
+    dashboardData.value = result;
+    kpiData.value = { list: result.kpi_list ?? result.kpis ?? [], total: result.kpi_total ?? result.kpis?.length ?? 0 };
   } catch (exception) {
     error.value = exception?.message || '品质数据加载失败';
   } finally {

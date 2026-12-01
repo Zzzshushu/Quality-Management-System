@@ -30,7 +30,8 @@ class ComplaintService
             $query->where(function ($q) use ($keyword): void {
                 $q->whereLike('complaint_no', '%' . $keyword . '%')
                     ->whereOr('description', 'like', '%' . $keyword . '%')
-                    ->whereOr('remark', 'like', '%' . $keyword . '%');
+                    ->whereOr('remark', 'like', '%' . $keyword . '%')
+                    ->whereOr('reply_content', 'like', '%' . $keyword . '%');
             });
         }
         foreach (['date_from' => '>=', 'date_to' => '<='] as $field => $operator) {
@@ -50,8 +51,15 @@ class ComplaintService
 
     public function save(array $data, int $operatorId): array
     {
+        $id = Db::transaction(fn (): int => $this->saveLocked($data, $operatorId));
+
+        return $this->detail($id);
+    }
+
+    private function saveLocked(array $data, int $operatorId): int
+    {
         $id = (int) ($data['id'] ?? 0);
-        $existing = $id > 0 ? $this->findComplaint($id) : null;
+        $existing = $id > 0 ? $this->findComplaint($id, true) : null;
         if ($existing !== null && !ComplaintState::canEdit((int) $existing['status'])) {
             throw new BusinessException(4009, '已回复或已关闭的客诉不能修改登记信息');
         }
@@ -96,30 +104,26 @@ class ComplaintService
             'updated_by' => $operatorId,
         ];
 
-        $id = Db::transaction(function () use ($id, $existing, $values, $need8d, $operatorId): int {
-            if ($existing === null) {
-                $values['complaint_no'] = (new CodeRuleService())->next('COMPLAINT');
-                $values['status'] = ComplaintState::PENDING;
-                $values['created_by'] = $operatorId;
-                $id = (int) Db::name('complaint')->insertGetId($values);
-            } else {
-                Db::name('complaint')->where('id', $id)->update($values);
+        if ($existing === null) {
+            $values['complaint_no'] = (new CodeRuleService())->next('COMPLAINT');
+            $values['status'] = ComplaintState::PENDING;
+            $values['created_by'] = $operatorId;
+            $id = (int) Db::name('complaint')->insertGetId($values);
+        } else {
+            Db::name('complaint')->where('id', $id)->update($values);
+        }
+        if ($need8d === 1) {
+            $complaint = $this->findComplaint($id, true);
+            (new EightDService())->ensureDraftForComplaint($complaint, $operatorId);
+            if ((int) $complaint['status'] === ComplaintState::PENDING) {
+                Db::name('complaint')->where('id', $id)->update([
+                    'status' => ComplaintState::PROCESSING,
+                    'updated_by' => $operatorId,
+                ]);
             }
-            if ($need8d === 1) {
-                $complaint = $this->findComplaint($id, true);
-                (new EightDService())->ensureDraftForComplaint($complaint, $operatorId);
-                if ((int) $complaint['status'] === ComplaintState::PENDING) {
-                    Db::name('complaint')->where('id', $id)->update([
-                        'status' => ComplaintState::PROCESSING,
-                        'updated_by' => $operatorId,
-                    ]);
-                }
-            }
+        }
 
-            return $id;
-        });
-
-        return $this->detail($id);
+        return $id;
     }
 
     public function reply(array $data, int $operatorId): array
@@ -146,7 +150,7 @@ class ComplaintService
                 }
             }
             Db::name('complaint')->where('id', $id)->update([
-                'remark' => $reply,
+                'reply_content' => $reply,
                 'status' => ComplaintState::replyStatus($close),
                 'close_date' => $close ? date('Y-m-d') : null,
                 'updated_by' => $operatorId,

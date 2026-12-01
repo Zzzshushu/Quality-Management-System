@@ -175,6 +175,9 @@ class InspectionStandardService
 
         $savedId = Db::transaction(function () use ($id, $fields, $details, $operatorId): int {
             if ($id > 0) {
+                if ((int) $this->findStandard($id, true)['status'] !== 1) {
+                    throw new BusinessException(4009, '只有草稿状态的 SIP 可以编辑');
+                }
                 Db::name('inspection_standard')->where('id', $id)->update($fields);
                 Db::name('standard_item')->where('standard_id', $id)->whereNull('deleted_at')->update([
                     'status' => 0,
@@ -211,18 +214,28 @@ class InspectionStandardService
 
         $standard = $this->findStandard($id);
         if ($targetStatus === 2) {
-            if ((int) $standard['status'] !== 1) {
-                throw new BusinessException(4009, '只有草稿状态的 SIP 可以发布');
-            }
-            $itemCount = Db::name('standard_item')->where('standard_id', $id)->whereNull('deleted_at')->count();
-            if ($itemCount === 0) {
-                throw new BusinessException(4009, 'SIP 至少包含一个检验项目后才能发布');
-            }
             $effectiveDate = $this->normalizeDate($data['effective_date'] ?? null) ?: date('Y-m-d');
             Db::transaction(function () use ($id, $standard, $effectiveDate, $operatorId): void {
+                $type = (int) $standard['std_type'];
+                $targetId = (int) $standard['target_id'];
+                $targetTable = self::TARGET_TABLES[$type] ?? null;
+                if ($targetTable === null || !Db::name($targetTable)->where('id', $targetId)
+                    ->whereNull('deleted_at')->where('status', 1)->lock(true)->find()) {
+                    throw new BusinessException(4009, 'SIP 适用对象不存在或已停用');
+                }
+                $current = $this->findStandard($id, true);
+                if ((int) $current['status'] !== 1) {
+                    throw new BusinessException(4009, '只有草稿状态的 SIP 可以发布');
+                }
+                if ((int) $current['std_type'] !== $type || (int) $current['target_id'] !== $targetId) {
+                    throw new BusinessException(4009, 'SIP 适用对象已变更，请刷新后重试');
+                }
+                if (Db::name('standard_item')->where('standard_id', $id)->whereNull('deleted_at')->count() === 0) {
+                    throw new BusinessException(4009, 'SIP 至少包含一个检验项目后才能发布');
+                }
                 Db::name('inspection_standard')
-                    ->where('std_type', (int) $standard['std_type'])
-                    ->where('target_id', (int) $standard['target_id'])
+                    ->where('std_type', $type)
+                    ->where('target_id', $targetId)
                     ->where('id', '<>', $id)
                     ->where('status', 2)->whereNull('deleted_at')
                     ->update([
@@ -236,13 +249,14 @@ class InspectionStandardService
                 ]);
             });
         } else {
-            if ((int) $standard['status'] !== 2) {
+            $changed = Db::name('inspection_standard')->where('id', $id)->whereNull('deleted_at')
+                ->where('status', 2)->update([
+                    'status' => 3,
+                    'updated_by' => $operatorId,
+                ]);
+            if ($changed !== 1) {
                 throw new BusinessException(4009, '只有生效状态的 SIP 可以作废');
             }
-            Db::name('inspection_standard')->where('id', $id)->update([
-                'status' => 3,
-                'updated_by' => $operatorId,
-            ]);
         }
 
         return $this->detail($id);
@@ -338,9 +352,13 @@ class InspectionStandardService
         }
     }
 
-    private function findStandard(int $id): array
+    private function findStandard(int $id, bool $lock = false): array
     {
-        $row = Db::name('inspection_standard')->where('id', $id)->whereNull('deleted_at')->find();
+        $query = Db::name('inspection_standard')->where('id', $id)->whereNull('deleted_at');
+        if ($lock) {
+            $query->lock(true);
+        }
+        $row = $query->find();
         if (!$row) {
             throw new BusinessException(4004, 'SIP 不存在');
         }

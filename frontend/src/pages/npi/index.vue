@@ -1,5 +1,6 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
+import { onLoad } from '@dcloudio/uni-app';
 import AppShell from '../../components/AppShell.vue';
 import { npiApi } from '../../api/m11';
 import { baseDataApi } from '../../api/base';
@@ -15,7 +16,7 @@ const total = ref(0);
 const page = ref(1);
 const pageSize = ref(20);
 const savingId = ref(null);
-const filters = reactive({ keyword: '', stage: '', status: '' });
+const filters = reactive({ id: '', keyword: '', stage: '', status: '' });
 
 const dialogOpen = ref(false);
 const dialogMode = ref('create');
@@ -167,7 +168,7 @@ function search() {
 }
 
 function resetFilters() {
-  Object.assign(filters, { keyword: '', stage: '', status: '' });
+  Object.assign(filters, { id: '', keyword: '', stage: '', status: '' });
   search();
 }
 
@@ -292,7 +293,8 @@ async function submitDialog() {
   }
 }
 
-onMounted(async () => {
+onLoad(async (options) => {
+  if (/^[1-9]\d*$/.test(options?.id || '')) filters.id = options.id;
   await Promise.all([loadList(), loadOptions()]);
 });
 </script>
@@ -357,7 +359,7 @@ onMounted(async () => {
           >
         </view>
         <view class="toolbar-actions">
-          <button class="secondary" @click="resetFilters">重置</button>
+          <button class="secondary" @click="resetFilters">{{ filters.id ? '查看全部项目' : '重置' }}</button>
           <button class="primary" @click="search">查询</button>
           <button v-if="canSave" class="create-button" @click="createProject">新建 NPI</button>
         </view>

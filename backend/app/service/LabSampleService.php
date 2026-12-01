@@ -36,36 +36,75 @@ class LabSampleService
 
     public function list(array $filters, int $page, int $pageSize): array
     {
-        $query = LabSample::whereNull('deleted_at');
+        $query = Db::name('lab_sample')->alias('s')
+            ->leftJoin('user u', 'u.id = s.created_by AND u.deleted_at IS NULL')
+            ->whereNull('s.deleted_at')->field('s.*');
+        (new DataScopeService())->apply($query, 'u.dept_id', 's.created_by');
         foreach (['id', 'source_id', 'product_id', 'sample_type', 'status'] as $field) {
             if (isset($filters[$field]) && $filters[$field] !== '') {
-                $query->where($field, (int) $filters[$field]);
+                $query->where('s.' . $field, (int) $filters[$field]);
             }
         }
         $sourceType = strtoupper(trim((string) ($filters['source_type'] ?? '')));
         if ($sourceType !== '') {
-            $query->where('source_type', $sourceType);
+            $query->where('s.source_type', $sourceType);
         }
         $keyword = trim((string) ($filters['keyword'] ?? ''));
         if ($keyword !== '') {
             $query->where(function ($q) use ($keyword): void {
-                $q->whereLike('sample_no', '%' . $keyword . '%')
-                    ->whereOr('sample_name', 'like', '%' . $keyword . '%')
-                    ->whereOr('remark', 'like', '%' . $keyword . '%');
+                $q->whereLike('s.sample_no', '%' . $keyword . '%')
+                    ->whereOr('s.sample_name', 'like', '%' . $keyword . '%')
+                    ->whereOr('s.remark', 'like', '%' . $keyword . '%');
             });
         }
         foreach (['date_from' => '>=', 'date_to' => '<='] as $field => $operator) {
             $value = trim((string) ($filters[$field] ?? ''));
             if ($value !== '') {
-                $query->where('received_date', $operator, $this->requiredDate($value, '接收日期'));
+                $query->where('s.received_date', $operator, $this->requiredDate($value, '接收日期'));
             }
         }
 
         $total = (clone $query)->count();
-        $rows = $query->order('id', 'desc')->page($page, $pageSize)->select()->toArray();
+        $rows = $query->order('s.id', 'desc')->page($page, $pageSize)->select()->toArray();
         $this->attachMetadata($rows);
 
         return [$rows, $total];
+    }
+
+    public function create(array $data, int $operatorId): array
+    {
+        $number = $this->nullableText($data['sample_no'] ?? null, '样品编号', 64);
+        $name = $this->nullableText($data['sample_name'] ?? null, '样品名称', 128);
+        $type = (int) ($data['sample_type'] ?? 0);
+        $qty = trim((string) ($data['qty'] ?? ''));
+        if (
+            $name === null || !in_array($type, [LabSampleState::TYPE_ADMISSION, LabSampleState::TYPE_TESTING], true)
+            || !preg_match('/^\d{1,14}(?:\.\d{1,4})?$/D', $qty) || (float) $qty <= 0
+        ) {
+            throw new BusinessException(422, '请填写样品名称、有效的样品类型及大于零的数量');
+        }
+        if ($number !== null && Db::name('lab_sample')->where('sample_no', $number)->find()) {
+            throw new BusinessException(422, '样品编号已存在');
+        }
+        $productId = (int) ($data['product_id'] ?? 0) ?: null;
+        if ($productId !== null && !Product::where('id', $productId)->where('status', 1)->whereNull('deleted_at')->find()) {
+            throw new BusinessException(422, '请选择有效的产品');
+        }
+        $sample = LabSample::create([
+            'sample_no' => $number ?? (new CodeRuleService())->next('SAMPLE'),
+            'sample_name' => $name,
+            'sample_type' => $type,
+            'source_type' => 'SUBMISSION',
+            'product_id' => $productId,
+            'qty' => $qty,
+            'received_date' => $this->requiredDate(trim((string) ($data['received_date'] ?? '')), '接收日期'),
+            'status' => LabSampleState::PENDING,
+            'remark' => $this->nullableText($data['remark'] ?? null, '备注', 255),
+            'created_by' => $operatorId,
+            'updated_by' => $operatorId,
+        ]);
+
+        return $this->detail((int) $sample->id);
     }
 
     public function admit(array $data, int $operatorId): array
@@ -78,7 +117,7 @@ class LabSampleService
 
         Db::transaction(function () use ($id, $remark, $operatorId): void {
             $sample = LabSample::where('id', $id)->lock(true)->find();
-            if (!$sample) {
+            if (!$sample || !(new DataScopeService())->canAccessOwner((int) $sample->created_by)) {
                 throw new BusinessException(4004, '样品不存在');
             }
             if (!LabSampleState::canAdmit((int) $sample->status, (int) $sample->sample_type)) {

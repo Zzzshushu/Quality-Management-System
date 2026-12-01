@@ -5,6 +5,7 @@ namespace app\controller;
 use app\common\ApiResponse;
 use app\common\PageRequest;
 use app\service\QualityStatService;
+use app\service\PermissionService;
 use think\Response;
 
 class QualityStatController extends BaseController
@@ -26,7 +27,8 @@ class QualityStatController extends BaseController
 
     public function dashboard(): Response
     {
-        return ApiResponse::success((new QualityStatService())->dashboard($this->request->get()));
+        $canListKpis = in_array('stat:kpi:list', (new PermissionService())->codesForUser($this->userId()), true);
+        return ApiResponse::success((new QualityStatService())->dashboard($this->request->get(), $canListKpis));
     }
 
     public function kpis(): Response

@@ -91,6 +91,7 @@ try {
         'qty_affected' => '12.5000',
         'need_8d' => true,
         'handler_id' => $adminId,
+        'remark' => '仅供内部跟进 ' . $suffix,
     ], $token);
     ok8(($complaint['code'] ?? -1) === 0, 'register complaint requiring 8D');
     $complaintId = (int) $complaint['data']['id'];
@@ -171,6 +172,8 @@ try {
         'close' => true,
     ], $token);
     ok8(($complaintClosed['code'] ?? -1) === 0, 'reply and close complaint after 8D closure');
+    ok8(($complaintClosed['data']['remark'] ?? '') === '仅供内部跟进 ' . $suffix
+        && ($complaintClosed['data']['reply_content'] ?? '') === '已向客户提交整改证据并确认关闭', 'reply preserves internal remarks');
     ok8((int) ($complaintClosed['data']['status'] ?? 0) === 4 && !empty($complaintClosed['data']['close_date']), 'complaint records closed status and date');
 
     $reportList = api8('GET', '/api/8d/list?page=1&page_size=10&status=3&keyword=' . urlencode($reportNo), null, $token);

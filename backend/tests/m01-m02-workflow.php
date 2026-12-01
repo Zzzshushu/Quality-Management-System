@@ -121,6 +121,17 @@ try {
     $profile = api('GET', '/api/user/info', null, $limitedToken);
     ok(($profile['code'] ?? -1) === 0 && count(flatten($profile['data']['menus'] ?? [])) >= 2, 'profile returns authorized menus');
 
+    $roleUpdate = [
+        'id' => $roleId, 'role_code' => $role['data']['role_code'], 'role_name' => $role['data']['role_name'],
+        'data_scope' => 4, 'sort' => 999,
+    ];
+    $disabled = api('POST', '/api/role/save', $roleUpdate + ['status' => 0], $adminToken);
+    ok(($disabled['code'] ?? -1) === 0, 'disable assigned role');
+    $oldSession = api('GET', '/api/supplier/list', null, $limitedToken);
+    ok(($oldSession['code'] ?? -1) === 403, 'disabled role loses permissions in existing session');
+    $reactivated = api('POST', '/api/role/save', $roleUpdate + ['status' => 1], $adminToken);
+    ok(($reactivated['code'] ?? -1) === 0, 'reactivate assigned role');
+
     $permissionTreeDenied = api('GET', '/api/permission/tree', null, $limitedToken);
     ok(($permissionTreeDenied['code'] ?? -1) === 403, 'permission administration tree remains protected');
 

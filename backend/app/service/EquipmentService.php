@@ -17,30 +17,33 @@ class EquipmentService
 
     public function list(array $filters, int $page, int $pageSize): array
     {
-        $query = Equipment::whereNull('deleted_at');
+        $query = Db::name('equipment')->alias('e')
+            ->leftJoin('user u', 'u.id = COALESCE(NULLIF(e.owner_id, 0), e.created_by) AND u.deleted_at IS NULL')
+            ->whereNull('e.deleted_at')->field('e.*');
+        (new DataScopeService())->apply($query, 'u.dept_id', 'u.id');
         foreach (['id', 'status', 'owner_id'] as $field) {
             if (isset($filters[$field]) && $filters[$field] !== '') {
-                $query->where($field, (int) $filters[$field]);
+                $query->where('e.' . $field, (int) $filters[$field]);
             }
         }
         $keyword = trim((string) ($filters['keyword'] ?? ''));
         if ($keyword !== '') {
             $query->where(function ($q) use ($keyword): void {
-                $q->whereLike('equip_code', '%' . $keyword . '%')
-                    ->whereOr('equip_name', 'like', '%' . $keyword . '%')
-                    ->whereOr('model', 'like', '%' . $keyword . '%')
-                    ->whereOr('location', 'like', '%' . $keyword . '%');
+                $q->whereLike('e.equip_code', '%' . $keyword . '%')
+                    ->whereOr('e.equip_name', 'like', '%' . $keyword . '%')
+                    ->whereOr('e.model', 'like', '%' . $keyword . '%')
+                    ->whereOr('e.location', 'like', '%' . $keyword . '%');
             });
         }
         foreach (['date_from' => '>=', 'date_to' => '<='] as $field => $operator) {
             $value = trim((string) ($filters[$field] ?? ''));
             if ($value !== '') {
-                $query->where('next_calibrate_date', $operator, $this->requiredDate($value, '校准日期'));
+                $query->where('e.next_calibrate_date', $operator, $this->requiredDate($value, '校准日期'));
             }
         }
 
         $total = (clone $query)->count();
-        $rows = $query->order('next_calibrate_date')->order('id', 'desc')->page($page, $pageSize)->select()->toArray();
+        $rows = $query->order('e.next_calibrate_date')->order('e.id', 'desc')->page($page, $pageSize)->select()->toArray();
         $this->attachMetadata($rows);
 
         return [$rows, $total];
@@ -57,7 +60,9 @@ class EquipmentService
 
         Db::transaction(function () use ($id, $calibrateDate, $cycle, $operatorId): void {
             $equipment = Equipment::where('id', $id)->lock(true)->find();
-            if (!$equipment) {
+            if (!$equipment || !(new DataScopeService())->canAccessOwner(
+                (int) $equipment->owner_id ?: (int) $equipment->created_by
+            )) {
                 throw new BusinessException(4004, '设备/量具不存在');
             }
             if (!EquipmentState::canCalibrate((int) $equipment->status)) {

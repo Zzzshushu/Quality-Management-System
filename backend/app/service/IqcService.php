@@ -230,7 +230,16 @@ class IqcService
         if ($orderId <= 0) {
             throw new BusinessException(422, '检验单 ID 不能为空');
         }
-        $order = $this->findOrder($orderId);
+        $ncrNo = Db::transaction(fn (): ?string => $this->judgeLocked($orderId, $data, $operatorId));
+        $detail = $this->orderDetail($orderId);
+        $detail['ncr_no'] = $detail['ncr_no'] ?? $ncrNo;
+
+        return $detail;
+    }
+
+    private function judgeLocked(int $orderId, array $data, int $operatorId): ?string
+    {
+        $order = $this->findOrder($orderId, true);
         if (!in_array((int) $order['status'], [1, 2], true)) {
             throw new BusinessException(4009, '当前检验单状态不能重复判定');
         }
@@ -349,65 +358,51 @@ class IqcService
             }
         }
         $result = IqcJudgeCalculator::judgeOrder($judges);
-        $existingNcr = Db::name('nonconformance')
-            ->where('source_type', 'IQC')->where('order_id', $orderId)->whereNull('deleted_at')->find();
-        $ncrNo = $existingNcr ? (string) $existingNcr['ncr_no'] : null;
-        if ($result === 2 && !$existingNcr) {
-            $ncrNo = (new CodeRuleService())->next('NCR');
+        foreach ($updates as $row) {
+            $resultId = (int) $row['id'];
+            unset($row['id']);
+            Db::name('inspection_result')->where('id', $resultId)->update($row);
         }
+        Db::name('defect_record')->where('order_id', $orderId)->whereNull('deleted_at')->update([
+            'status' => 0,
+            'deleted_at' => date('Y-m-d H:i:s'),
+            'updated_by' => $operatorId,
+        ]);
+        foreach ($defects as $defect) {
+            Db::name('defect_record')->insert([
+                'order_id' => $orderId,
+                'defect_qty' => $defect['qty'],
+                'defect_desc' => $defect['item_name'] . ($defect['remark'] !== '' ? '：' . $defect['remark'] : ''),
+                'severity' => 1,
+                'handler_id' => $operatorId,
+                'status' => 1,
+                'created_by' => $operatorId,
+                'updated_by' => $operatorId,
+            ]);
+        }
+        Db::name('inspection_order')->where('id', $orderId)->update([
+            'sample_qty' => $sampleQty,
+            'status' => 3,
+            'result' => $result,
+            'remark' => $this->nullableText($data['remark'] ?? $order['remark'] ?? null, '检验单备注', 255),
+            'updated_by' => $operatorId,
+        ]);
+        Db::name('incoming_lot')->where('id', (int) $order['lot_id'])->update([
+            'lot_status' => $result === 1 ? 3 : ($result === 2 ? 4 : 5),
+            'updated_by' => $operatorId,
+        ]);
 
-        Db::transaction(function () use (
-            $orderId,
-            $order,
-            $updates,
-            $defects,
-            $result,
-            $sampleQty,
-            $ncrNo,
-            $operatorId,
-            $data
-        ): void {
-            foreach ($updates as $row) {
-                $resultId = (int) $row['id'];
-                unset($row['id']);
-                Db::name('inspection_result')->where('id', $resultId)->update($row);
-            }
-            Db::name('defect_record')->where('order_id', $orderId)->whereNull('deleted_at')->update([
-                'status' => 0,
-                'deleted_at' => date('Y-m-d H:i:s'),
-                'updated_by' => $operatorId,
-            ]);
-            foreach ($defects as $defect) {
-                Db::name('defect_record')->insert([
-                    'order_id' => $orderId,
-                    'defect_qty' => $defect['qty'],
-                    'defect_desc' => $defect['item_name'] . ($defect['remark'] !== '' ? '：' . $defect['remark'] : ''),
-                    'severity' => 1,
-                    'handler_id' => $operatorId,
-                    'status' => 1,
-                    'created_by' => $operatorId,
-                    'updated_by' => $operatorId,
-                ]);
-            }
-            Db::name('inspection_order')->where('id', $orderId)->update([
-                'sample_qty' => $sampleQty,
-                'status' => 3,
-                'result' => $result,
-                'remark' => $this->nullableText($data['remark'] ?? $order['remark'] ?? null, '检验单备注', 255),
-                'updated_by' => $operatorId,
-            ]);
-            Db::name('incoming_lot')->where('id', (int) $order['lot_id'])->update([
-                'lot_status' => $result === 1 ? 3 : ($result === 2 ? 4 : 5),
-                'updated_by' => $operatorId,
-            ]);
-            if ($result === 2 && $ncrNo !== null) {
-                $this->insertNcr($order, $defects, $ncrNo, $operatorId, []);
-            }
-        });
+        $existingNcr = $this->activeNcrForOrder($orderId);
+        if ($existingNcr) {
+            return (string) $existingNcr['ncr_no'];
+        }
+        if ($result !== 2) {
+            return null;
+        }
+        $ncrNo = (new CodeRuleService())->next('NCR');
+        $this->insertNcr($order, $defects, $ncrNo, $operatorId, []);
 
-        $detail = $this->orderDetail($orderId);
-        $detail['ncr_no'] = $detail['ncr_no'] ?? $ncrNo;
-        return $detail;
+        return $ncrNo;
     }
 
     public function createNcr(array $data, int $operatorId): array
@@ -416,14 +411,23 @@ class IqcService
         if ($orderId <= 0) {
             throw new BusinessException(422, '检验单 ID 不能为空');
         }
-        $order = $this->findOrder($orderId);
+        $connection = Db::connect();
+        // After waiting for the order lock, the NCR lookup must see the other request's commit.
+        $connection->execute('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
+        $id = $connection->transaction(fn (): int => $this->createNcrLocked($orderId, $data, $operatorId));
+
+        return $this->ncrDetail($id);
+    }
+
+    private function createNcrLocked(int $orderId, array $data, int $operatorId): int
+    {
+        $order = $this->findOrder($orderId, true);
         if ((int) $order['status'] !== 3 || (int) $order['result'] !== 2) {
             throw new BusinessException(4009, '只有判定不合格的检验单可以转 NCR');
         }
-        $existing = Db::name('nonconformance')
-            ->where('source_type', 'IQC')->where('order_id', $orderId)->whereNull('deleted_at')->find();
+        $existing = $this->activeNcrForOrder($orderId);
         if ($existing) {
-            return $this->ncrDetail((int) $existing['id']);
+            return (int) $existing['id'];
         }
 
         $defectRows = Db::name('defect_record')->where('order_id', $orderId)->whereNull('deleted_at')->select()->toArray();
@@ -434,9 +438,13 @@ class IqcService
             $totalQty = bcadd($totalQty, (string) $row['defect_qty'], 4);
         }
         $ncrNo = (new CodeRuleService())->next('NCR');
-        $id = Db::transaction(fn (): int => $this->insertNcr($order, $defects, $ncrNo, $operatorId, $data, $totalQty));
+        return $this->insertNcr($order, $defects, $ncrNo, $operatorId, $data, $totalQty);
+    }
 
-        return $this->ncrDetail($id);
+    private function activeNcrForOrder(int $orderId): ?array
+    {
+        return Db::name('nonconformance')->where('source_type', 'IQC')
+            ->where('order_id', $orderId)->whereNull('deleted_at')->find();
     }
 
     private function insertNcr(
@@ -726,10 +734,14 @@ class IqcService
         return $row;
     }
 
-    private function findOrder(int $id): array
+    private function findOrder(int $id, bool $lock = false): array
     {
-        $row = Db::name('inspection_order')
-            ->where('id', $id)->where('inspection_type', 'IQC')->whereNull('deleted_at')->find();
+        $query = Db::name('inspection_order')
+            ->where('id', $id)->where('inspection_type', 'IQC')->whereNull('deleted_at');
+        if ($lock) {
+            $query->lock(true);
+        }
+        $row = $query->find();
         if (!$row) {
             throw new BusinessException(4004, 'IQC 检验单不存在');
         }

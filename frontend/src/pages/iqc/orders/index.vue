@@ -1,10 +1,13 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
+import { onLoad } from '@dcloudio/uni-app';
 import AppShell from '../../../components/AppShell.vue';
 import { iqcApi } from '../../../api/iqc';
+import { useAuthStore } from '../../../store/auth';
 
 const ORDER_SAVE_PERM = 'iqc:order:save';
 const ORDER_JUDGE_PERM = 'iqc:order:judge';
+const auth = useAuthStore();
 const list = ref([]);
 const total = ref(0);
 const page = ref(1);
@@ -56,6 +59,13 @@ async function load() {
   } catch (e) {
     error.value = e.message;
   }
+}
+
+function changePage(delta) {
+  const target = page.value + delta;
+  if (target < 1 || target > totalPages.value) return;
+  page.value = target;
+  return load();
 }
 
 function resetPageAndLoad() {
@@ -191,16 +201,21 @@ function transferNcr(row) {
   });
 }
 
-onMounted(async () => {
+onLoad((options) => {
+  const status = String(options?.status ?? '');
+  if (['1', '2', '3', '4'].includes(status)) filters.status = status;
+});
+
+async function initializePage() {
   try {
-    await Promise.all([load(), loadPendingLots()]);
+    await Promise.all([load(), auth.hasPermission('iqc:lot:list') ? loadPendingLots() : undefined]);
   } catch (e) {
     error.value = e.message;
   }
-});
+}
 </script>
 <template>
-  <AppShell class="inspection-workspace"
+  <AppShell class="inspection-workspace iqc-orders" @ready="initializePage"
     ><view class="page-card"
       ><view class="toolbar"
         ><input
@@ -256,14 +271,15 @@ onMounted(async () => {
           <tbody>
             <tr v-for="row in list" :key="row.id">
               <td class="strong">
-                {{ row.order_no }}<view class="sub">{{ row.inspect_date || '-' }}</view>
+                <text class="order-code">{{ row.order_no }}</text><view class="sub">{{ row.inspect_date || '-' }}</view>
               </td>
-              <td>{{ row.lot_no }}</td>
+              <td class="order-code">{{ row.lot_no }}</td>
               <td>
-                {{ row.material_code }}<view class="sub">{{ row.material_name }}</view>
+                {{ row.material_name || row.material_code }}
+                <view v-if="row.material_name && row.material_code" class="sub order-code">{{ row.material_code }}</view>
               </td>
               <td>{{ row.supplier_name || '-' }}</td>
-              <td>{{ row.order_qty }} / {{ row.sample_qty }}</td>
+              <td class="order-quantity">{{ row.order_qty }} / {{ row.sample_qty }}</td>
               <td>{{ row.inspector_name || '-' }}</td>
               <td>
                 <span class="inspection-status" :data-status="row.status">{{ orderStatusText(row.status) }}</span>
@@ -271,7 +287,7 @@ onMounted(async () => {
               <td>
                 <span class="result" :class="resultClass(row.result)">{{ resultText(row.result) }}</span>
               </td>
-              <td>{{ row.ncr_no || '-' }}</td>
+              <td class="order-code">{{ row.ncr_no || '-' }}</td>
               <td>
                 <view class="actions"
                   ><button class="small secondary" @click="viewDetail(row)">详情</button
@@ -306,9 +322,9 @@ onMounted(async () => {
           </tbody>
         </table></view
       ><view class="pager"
-        ><button class="secondary" :disabled="page <= 1" @click="resetPageAndLoad()">上一页</button
+        ><button class="secondary" :disabled="page <= 1" @click="changePage(-1)">上一页</button
         ><text>{{ page }} / {{ totalPages }}</text
-        ><button class="secondary" :disabled="page >= totalPages" @click="resetPageAndLoad()">下一页</button></view
+        ><button class="secondary" :disabled="page >= totalPages" @click="changePage(1)">下一页</button></view
       ><view v-if="orderModal" class="modal-mask"
         ><view class="modal"
           ><view class="modal-title">{{ orderForm.id ? '编辑 IQC 检验单' : 'IQC 开单' }}</view
@@ -377,7 +393,8 @@ onMounted(async () => {
               </tbody></table></view
           ><view class="form-item judge-remark"
             ><label>整单备注</label><input v-model="judgeForm.remark" class="input" /></view
-          ></view><view class="modal-actions"
+          ></view><view v-if="error" class="error" role="alert">{{ error }}</view
+          ><view class="modal-actions"
             ><button class="secondary" @click="judgeModal = false">取消</button
             ><button class="primary" :disabled="saving" @click="submitJudge">
               {{ saving ? '判定中' : '提交并由系统判定' }}
@@ -547,6 +564,62 @@ onMounted(async () => {
 .defect-line {
   margin-top: 6px;
 }
+/* #ifdef H5 */
+.iqc-orders .page-card {
+  box-shadow: none;
+}
+.iqc-orders .inspection-list {
+  border-radius: 4px;
+}
+.iqc-orders .inspection-list th {
+  background: #eaf0ef !important;
+}
+.iqc-orders .inspection-list td {
+  border-bottom-color: var(--qms-border);
+}
+.iqc-orders.inspection-workspace .inspection-list tbody tr:nth-child(even) td {
+  background: var(--qms-surface);
+}
+.iqc-orders.inspection-workspace .inspection-list tbody tr:hover td {
+  background: var(--qms-surface-muted);
+}
+.order-code {
+  font-family: Consolas, 'Courier New', monospace;
+  white-space: nowrap;
+}
+.order-quantity {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.iqc-orders.inspection-workspace .inspection-status,
+.iqc-orders .result {
+  padding: 2px 7px;
+  border-radius: 3px;
+  background: #edf0f1;
+  color: var(--qms-text-secondary);
+}
+.iqc-orders.inspection-workspace .inspection-status[data-status='1'],
+.iqc-orders .result.concession {
+  background: var(--qms-warning-soft);
+  color: var(--qms-warning-ink);
+}
+.iqc-orders.inspection-workspace .inspection-status[data-status='2'] {
+  background: var(--qms-primary-soft);
+  color: var(--qms-primary-hover);
+}
+.iqc-orders.inspection-workspace .inspection-status[data-status='3'] {
+  background: #edf0f1;
+  color: var(--qms-text-secondary);
+}
+.iqc-orders .result.ok {
+  background: var(--qms-success-soft);
+  color: var(--qms-success-ink);
+}
+.iqc-orders .result.bad {
+  background: var(--qms-danger-soft);
+  color: var(--qms-danger-ink);
+}
+/* #endif */
 @media (max-width: 760px) {
   .detail-meta {
     grid-template-columns: 1fr 1fr;
