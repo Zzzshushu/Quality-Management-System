@@ -104,12 +104,12 @@ class QualityStatService
         ];
     }
 
-    public function dashboard(array $filters): array
+    public function dashboard(array $filters, bool $includeFullKpis = false): array
     {
         $yield = $this->yieldStatistics($filters);
         $defect = $this->defectStatistics($filters);
         $trend = $this->trend($filters);
-        [$kpiList] = $this->kpis($filters, 1, 100);
+        [$kpiList, $kpiTotal] = $this->kpis($filters, 1, 100);
         $alerts = array_values(array_filter($kpiList, static function (array $item): bool {
             return in_array($item['status'], [QualityStatState::KPI_WARNING, QualityStatState::KPI_ALERT], true);
         }));
@@ -121,6 +121,7 @@ class QualityStatService
             'summary' => $yield['summary'],
             'trend' => $trend['list'],
             'top_defects' => $defect['list'],
+            'defect_summary' => $defect['summary'],
             'kpis' => array_slice($kpiList, 0, 6),
             'alerts' => $alerts,
             'data_freshness' => [
@@ -128,7 +129,7 @@ class QualityStatService
                 'generated_at' => date('Y-m-d H:i:s'),
                 'source' => 'qms_quality_stat',
             ],
-        ];
+        ] + ($includeFullKpis ? ['kpi_list' => $kpiList, 'kpi_total' => $kpiTotal] : []);
     }
 
     public function kpis(array $filters, int $page, int $pageSize): array

@@ -19,37 +19,84 @@ class LabTaskService
 
     public function list(array $filters, int $page, int $pageSize): array
     {
-        $query = TestTask::whereNull('deleted_at');
+        $query = Db::name('test_task')->alias('t')
+            ->leftJoin('lab_sample s', 's.id = t.sample_id AND s.deleted_at IS NULL')
+            ->leftJoin('user u', 'u.id = s.created_by AND u.deleted_at IS NULL')
+            ->whereNull('t.deleted_at')->field('t.*');
+        (new DataScopeService())->apply($query, 'u.dept_id', 's.created_by');
         foreach (['id', 'sample_id', 'tester_id', 'status'] as $field) {
             if (isset($filters[$field]) && $filters[$field] !== '') {
-                $query->where($field, (int) $filters[$field]);
+                $query->where('t.' . $field, (int) $filters[$field]);
             }
         }
         $testType = trim((string) ($filters['test_type'] ?? ''));
         if ($testType !== '') {
-            $query->where('test_type', $testType);
+            $query->where('t.test_type', $testType);
         }
         $keyword = trim((string) ($filters['keyword'] ?? ''));
         if ($keyword !== '') {
             $query->where(function ($q) use ($keyword): void {
-                $q->whereLike('task_no', '%' . $keyword . '%')
-                    ->whereOr('standard_ref', 'like', '%' . $keyword . '%')
-                    ->whereOr('test_condition', 'like', '%' . $keyword . '%')
-                    ->whereOr('conclusion', 'like', '%' . $keyword . '%');
+                $q->whereLike('t.task_no', '%' . $keyword . '%')
+                    ->whereOr('t.standard_ref', 'like', '%' . $keyword . '%')
+                    ->whereOr('t.test_condition', 'like', '%' . $keyword . '%')
+                    ->whereOr('t.conclusion', 'like', '%' . $keyword . '%');
             });
         }
         foreach (['date_from' => '>=', 'date_to' => '<='] as $field => $operator) {
             $value = trim((string) ($filters[$field] ?? ''));
             if ($value !== '') {
-                $query->where('plan_start', $operator, $this->requiredDate($value, '计划开始日期'));
+                $query->where('t.plan_start', $operator, $this->requiredDate($value, '计划开始日期'));
             }
         }
 
         $total = (clone $query)->count();
-        $rows = $query->order('id', 'desc')->page($page, $pageSize)->select()->toArray();
+        $rows = $query->order('t.id', 'desc')->page($page, $pageSize)->select()->toArray();
         $this->attachMetadata($rows);
 
         return [$rows, $total];
+    }
+
+    public function create(array $data, int $operatorId): array
+    {
+        $number = $this->nullableText($data['task_no'] ?? null, '任务编号', 64);
+        $type = $this->requiredText($data['test_type'] ?? null, '测试类型', 32);
+        $sampleId = (int) ($data['sample_id'] ?? 0);
+        $start = $this->requiredDate(trim((string) ($data['plan_start'] ?? '')), '计划开始日期');
+        $end = $this->requiredDate(trim((string) ($data['plan_end'] ?? '')), '计划结束日期');
+        if ($end < $start) {
+            throw new BusinessException(422, '计划结束日期不能早于开始日期');
+        }
+        $standard = $this->nullableText($data['standard_ref'] ?? null, '依据标准', 128);
+        $condition = $this->nullableText($data['test_condition'] ?? null, '测试条件', 255);
+        $id = Db::transaction(function () use ($sampleId, $operatorId, $number, $type, $start, $end, $standard, $condition): int {
+            $sample = LabSample::where('id', $sampleId)->whereNull('deleted_at')->lock(true)->find();
+            if (!$sample || !(new DataScopeService())->canAccessOwner((int) $sample->created_by)) {
+                throw new BusinessException(4004, '样品不存在');
+            }
+            if (!in_array((int) $sample->status, [LabSampleState::PENDING, LabSampleState::TESTING], true)) {
+                throw new BusinessException(4009, '只有待检或测试中的样品可以安排测试');
+            }
+            if ($number !== null && Db::name('test_task')->where('task_no', $number)->find()) {
+                throw new BusinessException(422, '任务编号已存在');
+            }
+            $task = TestTask::create([
+                'task_no' => $number ?? (new CodeRuleService())->next('TEST'),
+                'sample_id' => $sampleId,
+                'test_type' => $type,
+                'plan_start' => $start,
+                'plan_end' => $end,
+                'standard_ref' => $standard,
+                'test_condition' => $condition,
+                'tester_id' => $operatorId,
+                'status' => TestTaskState::PENDING,
+                'created_by' => $operatorId,
+                'updated_by' => $operatorId,
+            ]);
+            LabSample::where('id', $sampleId)->update(['status' => LabSampleState::TESTING, 'updated_by' => $operatorId]);
+            return (int) $task->id;
+        });
+
+        return $this->detail($id);
     }
 
     public function finish(array $data, int $operatorId): array
@@ -60,12 +107,21 @@ class LabTaskService
         }
         $conclusion = $this->requiredText($data['conclusion'] ?? null, '测试结论', 255);
         $reportFileId = (int) ($data['report_file_id'] ?? 0) ?: null;
-        if ($reportFileId !== null && !Db::name('file')->where('id', $reportFileId)->whereNull('deleted_at')->find()) {
-            throw new BusinessException(422, '测试报告文件不存在');
+        if ($reportFileId !== null) {
+            (new FileService())->assertAttachable($reportFileId, '测试报告文件');
         }
         $results = $this->normalizeResults($data['results'] ?? null);
+        $sampleId = TestTask::where('id', $id)->value('sample_id');
+        if ($sampleId === null) {
+            throw new BusinessException(4004, '测试任务不存在');
+        }
 
-        Db::transaction(function () use ($id, $conclusion, $reportFileId, $results, $operatorId): void {
+        Db::transaction(function () use ($id, $sampleId, $conclusion, $reportFileId, $results, $operatorId): void {
+            // Task creation and completion take the sample lock before touching its tasks.
+            $sample = LabSample::where('id', $sampleId)->whereNull('deleted_at')->lock(true)->find();
+            if (!(new DataScopeService())->canAccessOwner((int) ($sample->created_by ?? 0))) {
+                throw new BusinessException(4004, '测试任务不存在');
+            }
             $task = TestTask::where('id', $id)->lock(true)->find();
             if (!$task) {
                 throw new BusinessException(4004, '测试任务不存在');
@@ -93,15 +149,14 @@ class LabTaskService
                 'updated_by' => $operatorId,
             ]);
 
-            $remaining = TestTask::where('sample_id', (int) $task->sample_id)
-                ->where('id', '<>', $id)
-                ->whereIn('status', [TestTaskState::PENDING, TestTaskState::TESTING])
-                ->whereNull('deleted_at')
-                ->count();
-            if ($remaining === 0) {
-                $sample = LabSample::where('id', (int) $task->sample_id)->find();
-                if ($sample) {
-                    LabSample::where('id', (int) $sample->id)->update([
+            if ($sample) {
+                // A locking read sees the latest committed result after waiting for another completion.
+                $remaining = TestTask::where('sample_id', $sampleId)
+                    ->whereIn('status', [TestTaskState::PENDING, TestTaskState::TESTING])
+                    ->whereNull('deleted_at')
+                    ->field('id')->lock(true)->find();
+                if (!$remaining) {
+                    $sample->save([
                         'status' => LabSampleState::statusAfterAllTasksDone((int) $sample->status),
                         'updated_by' => $operatorId,
                     ]);

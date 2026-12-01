@@ -67,8 +67,14 @@ class EightDService
 
     public function save(array $data, int $operatorId): array
     {
+        $id = Db::transaction(fn (): int => $this->saveLocked($data, $operatorId));
+        return $this->detail($id);
+    }
+
+    private function saveLocked(array $data, int $operatorId): int
+    {
         $id = (int) ($data['id'] ?? 0);
-        $existing = $id > 0 ? $this->findReport($id) : null;
+        $existing = $id > 0 ? $this->findReport($id, true) : null;
         if ($existing !== null && !EightDState::canSave((int) $existing['status'])) {
             throw new BusinessException(4009, '已关闭的 8D 报告不能修改');
         }
@@ -104,7 +110,7 @@ class EightDService
             Db::name('8d_report')->where('id', $id)->update($values);
         }
 
-        return $this->detail($id);
+        return $id;
     }
 
     public function submit(array $data, int $operatorId): array

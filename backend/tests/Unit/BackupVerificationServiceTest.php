@@ -11,7 +11,7 @@ class BackupVerificationServiceTest extends TestCase
     {
         $path = tempnam(sys_get_temp_dir(), 'qms-backup-verify-') . '.sql.gz';
         $sql = "CREATE DATABASE `qms`;\nUSE `qms`;\n"
-            . "CHANGE MASTER TO MASTER_LOG_FILE='mysql-bin.000001', MASTER_LOG_POS=4;\n"
+            . "-- CHANGE REPLICATION SOURCE TO SOURCE_LOG_FILE='mysql-bin.000001', SOURCE_LOG_POS=4;\n"
             . "CREATE TABLE `qms_user` (`id` BIGINT UNSIGNED NOT NULL PRIMARY KEY);\n"
             . "CREATE TABLE `qms_role` (`id` BIGINT UNSIGNED NOT NULL PRIMARY KEY);\n"
             . "INSERT INTO `qms_user` (`id`) VALUES (1);\n";
@@ -36,6 +36,13 @@ class BackupVerificationServiceTest extends TestCase
         } finally {
             @unlink($path);
         }
+    }
+
+    public function testBackupCompletionMarkerIsNotASnapshotPosition(): void
+    {
+        self::assertNull(BackupVerificationService::snapshotPosition(
+            "-- Binlog position at backup completion: mysql-bin.000001:900\n"
+        ));
     }
 
     public function testRejectsBackupWithForeignKey(): void

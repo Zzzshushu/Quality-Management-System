@@ -13,7 +13,9 @@
 
 ## 执行
 
-后端服务需运行于 `http://127.0.0.1:8000`，前端依赖已安装。
+完整回归需用本机独立业务测试库（库名 `qms_test` 或 `qms_test_自定义后缀`，后缀使用小写字母和数字）。先导入业务建表、迁移和初始化数据，并准备测试账号。业务 SQL 中面向共享环境的建库及 `USE qms` 语句，须在测试副本中改为测试库名。
+
+使用同一份隔离环境配置运行后端和测试编排器。后端监听 `127.0.0.1`，默认端口为 8000，也可通过环境变量 `API_BASE_URL` 指定其他本机端口。`.env` 中设置本机 `DB_HOST`、测试 `DB_NAME` 和至少 32 字符的独立 `QMS_QA_KEY`。运行用例前会校验当前 API 和脚本数据库指向同一个测试库。前端依赖需已安装，M08 用例需要通过环境变量提供 `QMS_TEST_USERNAME` 与 `QMS_TEST_PASSWORD`。
 
 ```powershell
 php tests/qa/run-qa-suite.php --dry-run
@@ -21,7 +23,7 @@ php tests/qa/run-qa-suite.php
 php tests/qa/run-qa-suite.php --case=QA-M04-001
 ```
 
-默认写入 `qms_qa`。可用 `--db=qms_qa_dev` 指定同前缀隔离库：
+`--dry-run` 只列出用例，无需连接数据库。实际执行默认把用例与日志写入 `qms_qa`。可用 `--db=qms_qa_dev` 指定其他结果库：
 
 ```powershell
 php tests/qa/run-qa-suite.php --db=qms_qa_dev

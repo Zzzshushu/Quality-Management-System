@@ -271,6 +271,13 @@ async function load() {
   }
 }
 
+function changePage(delta) {
+  const target = page.value + delta;
+  if (target < 1 || target > totalPages.value) return;
+  page.value = target;
+  return load();
+}
+
 function resetPageAndLoad() {
   page.value = 1;
   return load();
@@ -385,9 +392,9 @@ onLoad(async (options) => {
           </tbody>
         </table></view
       ><view v-if="type !== 'defect'" class="pager"
-        ><button class="secondary" :disabled="page <= 1" @click="resetPageAndLoad()">上一页</button
+        ><button class="secondary" :disabled="page <= 1" @click="changePage(-1)">上一页</button
         ><text>{{ page }} / {{ totalPages }}</text
-        ><button class="secondary" :disabled="page >= totalPages" @click="resetPageAndLoad()">下一页</button></view
+        ><button class="secondary" :disabled="page >= totalPages" @click="changePage(1)">下一页</button></view
       ></view
     ><view v-if="modal" class="modal-mask"
       ><view class="modal workspace-dialog"

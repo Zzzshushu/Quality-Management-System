@@ -242,6 +242,193 @@ button.secondary:hover {
   }
 }
 /* #ifdef H5 */
+page {
+  --qms-primary: #176067;
+  --qms-primary-hover: #10494e;
+  --qms-primary-soft: #e7f2ef;
+  --qms-navy: #20343b;
+  --qms-bg: #f1f4f3;
+  --qms-surface-muted: #f7faf9;
+  --qms-heading: #17282e;
+  --qms-text: #213239;
+  --qms-text-secondary: #56666e;
+  --qms-text-muted: #596a72;
+  --qms-border: #dce3e4;
+  --qms-border-strong: #cbd5d7;
+  --qms-table-head: #eaf0ef;
+  --qms-neutral-soft: #edf0f1;
+  --qms-success: #26624c;
+  --qms-success-ink: var(--qms-success);
+  --qms-success-soft: #e7f3ea;
+  --qms-warning: #815210;
+  --qms-warning-ink: var(--qms-warning);
+  --qms-warning-soft: #fcf3df;
+  --qms-danger: #9b382e;
+  --qms-danger-ink: var(--qms-danger);
+  --qms-danger-soft: #f8e8e4;
+  --qms-header-gradient: var(--qms-navy);
+  --qms-radius: 5px;
+  --qms-shadow: none;
+}
+
+/* Keep shared styles on H5 while each page controls its own layout. */
+.shell.workspace :is(.module-head, .hero) {
+  color: var(--qms-heading) !important;
+  background: var(--qms-surface) !important;
+  border: 1px solid var(--qms-border);
+  border-radius: var(--qms-radius);
+  box-shadow: none !important;
+}
+.shell.workspace :is(.module-head, .hero) :is(.eyebrow, .module-sub, .hero-sub, .stat-label, .freshness) {
+  color: var(--qms-text-secondary) !important;
+}
+.shell.workspace :is(.head-stat, .hero-badge) {
+  border: 1px solid var(--qms-border);
+  border-radius: var(--qms-radius);
+  background: var(--qms-surface-muted);
+}
+.shell.workspace .head-stat.danger-stat {
+  background: var(--qms-danger-soft);
+  color: var(--qms-danger);
+}
+.shell.workspace .hero-badge :is(uni-text, span) {
+  color: var(--qms-primary);
+}
+.shell.workspace .hero-badge uni-view {
+  color: var(--qms-text-secondary);
+}
+.shell.workspace :is(.page-card, .panel, .kpi-card, .metric-card) {
+  border-color: var(--qms-border);
+  border-radius: var(--qms-radius);
+  box-shadow: none;
+}
+.shell.workspace :is(.modal, .modal-card) {
+  border-radius: var(--qms-radius);
+}
+.shell.workspace :is(.input, .select, .date-trigger, .picker-value, .report-option) {
+  border-color: var(--qms-border-strong);
+  border-radius: 4px;
+}
+.shell.workspace :is(.input, .select):focus-within {
+  border-color: var(--qms-primary);
+  box-shadow: 0 0 0 2px var(--qms-primary-soft);
+}
+.shell.workspace :is(.field, .form-field, .filter-field) > :is(uni-input, select) {
+  min-height: 36px;
+  border: 1px solid var(--qms-border-strong);
+  border-radius: 4px;
+  background: var(--qms-surface);
+  color: var(--qms-text);
+}
+.shell.workspace :is(.field, .form-field, .filter-field) > uni-input {
+  display: flex;
+  align-items: center;
+  padding: 0 9px;
+}
+.shell.workspace :is(.field, .form-field, .filter-field) > uni-input .uni-input-input {
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+}
+.shell.workspace :is(.field, .form-field, .filter-field) > :is(uni-input, select):focus-within {
+  border-color: var(--qms-primary);
+}
+.shell.workspace :is(button, uni-button):is(.primary, .secondary, .danger, .create-button, .primary-button, .export-button, .download-button, .ghost-button) {
+  border-radius: 4px;
+}
+.shell.workspace :is(uni-button, button):is(.primary, .create-button, .primary-button, .export-button, .download-button) {
+  color: white;
+  background: var(--qms-primary);
+}
+.shell.workspace :is(uni-button, button):is(.primary, .create-button, .primary-button, .export-button, .download-button):hover {
+  background: var(--qms-primary-hover);
+}
+.shell.workspace :is(uni-button, button):is(.secondary, .patrol-button),
+.shell.workspace .ghost-button {
+  color: var(--qms-primary) !important;
+  background: var(--qms-surface) !important;
+  border: 1px solid var(--qms-border-strong);
+}
+.shell.workspace :is(uni-button, button):is(.secondary, .patrol-button):hover,
+.shell.workspace .ghost-button:hover {
+  color: var(--qms-primary-hover) !important;
+  background: var(--qms-primary-soft) !important;
+}
+.shell.workspace .tabs .tab {
+  border-radius: 4px;
+  background: var(--qms-surface);
+  color: var(--qms-text-secondary);
+}
+.shell.workspace .tabs .tab.active {
+  background: var(--qms-primary-soft);
+  color: var(--qms-primary-hover);
+  box-shadow: inset 0 -2px var(--qms-primary);
+}
+.shell.workspace .report-option.active {
+  border-color: var(--qms-primary);
+  background: var(--qms-primary-soft);
+  box-shadow: none;
+}
+.shell.workspace .option-radio uni-view {
+  background: var(--qms-primary);
+}
+.shell.workspace .task-panel .empty-icon {
+  border-radius: 4px;
+  background: var(--qms-neutral-soft);
+  color: var(--qms-primary);
+}
+.shell.workspace :is(.stat-number, .metric-value, .kpi-value, .panel-total, .table, .data-table) {
+  font-variant-numeric: tabular-nums;
+}
+.shell.workspace :is(.table-wrap, .workspace-list, .inspection-list) th {
+  background: var(--qms-table-head) !important;
+  color: var(--qms-text-secondary) !important;
+}
+.shell.workspace :is(.table-wrap, .workspace-list, .inspection-list) tbody tr:nth-child(even) td {
+  background: var(--qms-surface);
+}
+.shell.workspace :is(.table-wrap, .workspace-list, .inspection-list) tbody tr:hover td {
+  background: var(--qms-surface-muted);
+}
+.shell.workspace :is(.badge, .inspection-status, .catalog-status, .lot-status, .status-badge, .result-badge, .approval-badge, .stop-badge, .status-pill) {
+  border-radius: 3px;
+}
+.shell.workspace :is(.badge.wait, .badge.warn, .lot-status.doing, .result-badge.warn, .status-warning, .status-pending),
+.shell.workspace :is(.report-table, .capa-table, .improve-table, .document-table) .badge.review {
+  color: var(--qms-warning);
+  background: var(--qms-warning-soft);
+}
+.shell.workspace :is(.badge.bad, .lot-status.bad, .result-badge.bad, .approval-badge.bad, .stop-badge.active, .status-alert, .status-failed) {
+  color: var(--qms-danger);
+  background: var(--qms-danger-soft);
+}
+.shell.workspace :is(.badge.ok, .lot-status.ok, .result-badge.ok, .approval-badge.ok, .stop-badge.recovered, .status-ok, .status-success) {
+  color: var(--qms-success);
+  background: var(--qms-success-soft);
+}
+.shell.workspace :is(.status-badge.ok, .badge.status.ok, .status-no_data, .status-idle) {
+  color: var(--qms-text-secondary);
+  background: var(--qms-neutral-soft);
+}
+.shell.workspace :is(.badge.review, .badge.testing, .badge.active, .status-running) {
+  color: var(--qms-primary-hover);
+  background: var(--qms-primary-soft);
+}
+.shell.workspace :is(.badge.closed, .badge.muted-badge, .badge.replied) {
+  color: var(--qms-text-secondary);
+  background: var(--qms-neutral-soft);
+}
+.login-page .login-panel {
+  border: 1px solid var(--qms-border);
+  border-radius: var(--qms-radius);
+  background: var(--qms-surface);
+  box-shadow: none;
+}
+.login-page .logo {
+  background: var(--qms-primary);
+  border-radius: 4px;
+}
+
 /* Keep native fields and the inner controls rendered by uni-app aligned. */
 uni-page-body :is(input, select, textarea),
 uni-page-body :is(.uni-input-placeholder, .uni-textarea-placeholder) {
@@ -297,7 +484,7 @@ uni-page-body :is(input, textarea)::placeholder {
   overflow: auto;
   max-height: 55vh;
   border: 1px solid var(--qms-border);
-  border-radius: 8px;
+  border-radius: var(--qms-radius);
 }
 
 .workspace .workspace-list table {
@@ -310,7 +497,7 @@ uni-page-body :is(input, textarea)::placeholder {
   top: 0;
   z-index: 2;
   white-space: nowrap;
-  background: #edf3fa !important;
+  background: var(--qms-table-head) !important;
   color: var(--qms-text-secondary) !important;
 }
 

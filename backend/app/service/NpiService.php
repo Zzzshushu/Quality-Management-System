@@ -53,6 +53,20 @@ class NpiService
         return [$rows, $total];
     }
 
+    public function validateLinkProject(mixed $value): ?int
+    {
+        (new PermissionService())->assert('npi:list');
+        if ($value === null) {
+            return null;
+        }
+        $id = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($id === false || !NpiProject::where('id', $id)->whereNull('deleted_at')->find()) {
+            throw new BusinessException(422, 'NPI 项目不存在');
+        }
+
+        return $id;
+    }
+
     public function save(array $data, int $operatorId): array
     {
         $id = (int) ($data['id'] ?? 0);

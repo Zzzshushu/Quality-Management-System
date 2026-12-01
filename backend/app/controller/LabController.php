@@ -25,6 +25,11 @@ class LabController extends BaseController
         );
     }
 
+    public function sampleCreate(): Response
+    {
+        return ApiResponse::success((new LabSampleService())->create($this->request->post(), $this->userId()));
+    }
+
     public function taskList(): Response
     {
         [$page, $size] = PageRequest::from($this->request);
@@ -38,5 +43,10 @@ class LabController extends BaseController
         return ApiResponse::success(
             (new LabTaskService())->finish($this->request->post(), $this->userId())
         );
+    }
+
+    public function taskCreate(): Response
+    {
+        return ApiResponse::success((new LabTaskService())->create($this->request->post(), $this->userId()));
     }
 }

@@ -51,6 +51,14 @@ if ($onlyCase !== null) {
     }
 }
 
+if ($dryRun) {
+    foreach ($cases as $case) {
+        printf("%s %s\n", $case['case_no'], $case['scenario']);
+    }
+    printf("QA suite loaded: %d cases. No database or commands used.\n", count($cases));
+    exit(0);
+}
+
 /**
  * 读取 ThinkPHP .env，避免在测试代码中重复保存数据库口令。
  *
@@ -235,7 +243,6 @@ function detectGit(array $environment): array
 {
     $gitCandidates = [
         $environment['QMS_GIT_BINARY'] ?? '',
-        'C:\\Users\\ZhaoPin\\Documents\\Codex\\tools\\MinGit-2.56.1\\cmd\\git.exe',
         'git',
     ];
     foreach ($gitCandidates as $candidate) {
@@ -257,9 +264,25 @@ function detectGit(array $environment): array
 
 try {
     $dotEnv = readDotEnv($backendRoot . '/.env');
+    $host = $dotEnv['DB_HOST'] ?? '127.0.0.1';
+    $businessDatabase = $dotEnv['DB_NAME'] ?? '';
+    $qaKey = $dotEnv['QMS_QA_KEY'] ?? '';
+    if (!in_array($host, ['127.0.0.1', 'localhost'], true)
+        || !preg_match('/^qms_test(?:_[a-z0-9]+)?$/D', $businessDatabase)
+        || strlen($qaKey) < 32) {
+        throw new RuntimeException('Use a local qms_test database and set QMS_QA_KEY to at least 32 characters.');
+    }
+    $apiBase = rtrim(getenv('API_BASE_URL') ?: 'http://127.0.0.1:8000', '/');
+    if (!preg_match('~^http://127\.0\.0\.1(?::([0-9]{1,5}))?$~D', $apiBase, $port)
+        || (isset($port[1]) && ((int) $port[1] < 1 || (int) $port[1] > 65535))) {
+        throw new RuntimeException('Use an HTTP API address on 127.0.0.1 for the isolated suite.');
+    }
     $databaseName = $databaseName !== '' ? $databaseName : (string) ($suite['database'] ?? 'qms_qa');
     if (!preg_match('/^qms_(qa|test)(?:_[a-z0-9]+)?$/', $databaseName)) {
         throw new RuntimeException('QA database name must start with qms_qa or qms_test: ' . $databaseName);
+    }
+    if ($databaseName === $businessDatabase) {
+        throw new RuntimeException('QA results and business test data must use separate databases.');
     }
 
     $dsnServer = sprintf(
@@ -277,6 +300,18 @@ try {
             PDO::ATTR_EMULATE_PREPARES => false,
         ]
     );
+    $pdo->exec("USE `{$businessDatabase}`");
+    $identity = (string) $pdo->query("SELECT CONCAT(@@server_uuid, ':', DATABASE())")->fetchColumn();
+    $nonce = bin2hex(random_bytes(16));
+    $context = stream_context_create(['http' => [
+        'header' => "X-QMS-QA-Nonce: {$nonce}\r\n",
+        'timeout' => 5,
+        'follow_location' => 0,
+    ]]);
+    $health = json_decode((string) @file_get_contents($apiBase . '/api/health', false, $context), true);
+    if (!hash_equals(hash_hmac('sha256', $nonce . ':' . $identity, $qaKey), (string) ($health['data']['qa_proof'] ?? ''))) {
+        throw new RuntimeException('The API was not verified against the configured business test database.');
+    }
     $pdo->exec(
         "CREATE DATABASE IF NOT EXISTS `{$databaseName}`
          DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci"
@@ -330,11 +365,6 @@ try {
         ]);
     }
 
-    if ($dryRun) {
-        printf("QA suite loaded: %d cases, database %s, no commands executed.\n", count($cases), $databaseName);
-        exit(0);
-    }
-
     $php = executablePath($dotEnv['QMS_PHP_BINARY'] ?? '')
         ?? executablePath(PHP_BINARY)
         ?? PHP_BINARY;
@@ -355,7 +385,7 @@ try {
     if (!is_array($environment)) {
         $environment = [];
     }
-    $environment['API_BASE_URL'] = $environment['API_BASE_URL'] ?? 'http://127.0.0.1:8000';
+    $environment['API_BASE_URL'] = $apiBase;
     $environment['SMOKE_USERNAME'] = $environment['SMOKE_USERNAME'] ?? 'admin';
     $environment['SMOKE_PASSWORD'] = $environment['SMOKE_PASSWORD'] ?? 'Admin@123456';
     $environment['PERF_USERNAME'] = $environment['PERF_USERNAME'] ?? 'admin';

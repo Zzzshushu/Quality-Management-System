@@ -1623,6 +1623,30 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/ApiResponse'
+  /api/lab/sample/create:
+    post:
+      tags: [Laboratory]
+      summary: 登记送检样品
+      operationId: post_lab_sample_create
+      x-permission: lab:sample:create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sample_name, sample_type, qty, received_date]
+              properties:
+                sample_no: { type: string, maxLength: 64 }
+                sample_name: { type: string, maxLength: 128 }
+                sample_type: { type: integer, enum: [1, 2] }
+                qty: { type: string }
+                received_date: { type: string, format: date }
+                product_id: { type: integer, nullable: true }
+                remark: { type: string, maxLength: 255 }
+      responses:
+        "200":
+          $ref: "#/components/responses/ApiResponse"
   /api/lab/sample/admit:
     post:
       tags: [Laboratory]
@@ -1690,6 +1714,30 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/ApiResponse'
+  /api/lab/task/create:
+    post:
+      tags: [Laboratory]
+      summary: 为待检或测试中的样品创建任务
+      operationId: post_lab_task_create
+      x-permission: lab:task:create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sample_id, test_type, plan_start, plan_end]
+              properties:
+                task_no: { type: string, maxLength: 64 }
+                sample_id: { type: integer }
+                test_type: { type: string, maxLength: 32 }
+                plan_start: { type: string, format: date }
+                plan_end: { type: string, format: date }
+                standard_ref: { type: string, maxLength: 128 }
+                test_condition: { type: string, maxLength: 255 }
+      responses:
+        "200":
+          $ref: "#/components/responses/ApiResponse"
   /api/lab/task/finish:
     post:
       tags: [Laboratory]

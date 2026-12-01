@@ -19,18 +19,41 @@ async function load() {
   }
 }
 
+function changePage(delta) {
+  const target = page.value + delta;
+  if (target < 1 || target > totalPages.value) return;
+  page.value = target;
+  return load();
+}
+
 function resetPageAndLoad() {
   page.value = 1;
   return load();
 }
 function openFile(row) {
+  error.value = '';
   fileApi
     .download(row.id)
     .then((buffer) => {
-      const blob = new Blob([buffer]);
+      const type = row.mime_type || 'application/octet-stream';
+      const blob = new Blob([buffer], { type });
       const url = URL.createObjectURL(blob);
-      if (typeof window !== 'undefined') window.open(url, '_blank');
-      else uni.setClipboardData({ data: url });
+      if (typeof window === 'undefined') {
+        uni.setClipboardData({ data: url });
+        return;
+      }
+      const link = document.createElement('a');
+      link.href = url;
+      if (type.startsWith('image/') || type === 'application/pdf') {
+        link.target = '_blank';
+        link.rel = 'noopener';
+      } else {
+        link.download = row.file_name;
+      }
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
     })
     .catch((e) => {
       error.value = e.message;
@@ -80,14 +103,24 @@ onMounted(load);
           </tbody>
         </table></view
       ><view class="pager"
-        ><button class="secondary" :disabled="page <= 1" @click="resetPageAndLoad()">上一页</button
+        ><button class="secondary" :disabled="page <= 1" @click="changePage(-1)">上一页</button
         ><text>{{ page }} / {{ totalPages }}</text
-        ><button class="secondary" :disabled="page >= totalPages" @click="resetPageAndLoad()">下一页</button></view
+        ><button class="secondary" :disabled="page >= totalPages" @click="changePage(1)">下一页</button></view
       ></view
     ></AppShell
   >
 </template>
 <style scoped>
+.table-wrap {
+  overflow-x: auto;
+}
+.table {
+  min-width: 750px;
+}
+.table th:last-child,
+.table td:last-child {
+  white-space: nowrap;
+}
 .small {
   padding: 5px 9px;
   font-size: 12px;

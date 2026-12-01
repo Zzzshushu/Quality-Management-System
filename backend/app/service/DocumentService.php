@@ -61,6 +61,18 @@ class DocumentService
                 throw new BusinessException(4004, '体系文件不存在');
             }
         }
+        if (($data['action'] ?? '') === 'link_npi') {
+            if (!$existing || !array_key_exists('npi_project_id', $data)) {
+                throw new BusinessException(422, '请选择记录和关联项目');
+            }
+            $projectId = (new NpiService())->validateLinkProject($data['npi_project_id']);
+            Document::where('id', $id)->whereNull('deleted_at')->update([
+                'npi_project_id' => $projectId,
+                'updated_by' => $operatorId,
+            ]);
+
+            return $this->detail($id);
+        }
         $targetStatus = array_key_exists('status', $data)
             ? (int) $data['status']
             : ($existing ? (int) $existing->status : DocumentState::DRAFT);
@@ -75,6 +87,9 @@ class DocumentService
                 if ($targetStatus === DocumentState::EFFECTIVE) {
                     $fileId = (int) ($data['file_id'] ?? $existing->file_id ?? 0);
                     $this->assertFile($fileId);
+                    if ($fileId !== (int) $existing->file_id) {
+                        (new FileService())->assertAttachable($fileId, '文件附件');
+                    }
                     $transition['file_id'] = $fileId;
                     $transition['effective_date'] = $this->nullableDate($data['effective_date'] ?? null, '生效日期')
                         ?: date('Y-m-d');
@@ -118,6 +133,9 @@ class DocumentService
         }
         if ($fileId !== null && !Db::name('file')->where('id', $fileId)->whereNull('deleted_at')->find()) {
             throw new BusinessException(422, '文件附件不存在');
+        }
+        if ($fileId !== null && $fileId !== (int) ($existing->file_id ?? 0)) {
+            (new FileService())->assertAttachable($fileId, '文件附件');
         }
         $duplicate = Db::name('document')->where('doc_no', $docNo);
         if ($id > 0) {

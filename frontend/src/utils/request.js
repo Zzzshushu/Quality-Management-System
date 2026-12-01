@@ -153,10 +153,7 @@ export function downloadFile(path, params = {}, options = {}) {
       .filter(([, value]) => value !== undefined && value !== null && value !== '')
       .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
       .join('&');
-    const separator = query && token ? '&' : '?';
-    const authQuery = token ? `token=${encodeURIComponent(token)}` : '';
-    const suffix = [query, authQuery].filter(Boolean).join(separator);
-    const url = `${API_BASE_URL}${path}${suffix ? `?${suffix}` : ''}`;
+    const url = `${API_BASE_URL}${path}${query ? `?${query}` : ''}`;
     startLoading(options);
     uni.request({
       url,
@@ -175,6 +172,20 @@ export function downloadFile(path, params = {}, options = {}) {
           const failure = new Error(`下载失败：HTTP ${response.statusCode}`);
           showError(failure.message, options);
           reject(failure);
+          return;
+        }
+        const contentType = Object.entries(response.header || {}).find(([key]) => key.toLowerCase() === 'content-type');
+        if (String(contentType?.[1] || '').includes('application/json')) {
+          let message = '下载失败';
+          try {
+            const payload = JSON.parse(new TextDecoder().decode(response.data));
+            if (payload.code === 401) handleUnauthorized(options);
+            message = payload.message || message;
+          } catch {
+            // Use the fallback message when the server returns an unreadable response.
+          }
+          showError(message, options);
+          reject(new Error(message));
           return;
         }
         resolve(response.data);

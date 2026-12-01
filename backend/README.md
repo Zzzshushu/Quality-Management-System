@@ -116,7 +116,7 @@ M14 报表与异步导出：
 
 - `POST /api/report/export` 同时承载 `action=create` 创建任务和 `action=status` 查询进度，不增加第二条冻结路由。
 - 支持检验汇总报表与不良台账，按日期、检验类型、产品、工序和供应商筛选，单次范围最长 366 天、最多 100000 行。
-- 导出任务先登记到 `qms_file`，后台命令 `php think qms:report:export <task_id>` 生成原生 XLSX，文件通过 `/storage/export/*.xlsx` 访问。
+- 导出任务先登记到 `qms_file`，后台命令 `php think qms:report:export <task_id>` 生成原生 XLSX，申请人通过 `GET /api/file/download?id=<task_id>` 凭登录令牌下载。
 - 原生 `XlsxExporter` 使用 PHP `zip` 扩展生成标准 XLSX，不新增第三方 Excel 依赖；任务超时上限 900 秒。
 - M14 复用冻结表 `qms_file`，数据库仍为 41 张表，不增加字段、物理表或物理外键。
 

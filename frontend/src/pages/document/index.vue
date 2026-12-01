@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import AppShell from '../../components/AppShell.vue';
 import { auditApi, documentApi } from '../../api/m10';
+import { npiApi } from '../../api/m11';
 import { useAuthStore } from '../../store/auth';
 import { uploadFile } from '../../utils/request';
 
@@ -23,6 +24,8 @@ const auditPage = ref(1);
 const auditFilters = reactive({ keyword: '', audit_type: '', status: '' });
 
 const dialogOpen = ref(false);
+const canViewNpi = computed(() => auth.hasPermission('npi:list'));
+const npiLink = reactive({ kind: '', recordId: null, linked: false, projectId: '', keyword: '', projects: [], loading: false });
 const dialogMode = ref('');
 const dialogSaving = ref(false);
 const dialogError = ref('');
@@ -45,6 +48,7 @@ const draftDocuments = computed(() => documents.value.filter((row) => Number(row
 const overdueAudits = computed(() => audits.value.filter((row) => row.is_overdue).length);
 const ncAudits = computed(() => audits.value.filter((row) => Number(row.nc_count) > 0).length);
 const dialogTitle = computed(() => {
+  if (dialogMode.value === 'npi-link') return '关联 NPI 项目';
   if (dialogMode.value === 'document-create') return '新建体系文件';
   if (dialogMode.value === 'document-edit') return `编辑体系文件 · ${documentForm.doc_no}`;
   if (dialogMode.value === 'audit-create') return '新建稽核计划';
@@ -344,6 +348,51 @@ function chooseAuditFile() {
   });
 }
 
+function viewNpiProject(id) {
+  uni.navigateTo({ url: '/pages/npi/index?id=' + encodeURIComponent(id) });
+}
+
+async function searchNpiProjects() {
+  if (npiLink.loading) return;
+  npiLink.loading = true;
+  npiLink.projectId = '';
+  dialogError.value = '';
+  try {
+    const result = await npiApi.list({ keyword: npiLink.keyword.trim(), page: 1, page_size: 20 });
+    npiLink.projects = result.list || [];
+  } catch (e) {
+    npiLink.projects = [];
+    dialogError.value = e.message || '查询 NPI 项目失败';
+  } finally {
+    npiLink.loading = false;
+  }
+}
+
+function openNpiLink(kind, row) {
+  resetDialog();
+  Object.assign(npiLink, { kind, recordId: row.id, linked: Boolean(row.npi_project_id), keyword: '', projects: [] });
+  dialogMode.value = 'npi-link';
+  dialogOpen.value = true;
+  searchNpiProjects();
+}
+
+async function saveNpiLink(projectId) {
+  dialogSaving.value = true;
+  dialogError.value = '';
+  try {
+    const isDocument = npiLink.kind === 'document';
+    const api = isDocument ? documentApi : auditApi;
+    await api.save({ id: npiLink.recordId, action: 'link_npi', npi_project_id: projectId });
+    dialogOpen.value = false;
+    uni.showToast({ title: projectId ? '已关联 NPI 项目' : '已解除关联', icon: 'success' });
+    await (isDocument ? loadDocuments() : loadAudits());
+  } catch (e) {
+    dialogError.value = e.message || '保存关联失败';
+  } finally {
+    dialogSaving.value = false;
+  }
+}
+
 function chooseFile(onSelected) {
   if (typeof uni.chooseFile !== 'function') {
     uni.showToast({ title: '当前环境不支持附件选择', icon: 'none' });
@@ -486,6 +535,16 @@ onMounted(() => {
                 </td>
                 <td class="actions">
                   <button
+                    v-if="canViewNpi && row.npi_project_id"
+                    class="small secondary"
+                    @click="viewNpiProject(row.npi_project_id)"
+                  >查看 NPI</button>
+                  <button
+                    v-if="canViewNpi && auth.hasPermission('doc:save')"
+                    class="small secondary"
+                    @click="openNpiLink('document', row)"
+                  >{{ row.npi_project_id ? '更改关联' : '关联 NPI' }}</button>
+                  <button
                     v-if="auth.hasPermission('doc:save') && row.can_edit"
                     class="small secondary"
                     @click="openDocumentEdit(row)"
@@ -621,6 +680,16 @@ onMounted(() => {
                 </td>
                 <td class="actions">
                   <button
+                    v-if="canViewNpi && row.npi_project_id"
+                    class="small secondary"
+                    @click="viewNpiProject(row.npi_project_id)"
+                  >查看 NPI</button>
+                  <button
+                    v-if="canViewNpi && auth.hasPermission('audit:save')"
+                    class="small secondary"
+                    @click="openNpiLink('audit', row)"
+                  >{{ row.npi_project_id ? '更改关联' : '关联 NPI' }}</button>
+                  <button
                     v-if="auth.hasPermission('audit:save') && row.can_edit"
                     class="small secondary"
                     @click="openAuditEdit(row)"
@@ -671,6 +740,25 @@ onMounted(() => {
       <view class="modal-card workspace-dialog" :class="{ 'modal-wide': dialogMode.startsWith('audit') }">
         <view class="modal-title">{{ dialogTitle }}</view><view class="workspace-dialog-body">
         <view v-if="dialogError" class="error">{{ dialogError }}</view>
+
+        <view v-if="dialogMode === 'npi-link'" class="form-grid">
+          <label class="field">
+            <text>项目编号或名称</text>
+            <input v-model="npiLink.keyword" placeholder="输入关键词" @confirm="searchNpiProjects" />
+          </label>
+          <button class="secondary" :disabled="npiLink.loading || dialogSaving" @click="searchNpiProjects">
+            {{ npiLink.loading ? '查询中' : '查询项目' }}
+          </button>
+          <label class="field full">
+            <text>项目</text>
+            <select v-model="npiLink.projectId" :disabled="npiLink.loading || dialogSaving">
+              <option value="">{{ npiLink.projects.length ? '请选择项目' : '没有匹配项目' }}</option>
+              <option v-for="project in npiLink.projects" :key="project.id" :value="project.id">
+                {{ project.npi_no }} · {{ project.project_name }}
+              </option>
+            </select>
+          </label>
+        </view>
 
         <view v-if="dialogMode.startsWith('document')" class="form-grid">
           <view class="flow-note full"
@@ -757,7 +845,11 @@ onMounted(() => {
         </view>
 
         </view><view class="modal-actions">
-          <button class="secondary" :disabled="dialogSaving" @click="dialogOpen = false">取消</button>
+          <button class="secondary" :disabled="dialogSaving || (dialogMode === 'npi-link' && npiLink.loading)" @click="dialogOpen = false">取消</button>
+          <template v-if="dialogMode === 'npi-link'">
+            <button v-if="npiLink.linked" class="secondary" :disabled="dialogSaving || npiLink.loading" @click="saveNpiLink(null)">解除关联</button>
+            <button class="primary" :disabled="dialogSaving || npiLink.loading || !npiLink.projectId" @click="saveNpiLink(npiLink.projectId)">保存关联</button>
+          </template>
           <button
             v-if="dialogMode.startsWith('document')"
             class="primary"

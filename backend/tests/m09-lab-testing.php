@@ -1,6 +1,6 @@
 <?php
 
-$base = 'http://127.0.0.1:8000';
+$base = rtrim(getenv('API_BASE_URL') ?: 'http://127.0.0.1:8000', '/');
 $assertions = 0;
 $token = '';
 $productId = 0;
@@ -8,8 +8,6 @@ $sampleId = 0;
 $taskId = 0;
 $equipmentId = 0;
 $suffix = date('His') . random_int(100, 999);
-$sampleNo = 'SAMPLE-M09-T-' . $suffix;
-$taskNo = 'TEST-M09-T-' . $suffix;
 $equipCode = 'EQ-M09-T-' . $suffix;
 
 function api9(string $method, string $path, ?array $body = null, ?string $token = null): array
@@ -82,25 +80,39 @@ try {
 
     $now = date('Y-m-d H:i:s');
     $today = date('Y-m-d');
-    $pdo->prepare(
-        'INSERT INTO ' . $prefix . 'lab_sample '
-        . '(sample_no,sample_name,source_type,product_id,sample_type,received_date,qty,status,remark,created_by,updated_by,created_at,updated_at) '
-        . 'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)'
-    )->execute([
-        $sampleNo, 'M09 可靠性样品 ' . $suffix, 'SUBMISSION', $productId, 1,
-        $today, '5.0000', 1, 'M09 integration test', $adminId, $adminId, $now, $now,
-    ]);
-    $sampleId = (int) $pdo->lastInsertId();
+    $samplePayload = [
+        'sample_name' => 'M09 可靠性样品 ' . $suffix,
+        'product_id' => $productId,
+        'sample_type' => 1,
+        'received_date' => $today,
+        'qty' => '5.0000',
+        'remark' => 'M09 integration test',
+    ];
+    $sample = api9('POST', '/api/lab/sample/create', $samplePayload, $token);
+    $sampleId = (int) ($sample['data']['id'] ?? 0);
+    $sampleNo = (string) ($sample['data']['sample_no'] ?? '');
+    ok9(($sample['code'] ?? -1) === 0 && $sampleId > 0
+        && $sampleNo !== '' && (int) ($sample['data']['status'] ?? 0) === 1, 'register and number sample in pending inspection');
+    $samplePayload['sample_no'] = $sampleNo;
+    $duplicateSample = api9('POST', '/api/lab/sample/create', $samplePayload, $token);
+    ok9(($duplicateSample['code'] ?? -1) === 422, 'sample registration rejects a duplicate number');
 
-    $pdo->prepare(
-        'INSERT INTO ' . $prefix . 'test_task '
-        . '(task_no,sample_id,test_type,standard_ref,test_condition,plan_start,plan_end,tester_id,status,created_by,updated_by,created_at,updated_at) '
-        . 'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)'
-    )->execute([
-        $taskNo, $sampleId, '可靠性', 'GB/T 2423', '高温高湿', $today,
-        date('Y-m-d', strtotime('+2 days')), $adminId, 1, $adminId, $adminId, $now, $now,
-    ]);
-    $taskId = (int) $pdo->lastInsertId();
+    $taskPayload = [
+        'sample_id' => $sampleId,
+        'test_type' => '可靠性',
+        'standard_ref' => 'GB/T 2423',
+        'test_condition' => '高温高湿',
+        'plan_start' => $today,
+        'plan_end' => date('Y-m-d', strtotime('+2 days')),
+    ];
+    $task = api9('POST', '/api/lab/task/create', $taskPayload, $token);
+    $taskId = (int) ($task['data']['id'] ?? 0);
+    $taskNo = (string) ($task['data']['task_no'] ?? '');
+    ok9(($task['code'] ?? -1) === 0 && $taskId > 0 && $taskNo !== ''
+        && ($task['data']['sample_no'] ?? '') === $sampleNo, 'create and number task for the registered sample');
+    $taskPayload['task_no'] = $taskNo;
+    $duplicateTask = api9('POST', '/api/lab/task/create', $taskPayload, $token);
+    ok9(($duplicateTask['code'] ?? -1) === 422, 'task creation rejects a duplicate number');
 
     $pdo->prepare(
         'INSERT INTO ' . $prefix . 'equipment '
@@ -116,9 +128,9 @@ try {
     $sampleList = api9('GET', '/api/lab/sample/list?page=1&page_size=10&keyword=' . urlencode($sampleNo), null, $token);
     ok9(($sampleList['code'] ?? -1) === 0 && (int) ($sampleList['data']['total'] ?? 0) === 1, 'sample list finds isolated sample');
     $sampleRow = $sampleList['data']['list'][0] ?? [];
-    ok9((int) ($sampleRow['status'] ?? 0) === 1 && ($sampleRow['status_name'] ?? '') === '待检', 'sample starts pending inspection');
+    ok9((int) ($sampleRow['status'] ?? 0) === 2 && ($sampleRow['status_name'] ?? '') === '测试中', 'first task moves the sample to testing');
     ok9(($sampleRow['product_name'] ?? '') === 'M09 实验室测试产品 ' . $suffix, 'sample list resolves product');
-    ok9(empty($sampleRow['can_admit']), 'pending sample cannot be admitted');
+    ok9(empty($sampleRow['can_admit']), 'sample in testing cannot be admitted');
 
     $taskList = api9('GET', '/api/lab/task/list?page=1&page_size=10&keyword=' . urlencode($taskNo), null, $token);
     ok9(($taskList['code'] ?? -1) === 0 && (int) ($taskList['data']['total'] ?? 0) === 1, 'task list finds isolated task');

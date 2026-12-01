@@ -16,8 +16,13 @@ class DataScopeService
             throw new BusinessException(401, '未登录或 Token 已失效');
         }
 
+        return $this->roleScopes((int) $user['id']);
+    }
+
+    private function roleScopes(int $userId): array
+    {
         $roleIds = Db::name('user_role')
-            ->where('user_id', (int) $user['id'])
+            ->where('user_id', $userId)
             ->whereNull('deleted_at')
             ->column('role_id');
 
@@ -46,29 +51,44 @@ class DataScopeService
         string $ownerField = 'created_by',
         string $selfField = ''
     ): Query {
-        $scope = $this->broadestScope();
-        if ($scope === 1) {
-            return $query;
-        }
-
         $user = AuthContext::user();
+        if (!$user) {
+            throw new BusinessException(401, '未登录或 Token 已失效');
+        }
+
+        return $this->applyScope($query, $this->scopeFor($user), $deptField, $selfField ?: $ownerField);
+    }
+
+    public function scopeFor(array $user): array
+    {
         $userId = (int) $user['id'];
-        $userDeptId = isset($user['dept_id']) && $user['dept_id'] !== null
-            ? (int) $user['dept_id']
-            : 0;
+        $deptId = (int) ($user['dept_id'] ?? 0);
+        $scope = min($this->roleScopes($userId));
+        $deptIds = match ($scope) {
+            2 => $deptId > 0 ? [$deptId] : [],
+            3 => $this->deptAndChildren($deptId),
+            default => [],
+        };
+        sort($deptIds);
 
-        if ($scope === 2) {
-            return $query->where($deptField, $userDeptId);
-        }
+        return ['type' => $scope, 'departments' => $deptIds, 'user_id' => $userId];
+    }
 
-        if ($scope === 3) {
-            $deptIds = $this->deptAndChildren($userDeptId);
-            return $deptIds === []
-                ? $query->where($deptField, 0)
-                : $query->whereIn($deptField, $deptIds);
-        }
+    public function applyScope(Query $query, array $scope, string $deptField, string $ownerField): Query
+    {
+        return match ($scope['type']) {
+            1 => $query,
+            2, 3 => $scope['departments'] === []
+                ? $query->whereRaw('1 = 0')
+                : $query->whereIn($deptField, $scope['departments']),
+            default => $query->where($ownerField, $scope['user_id']),
+        };
+    }
 
-        return $query->where($selfField !== '' ? $selfField : $ownerField, $userId);
+    public function canAccessOwner(int $ownerId): bool
+    {
+        $deptId = Db::name('user')->where('id', $ownerId)->whereNull('deleted_at')->value('dept_id');
+        return $this->canAccessDept($deptId === null ? null : (int) $deptId, $ownerId);
     }
 
     public function deptAndChildren(int $deptId): array
@@ -113,7 +133,7 @@ class DataScopeService
         }
         $userDeptId = isset($user['dept_id']) && $user['dept_id'] !== null ? (int) $user['dept_id'] : 0;
         if ($scope === 2) {
-            return $deptId !== null && $deptId === $userDeptId;
+            return $userDeptId > 0 && $deptId === $userDeptId;
         }
         if ($scope === 3) {
             return $deptId !== null && in_array($deptId, $this->deptAndChildren($userDeptId), true);

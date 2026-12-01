@@ -7,58 +7,80 @@ use ZipArchive;
 
 final class XlsxExporter
 {
-    public function write(string $path, string $sheetName, array $headers, array $rows): int
+    public function write(string $path, string $sheetName, array $headers, iterable $rows, ?int &$rowCount = null): int
     {
         if ($headers === []) {
             throw new RuntimeException('Excel 表头不能为空');
         }
 
-        $tempPath = $path . '.tmp';
-        @unlink($tempPath);
-        $zip = new ZipArchive();
-        if ($zip->open($tempPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
-            throw new RuntimeException('无法创建 Excel 文件');
+        $sheetPath = tempnam(sys_get_temp_dir(), 'qms-sheet-');
+        if ($sheetPath === false) {
+            throw new RuntimeException('无法创建工作表临时文件');
+        }
+
+        $tempPath = null;
+        try {
+            $rowCount = $this->writeWorksheet($sheetPath, $headers, $rows);
+            $tempPath = tempnam(dirname($path), 'qms-xlsx-');
+            if ($tempPath === false) {
+                throw new RuntimeException('无法创建 Excel 临时文件');
+            }
+            $zip = new ZipArchive();
+            if ($zip->open($tempPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+                throw new RuntimeException('无法创建 Excel 文件');
+            }
+            $added = $zip->addFromString('[Content_Types].xml', $this->contentTypes())
+                && $zip->addFromString('_rels/.rels', $this->rootRelationships())
+                && $zip->addFromString('xl/workbook.xml', $this->workbook($this->sheetName($sheetName)))
+                && $zip->addFromString('xl/_rels/workbook.xml.rels', $this->workbookRelationships())
+                && $zip->addFromString('xl/styles.xml', $this->styles())
+                && $zip->addFile($sheetPath, 'xl/worksheets/sheet1.xml');
+            if (!$zip->close() || !$added) {
+                throw new RuntimeException('Excel 文件写入失败');
+            }
+            if (!@rename($tempPath, $path)) {
+                throw new RuntimeException('Excel 文件保存失败');
+            }
+            return (int) filesize($path);
+        } finally {
+            @unlink($sheetPath);
+            if (is_string($tempPath) && is_file($tempPath)) {
+                @unlink($tempPath);
+            }
+        }
+    }
+
+    private function writeWorksheet(string $path, array $headers, iterable $rows): int
+    {
+        $sheet = fopen($path, 'wb');
+        if ($sheet === false) {
+            throw new RuntimeException('无法打开工作表临时文件');
         }
 
         try {
-            $lastColumn = $this->columnName(count($headers));
-            $lastRow = max(1, count($rows) + 1);
-            $zip->addFromString('[Content_Types].xml', $this->contentTypes());
-            $zip->addFromString('_rels/.rels', $this->rootRelationships());
-            $zip->addFromString('xl/workbook.xml', $this->workbook($this->sheetName($sheetName)));
-            $zip->addFromString('xl/_rels/workbook.xml.rels', $this->workbookRelationships());
-            $zip->addFromString('xl/styles.xml', $this->styles());
-            $zip->addFromString('xl/worksheets/sheet1.xml', $this->worksheet($headers, $rows, $lastColumn, $lastRow));
-            if (!$zip->close()) {
-                throw new RuntimeException('Excel 文件写入失败');
+            $this->writeXml($sheet, '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+                . '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
+                . '<cols>' . $this->columnsXml(count($headers)) . '</cols><sheetData>');
+            $lastRow = 1;
+            $this->writeXml($sheet, $this->rowXml($lastRow, $headers, 1));
+            foreach ($rows as $row) {
+                $this->writeXml($sheet, $this->rowXml(++$lastRow, $row, 2));
             }
-        } catch (\Throwable $exception) {
-            $zip->close();
-            @unlink($tempPath);
-            throw $exception;
+            $lastColumn = $this->columnName(count($headers));
+            $this->writeXml($sheet, '</sheetData><autoFilter ref="A1:' . $lastColumn . $lastRow . '"/></worksheet>');
+        } finally {
+            fclose($sheet);
         }
 
-        if (!@rename($tempPath, $path)) {
-            @unlink($tempPath);
-            throw new RuntimeException('Excel 文件保存失败');
-        }
-
-        return (int) filesize($path);
+        return $lastRow - 1;
     }
 
-    private function worksheet(array $headers, array $rows, string $lastColumn, int $lastRow): string
+    private function writeXml($sheet, string $xml): void
     {
-        $xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-            . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-            . '<dimension ref="A1:' . $lastColumn . $lastRow . '"/>'
-            . '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
-            . '<cols>' . $this->columnsXml(count($headers)) . '</cols><sheetData>';
-        $xml .= $this->rowXml(1, $headers, 1);
-        foreach ($rows as $index => $row) {
-            $xml .= $this->rowXml($index + 2, array_values($row), 2);
+        if (fwrite($sheet, $xml) !== strlen($xml)) {
+            throw new RuntimeException('工作表写入失败');
         }
-
-        return $xml . '</sheetData><autoFilter ref="A1:' . $lastColumn . $lastRow . '"/></worksheet>';
     }
 
     private function rowXml(int $rowNumber, array $values, int $style): string

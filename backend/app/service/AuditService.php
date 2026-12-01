@@ -60,6 +60,18 @@ class AuditService
                 throw new BusinessException(4004, '稽核记录不存在');
             }
         }
+        if (($data['action'] ?? '') === 'link_npi') {
+            if (!$existing || !array_key_exists('npi_project_id', $data)) {
+                throw new BusinessException(422, '请选择记录和关联项目');
+            }
+            $projectId = (new NpiService())->validateLinkProject($data['npi_project_id']);
+            AuditRecord::where('id', $id)->whereNull('deleted_at')->update([
+                'npi_project_id' => $projectId,
+                'updated_by' => $operatorId,
+            ]);
+
+            return $this->detail($id);
+        }
         $targetStatus = array_key_exists('status', $data)
             ? (int) $data['status']
             : ($existing ? (int) $existing->status : AuditState::PLANNED);
@@ -114,6 +126,9 @@ class AuditService
         }
         if ($reportFileId !== null && !Db::name('file')->where('id', $reportFileId)->whereNull('deleted_at')->find()) {
             throw new BusinessException(422, '稽核报告附件不存在');
+        }
+        if ($reportFileId !== null && $reportFileId !== (int) ($existing->report_file_id ?? 0)) {
+            (new FileService())->assertAttachable($reportFileId, '稽核报告附件');
         }
         if ($targetStatus === AuditState::COMPLETED) {
             if ($auditDate === null) {

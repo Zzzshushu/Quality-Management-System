@@ -10,10 +10,11 @@ class PermissionService
 {
     public function codesForUser(int $userId): array
     {
-        $roleIds = Db::name('user_role')
-            ->where('user_id', $userId)
-            ->whereNull('deleted_at')
-            ->column('role_id');
+        $roleIds = Db::name('user_role')->alias('ur')
+            ->join('role r', 'r.id = ur.role_id AND r.status = 1 AND r.deleted_at IS NULL')
+            ->where('ur.user_id', $userId)
+            ->whereNull('ur.deleted_at')
+            ->column('ur.role_id');
 
         if ($roleIds === []) {
             return [];

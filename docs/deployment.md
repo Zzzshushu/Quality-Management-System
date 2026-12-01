@@ -117,9 +117,7 @@ server {
     }
 
     location ^~ /storage/ {
-        alias /var/www/qms/backend/public/storage/;
-        try_files $uri =404;
-        add_header Cache-Control "private, max-age=3600";
+        return 404;
     }
 
     location /api/ {
@@ -157,6 +155,8 @@ curl -fsS https://qms.example.com/api/health
 
 健康检查成功时返回 HTTP 200、`code=0` 和 `data.status=ok`；数据库不可用时仍返回 HTTP 200，但业务 `code=503`、`data.status=degraded`。该接口不返回表名、连接参数或其他敏感信息，并已加入限流豁免。
 
+发布附件权限变更时，同步更新 Nginx 配置并重载，确保 `/storage/` 不直出文件。附件和 Excel 使用 `GET /api/file/download?id=<文件ID>` 凭登录令牌下载。版本升级前已生成的报表需要重新导出。
+
 ## 7. 定时任务
 
 每天凌晨生成前一日的日、周、月质量统计：
@@ -186,7 +186,7 @@ php think qms:database:backup
 
 命令生成 `qms-YYYYMMDD_HHMMSS.sql.gz`，并只清理备份目录内匹配该格式且超过保留期的文件。保留期低于 30 天时自动按 30 天执行。备份目录不得位于 Web 根目录。
 
-同时启用 binlog：
+同时启用 binlog。备份使用 MySQL 8.0.26 或更新版本的 `mysqldump`，备份账号需要读取复制位点和短暂获取全局读锁所需的权限。增量恢复从 SQL 头部的快照位点开始。旧备份中标为 `Binlog position at backup completion` 的位点需要人工核对，不能作为自动增量恢复的起点。
 
 MySQL 配置建议：
 

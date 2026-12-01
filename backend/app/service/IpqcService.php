@@ -272,7 +272,11 @@ class IpqcService
             $updates['handle_measure'] = $handleMeasure;
         }
         $updates['updated_by'] = $operatorId;
-        Db::name('line_stop')->where('id', $id)->update($updates);
+        $changed = Db::name('line_stop')->where('id', $id)->whereNull('deleted_at')
+            ->where('approve_status', 1)->where('status', 1)->update($updates);
+        if ($changed !== 1) {
+            throw new BusinessException(4009, '停线单已被处理，请刷新后重试');
+        }
 
         return $this->lineStopDetail($id);
     }
@@ -285,12 +289,17 @@ class IpqcService
             throw new BusinessException(4009, '只有审批通过且停线中的记录可以恢复生产');
         }
         $resumeTime = $this->dateTime($data['resume_time'] ?? null, '恢复时间') ?: date('Y-m-d H:i:s');
-        Db::name('line_stop')->where('id', $id)->update([
+        $changed = Db::name('line_stop')->where('id', $id)->whereNull('deleted_at')
+            ->where('approve_status', (int) $record['approve_status'])
+            ->where('status', (int) $record['status'])->update([
             'resume_time' => $resumeTime,
             'duration_min' => LineStopState::durationMinutes($record['start_time'] ?? null, $resumeTime),
             'status' => 2,
             'updated_by' => $operatorId,
         ]);
+        if ($changed !== 1) {
+            throw new BusinessException(4009, '停线单已被处理，请刷新后重试');
+        }
 
         return $this->lineStopDetail($id);
     }

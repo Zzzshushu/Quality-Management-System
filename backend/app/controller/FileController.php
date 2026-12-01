@@ -29,6 +29,7 @@ class FileController extends BaseController
     public function download(): Response
     {
         $result = (new FileService())->download((int) $this->request->get('id', 0), $this->app->getRootPath());
-        return download($result['path'], $result['name'])->contentType($result['mime']);
+        return download($result['path'], $result['name'])->contentType($result['mime'])
+            ->header(['Cache-Control' => 'private, no-store']);
     }
 }

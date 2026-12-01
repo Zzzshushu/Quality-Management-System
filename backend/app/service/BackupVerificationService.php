@@ -8,7 +8,14 @@ class BackupVerificationService
 {
     private const REQUIRED_TABLE_PATTERN = '/CREATE\s+TABLE\s+`qms_user`/i';
     private const FOREIGN_KEY_PATTERN = '/\bFOREIGN\s+KEY\b/i';
-    private const SOURCE_DATA_PATTERN = '/(?:CHANGE\s+MASTER\s+TO\s+MASTER_LOG_FILE=[\'"]([^\'"]+)[\'"]\s*,\s*MASTER_LOG_POS=(\d+)|Binlog position at backup completion:\s*(\S+):(\d+))/i';
+    private const SOURCE_DATA_PATTERN = '/^\h*(?:--\h*)?CHANGE\h+(?:MASTER\h+TO|REPLICATION\h+SOURCE\h+TO)\h+(?:MASTER|SOURCE)_LOG_FILE\h*=\h*[\'"]([^\'"]+)[\'"]\h*,\h*(?:MASTER|SOURCE)_LOG_POS\h*=\h*(\d+)\h*;/im';
+
+    public static function snapshotPosition(string $sql): ?array
+    {
+        return preg_match(self::SOURCE_DATA_PATTERN, $sql, $matches) && (int) $matches[2] > 0
+            ? [$matches[1], (int) $matches[2]]
+            : null;
+    }
 
     public function verifyDatabase(string $path): array
     {
@@ -38,14 +45,8 @@ class BackupVerificationService
                 $hasUserTable = $hasUserTable || (bool) preg_match(self::REQUIRED_TABLE_PATTERN, $chunk);
                 $foreignKeys += preg_match_all(self::FOREIGN_KEY_PATTERN, $chunk);
                 $hasInsert = $hasInsert || (bool) preg_match('/INSERT\s+INTO\s+`/i', $chunk);
-                if ($logFile === null && preg_match(self::SOURCE_DATA_PATTERN, $chunk, $matches)) {
-                    if (($matches[1] ?? '') !== '' && ($matches[2] ?? '') !== '') {
-                        $logFile = $matches[1];
-                        $logPosition = (int) $matches[2];
-                    } elseif (($matches[3] ?? '') !== '' && ($matches[4] ?? '') !== '') {
-                        $logFile = $matches[3];
-                        $logPosition = (int) $matches[4];
-                    }
+                if ($logFile === null) {
+                    [$logFile, $logPosition] = self::snapshotPosition($chunk) ?? [null, null];
                 }
             }
         } finally {

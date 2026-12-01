@@ -15,6 +15,7 @@ class ReportExportService
     {
         $reportType = ReportExportState::reportType($input);
         [$startDate, $endDate] = ReportExportState::dateRange($input);
+        $scope = $this->requestScope($userId);
         $filters = [
             'report_type' => $reportType,
             'start_date' => $startDate,
@@ -46,6 +47,7 @@ class ReportExportService
             'file_path' => $relativePath,
             'filters' => $filters,
             'requested_by' => $userId,
+            'access_scope' => $scope,
             'created_at' => time(),
             'updated_at' => time(),
             'started_at' => null,
@@ -71,6 +73,7 @@ class ReportExportService
         if ($task === null || (int) ($task['requested_by'] ?? 0) !== $userId) {
             throw new BusinessException(4004, '导出任务不存在');
         }
+        $this->assertTaskScope($task, $userId);
 
         $elapsed = max(0, time() - (int) ($task['created_at'] ?? time()));
         if (
@@ -118,15 +121,21 @@ class ReportExportService
             'error_message' => null,
         ]);
         try {
-            $data = $this->buildReport((string) $task['report_type'], (array) $task['filters']);
-            $target = $this->publicFile($this->appRoot(), (string) $task['file_path']);
-            $this->ensureDirectory(dirname($target));
-            $size = (new XlsxExporter())->write(
-                $target,
-                ReportExportState::reportName((string) $task['report_type']),
-                $data['headers'],
-                $data['rows']
-            );
+            $scope = $this->assertTaskScope($task, (int) $task['requested_by']);
+            [$size, $rowCount] = Db::transaction(function () use ($task, $scope): array {
+                $data = $this->buildReport((string) $task['report_type'], (array) $task['filters'], $scope);
+                $target = $this->publicFile($this->appRoot(), (string) $task['file_path']);
+                $this->ensureDirectory(dirname($target));
+                $rowCount = 0;
+                $size = (new XlsxExporter())->write(
+                    $target,
+                    ReportExportState::reportName((string) $task['report_type']),
+                    $data['headers'],
+                    $data['rows'],
+                    $rowCount
+                );
+                return [$size, $rowCount];
+            });
             Db::name('file')->where('id', $fileId)->where('deleted_at', null)->update([
                 'file_size' => $size,
                 'updated_by' => (int) $task['requested_by'],
@@ -134,7 +143,7 @@ class ReportExportService
             ]);
             $this->updateTask($fileId, [
                 'status' => ReportExportState::STATUS_SUCCESS,
-                'row_count' => count($data['rows']),
+                'row_count' => $rowCount,
                 'completed_at' => time(),
             ]);
 
@@ -151,13 +160,32 @@ class ReportExportService
         }
     }
 
-    private function buildReport(string $reportType, array $filters): array
+    private function requestScope(int $userId): array
+    {
+        $user = Db::name('user')->where('id', $userId)->where('status', 1)
+            ->whereNull('deleted_at')->field('id,dept_id')->find();
+        if (!$user || !in_array('report:export', (new PermissionService())->codesForUser($userId), true)) {
+            throw new BusinessException(403, '当前账号无报表导出权限');
+        }
+        return (new DataScopeService())->scopeFor($user);
+    }
+
+    private function assertTaskScope(array $task, int $userId): array
+    {
+        $scope = $this->requestScope($userId);
+        if (($task['access_scope'] ?? null) !== $scope) {
+            throw new BusinessException(4009, '报表数据权限已变化或任务版本过旧，请重新导出');
+        }
+        return $scope;
+    }
+
+    private function buildReport(string $reportType, array $filters, array $scope): array
     {
         if ($reportType === ReportExportState::TYPE_INSPECTION_SUMMARY) {
-            return $this->inspectionSummary($filters);
+            return $this->inspectionSummary($filters, $scope);
         }
         if ($reportType === ReportExportState::TYPE_DEFECT_LEDGER) {
-            return $this->defectLedger($filters);
+            return $this->defectLedger($filters, $scope);
         }
 
         throw new BusinessException(422, '不支持的报表类型');
@@ -186,7 +214,7 @@ class ReportExportService
         }
     }
 
-    private function inspectionSummary(array $filters): array
+    private function inspectionSummary(array $filters, array $scope): array
     {
         $query = Db::name('inspection_order')->alias('o')
             ->leftJoin('product p', 'p.id = o.product_id AND p.deleted_at IS NULL')
@@ -195,61 +223,62 @@ class ReportExportService
             ->leftJoin('incoming_lot l', 'l.id = o.lot_id AND l.deleted_at IS NULL')
             ->leftJoin('supplier s', 's.id = l.supplier_id AND s.deleted_at IS NULL')
             ->leftJoin('user u', 'u.id = o.inspector_id AND u.deleted_at IS NULL')
+            ->leftJoin('user creator', 'creator.id = o.created_by AND creator.deleted_at IS NULL')
             ->whereNull('o.deleted_at')
             ->whereBetween('o.inspect_date', [$filters['start_date'], $filters['end_date']]);
         $this->applyInspectionFilters($query, $filters);
+        (new DataScopeService())->applyScope($query, $scope, 'creator.dept_id', 'o.created_by');
         $this->assertRowLimit((int) (clone $query)->count());
 
-        $orders = $query->field(
-            'o.id,o.order_no,o.inspection_type,o.work_order_no,'
+        $query->field(
+            'o.id,o.inspect_date AS report_sort_date,o.order_no,o.inspection_type,o.work_order_no,'
             . 'p.product_code,p.product_name,m.material_code,m.material_name,'
             . 'pr.process_name,s.supplier_name,o.order_qty,o.sample_qty,o.inspect_date,'
             . 'u.real_name AS inspector_name,o.status,o.result,o.remark'
-        )->order('o.inspect_date', 'asc')->order('o.id', 'asc')->select()->toArray();
-
-        $defectQuantities = [];
-        $orderIds = array_map(static fn(array $row): int => (int) $row['id'], $orders);
-        foreach (array_chunk($orderIds, 500) as $ids) {
-            $defects = Db::name('defect_record')->whereIn('order_id', $ids)
-                ->whereNull('deleted_at')->field('order_id,SUM(defect_qty) AS defect_qty')
-                ->group('order_id')->select()->toArray();
-            foreach ($defects as $defect) {
-                $defectQuantities[(int) $defect['order_id']] = (float) $defect['defect_qty'];
-            }
-        }
-
-        $rows = array_map(function (array $row) use ($defectQuantities): array {
-            return [
-                $row['order_no'],
-                $row['inspection_type'],
-                $row['work_order_no'] ?: '-',
-                $row['product_code'] ?: '-',
-                $row['product_name'] ?: '-',
-                $row['material_code'] ?: '-',
-                $row['material_name'] ?: '-',
-                $row['process_name'] ?: '-',
-                $row['supplier_name'] ?: '-',
-                (float) $row['order_qty'],
-                (float) $row['sample_qty'],
-                $defectQuantities[(int) $row['id']] ?? 0.0,
-                $row['inspect_date'],
-                $row['inspector_name'] ?: '-',
-                $this->inspectionStatusName((int) $row['status']),
-                $this->inspectionResultName($row['result']),
-                $row['remark'] ?: '',
-            ];
-        }, $orders);
+        );
 
         return [
             'headers' => [
                 '检验单号', '检验类型', '工单号', '产品编码', '产品名称', '物料编码', '物料名称',
                 '工序', '供应商', '送检数量', '抽样数量', '不良数量', '检验日期', '检验员', '状态', '判定', '备注',
             ],
-            'rows' => $rows,
+            'rows' => $this->inspectionSummaryRows($query),
         ];
     }
 
-    private function defectLedger(array $filters): array
+    private function inspectionSummaryRows(Query $query): \Generator
+    {
+        foreach ($this->reportBatches($query, 'o.id') as $orders) {
+            $ids = array_column($orders, 'id');
+            $defects = Db::name('defect_record')->whereIn('order_id', $ids)
+                ->whereNull('deleted_at')->field('order_id,SUM(defect_qty) AS defect_qty')
+                ->group('order_id')->select()->toArray();
+            $defectQuantities = array_column($defects, 'defect_qty', 'order_id');
+            foreach ($orders as $row) {
+                yield [
+                    $row['order_no'],
+                    $row['inspection_type'],
+                    $row['work_order_no'] ?: '-',
+                    $row['product_code'] ?: '-',
+                    $row['product_name'] ?: '-',
+                    $row['material_code'] ?: '-',
+                    $row['material_name'] ?: '-',
+                    $row['process_name'] ?: '-',
+                    $row['supplier_name'] ?: '-',
+                    (float) $row['order_qty'],
+                    (float) $row['sample_qty'],
+                    (float) ($defectQuantities[(int) $row['id']] ?? 0),
+                    $row['inspect_date'],
+                    $row['inspector_name'] ?: '-',
+                    $this->inspectionStatusName((int) $row['status']),
+                    $this->inspectionResultName($row['result']),
+                    $row['remark'] ?: '',
+                ];
+            }
+        }
+    }
+
+    private function defectLedger(array $filters, array $scope): array
     {
         $query = Db::name('defect_record')->alias('d')
             ->join('inspection_order o', 'o.id = d.order_id AND o.deleted_at IS NULL')
@@ -260,48 +289,83 @@ class ReportExportService
             ->leftJoin('incoming_lot l', 'l.id = o.lot_id AND l.deleted_at IS NULL')
             ->leftJoin('supplier s', 's.id = l.supplier_id AND s.deleted_at IS NULL')
             ->leftJoin('user handler', 'handler.id = d.handler_id AND handler.deleted_at IS NULL')
+            ->leftJoin('user creator', 'creator.id = o.created_by AND creator.deleted_at IS NULL')
             ->whereNull('d.deleted_at')
             ->whereBetween('o.inspect_date', [$filters['start_date'], $filters['end_date']]);
         $this->applyInspectionFilters($query, $filters);
+        (new DataScopeService())->applyScope($query, $scope, 'creator.dept_id', 'o.created_by');
         $this->assertRowLimit((int) (clone $query)->count());
 
-        $records = $query->field(
-            'd.id,d.defect_qty,d.defect_desc,d.severity,d.status,d.created_at,'
+        $query->field(
+            'd.id,o.inspect_date AS report_sort_date,d.defect_qty,d.defect_desc,d.severity,d.status,d.created_at,'
             . 'c.defect_code,c.defect_name,o.order_no,o.inspection_type,o.work_order_no,'
             . 'p.product_code,p.product_name,m.material_code,m.material_name,pr.process_name,'
             . 's.supplier_name,handler.real_name AS handler_name'
-        )->order('o.inspect_date', 'asc')->order('d.id', 'asc')->select()->toArray();
-
-        $rows = array_map(static function (array $row): array {
-            return [
-                (int) $row['id'],
-                $row['order_no'],
-                $row['inspection_type'],
-                $row['work_order_no'] ?: '-',
-                $row['product_code'] ?: '-',
-                $row['product_name'] ?: '-',
-                $row['material_code'] ?: '-',
-                $row['material_name'] ?: '-',
-                $row['process_name'] ?: '-',
-                $row['supplier_name'] ?: '-',
-                $row['defect_code'] ?: 'UNCLASSIFIED',
-                $row['defect_name'] ?: ($row['defect_desc'] ?: '未分类不良'),
-                (float) $row['defect_qty'],
-                self::severityName((int) $row['severity']),
-                self::defectStatusName((int) $row['status']),
-                $row['handler_name'] ?: '-',
-                $row['defect_desc'] ?: '',
-                $row['created_at'],
-            ];
-        }, $records);
+        );
 
         return [
             'headers' => [
                 '不良记录ID', '检验单号', '检验类型', '工单号', '产品编码', '产品名称', '物料编码', '物料名称',
                 '工序', '供应商', '不良代码', '不良名称', '不良数量', '严重度', '处理状态', '责任人', '不良描述', '登记时间',
             ],
-            'rows' => $rows,
+            'rows' => $this->defectLedgerRows($query),
         ];
+    }
+
+    private function defectLedgerRows(Query $query): \Generator
+    {
+        foreach ($this->reportBatches($query, 'd.id') as $records) {
+            foreach ($records as $row) {
+                yield [
+                    (int) $row['id'],
+                    $row['order_no'],
+                    $row['inspection_type'],
+                    $row['work_order_no'] ?: '-',
+                    $row['product_code'] ?: '-',
+                    $row['product_name'] ?: '-',
+                    $row['material_code'] ?: '-',
+                    $row['material_name'] ?: '-',
+                    $row['process_name'] ?: '-',
+                    $row['supplier_name'] ?: '-',
+                    $row['defect_code'] ?: 'UNCLASSIFIED',
+                    $row['defect_name'] ?: ($row['defect_desc'] ?: '未分类不良'),
+                    (float) $row['defect_qty'],
+                    self::severityName((int) $row['severity']),
+                    self::defectStatusName((int) $row['status']),
+                    $row['handler_name'] ?: '-',
+                    $row['defect_desc'] ?: '',
+                    $row['created_at'],
+                ];
+            }
+        }
+    }
+
+    private function reportBatches(Query $query, string $idColumn): \Generator
+    {
+        $lastDate = null;
+        $lastId = 0;
+        $count = 0;
+        do {
+            $batchQuery = clone $query;
+            if ($lastDate !== null) {
+                $batchQuery->where(function (Query $next) use ($lastDate, $lastId, $idColumn): void {
+                    $next->where('o.inspect_date', '>', $lastDate)
+                        ->whereOr(function (Query $sameDate) use ($lastDate, $lastId, $idColumn): void {
+                            $sameDate->where('o.inspect_date', $lastDate)->where($idColumn, '>', $lastId);
+                        });
+                });
+            }
+            $batch = $batchQuery->order('o.inspect_date', 'asc')->order($idColumn, 'asc')->limit(500)->select()->toArray();
+            if ($batch === []) {
+                break;
+            }
+            $count += count($batch);
+            $this->assertRowLimit($count);
+            yield $batch;
+            $last = $batch[array_key_last($batch)];
+            $lastDate = $last['report_sort_date'];
+            $lastId = (int) $last['id'];
+        } while (count($batch) === 500);
     }
 
     private function inspectionStatusName(int $status): string

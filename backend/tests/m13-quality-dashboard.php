@@ -1,6 +1,6 @@
 <?php
 
-$base = 'http://127.0.0.1:8000';
+$base = rtrim(getenv('API_BASE_URL') ?: 'http://127.0.0.1:8000', '/');
 $assertions = 0;
 $token = '';
 $date = '2035-03-15';
@@ -113,6 +113,9 @@ try {
     ok13(count($dashboard['data']['trend'] ?? []) === 1, 'dashboard includes trend points');
     ok13(count($dashboard['data']['top_defects'] ?? []) === 2, 'dashboard includes defect ranking');
     ok13(count($dashboard['data']['kpis'] ?? []) >= 2, 'dashboard includes KPI summary');
+    ok13(isset($dashboard['data']['defect_summary']['defect_detail_qty'])
+        && (int) ($dashboard['data']['kpi_total'] ?? 0) >= count($dashboard['data']['kpi_list'] ?? [])
+        && count($dashboard['data']['kpi_list'] ?? []) >= 2, 'dashboard provides defect totals and full KPI list for the page');
     ok13(($dashboard['data']['data_freshness']['latest_stat_date'] ?? '') === $date, 'dashboard exposes data freshness');
 
     $kpis = api13('GET', '/api/kpi/list?start_date=' . $date . '&end_date=' . $date . '&keyword=YIELD_RATE', null, $token);

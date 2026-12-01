@@ -2,6 +2,8 @@
 
 namespace app\service;
 
+use app\common\AuthContext;
+use app\exception\BusinessException;
 use think\facade\Db;
 
 class FileService
@@ -25,10 +27,16 @@ class FileService
 
     public function list(array $filters, int $page, int $pageSize): array
     {
+        $userId = (int) (AuthContext::user()['id'] ?? 0);
         $query = Db::name('file')->alias('f')
-            ->leftJoin('user u', 'u.id = f.uploader_id AND u.deleted_at IS NULL')
+            ->leftJoin('user u', 'u.id = COALESCE(NULLIF(f.uploader_id, 0), f.created_by) AND u.deleted_at IS NULL')
             ->whereNull('f.deleted_at')
+            ->where(function ($query) use ($userId): void {
+                $query->where('f.biz_type', '<>', ReportExportState::FILE_BIZ_TYPE)
+                    ->whereOr('f.uploader_id', $userId);
+            })
             ->field('f.*,u.username,u.real_name');
+        (new DataScopeService())->apply($query, 'u.dept_id', 'u.id');
 
         $bizType = trim((string) ($filters['biz_type'] ?? ''));
         if ($bizType !== '') {
@@ -111,12 +119,22 @@ class FileService
         if (!$file) {
             throw new \app\exception\BusinessException(4004, '附件不存在');
         }
+        $userId = (int) (AuthContext::user()['id'] ?? 0);
+        if ($file['biz_type'] === ReportExportState::FILE_BIZ_TYPE) {
+            $task = (new ReportExportService())->getStatus($id, $userId);
+            if (!$task['ready']) {
+                throw new BusinessException(4009, '导出文件尚未就绪');
+            }
+        } else {
+            $this->assertAccess($file);
+        }
         $relative = ltrim(str_replace('/', DIRECTORY_SEPARATOR, (string) $file['file_path']), DIRECTORY_SEPARATOR);
         $path = rtrim($rootPath, '\\/') . DIRECTORY_SEPARATOR . 'public' . DIRECTORY_SEPARATOR . $relative;
         $realPath = realpath($path);
         $publicRoot = realpath(rtrim($rootPath, '\\/') . DIRECTORY_SEPARATOR . 'public' . DIRECTORY_SEPARATOR . 'storage');
         if (
-            $realPath === false || $publicRoot === false || !str_starts_with($realPath, $publicRoot)
+            $realPath === false || $publicRoot === false
+            || !str_starts_with($realPath, $publicRoot . DIRECTORY_SEPARATOR)
             || !is_file($realPath)
         ) {
             throw new \app\exception\BusinessException(4004, '附件文件不存在');
@@ -127,5 +145,55 @@ class FileService
             'name' => (string) $file['file_name'],
             'mime' => (string) $file['mime_type'],
         ];
+    }
+
+    public function assertAttachable(int $id, string $label): void
+    {
+        $file = Db::name('file')->where('id', $id)->whereNull('deleted_at')->find();
+        if (!$file || $file['biz_type'] === ReportExportState::FILE_BIZ_TYPE) {
+            throw new BusinessException(422, $label . '不存在或不能用作业务附件');
+        }
+        $userId = (int) (AuthContext::user()['id'] ?? 0);
+        if (!$this->canManage($file, $userId, (new PermissionService())->codesForUser($userId))) {
+            throw new BusinessException(4004, $label . '不存在');
+        }
+    }
+
+    private function canManage(array $file, int $userId, array $permissions): bool
+    {
+        $ownerId = (int) ($file['uploader_id'] ?? 0) ?: (int) ($file['created_by'] ?? 0);
+        return ($ownerId === $userId && $userId > 0)
+            || (in_array('system:file:list', $permissions, true) && (new DataScopeService())->canAccessOwner($ownerId));
+    }
+
+    private function assertAccess(array $file): void
+    {
+        $userId = (int) (AuthContext::user()['id'] ?? 0);
+        $permissions = (new PermissionService())->codesForUser($userId);
+        if ($this->canManage($file, $userId, $permissions)) {
+            return;
+        }
+
+        $id = (int) $file['id'];
+        if (in_array('doc:list', $permissions, true)
+            && Db::name('document')->where('file_id', $id)->whereNull('deleted_at')->find()
+        ) {
+            return;
+        }
+        if (in_array('audit:list', $permissions, true)
+            && Db::name('audit_record')->where('report_file_id', $id)->whereNull('deleted_at')->find()
+        ) {
+            return;
+        }
+        if (in_array('lab:task:list', $permissions, true)) {
+            $tasks = Db::name('test_task')->alias('t')
+                ->join('lab_sample s', 's.id = t.sample_id AND s.deleted_at IS NULL')
+                ->leftJoin('user u', 'u.id = s.created_by AND u.deleted_at IS NULL')
+                ->where('t.report_file_id', $id)->whereNull('t.deleted_at')->field('t.id');
+            if ((new DataScopeService())->apply($tasks, 'u.dept_id', 's.created_by')->find()) {
+                return;
+            }
+        }
+        throw new BusinessException(4004, '附件不存在');
     }
 }
